@@ -57,6 +57,13 @@ function showPractice(active){
 }
 $('practice').onclick=()=>showPractice(true);
 $('review').onclick=()=>showPractice(false);
+function currentDemo(){
+  const saved=localStorage.getItem('demo'+day);
+  const annotated=demos[day].code;
+  // Earlier versions also saved the untouched starter when switching lessons.
+  const previousStarter=annotated.replace(/^ *\/\/ .*\n/gm,'');
+  return saved===null || saved===previousStarter ? annotated : saved;
+}
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
@@ -70,10 +77,15 @@ function update(){
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
   $('demoInput').value=localStorage.getItem('demoInput'+day)??'';
-  demoEditor?.setValue(localStorage.getItem('demo'+day)??demos[day].code);
+  demoEditor?.setValue(currentDemo());
   const v=day-originalCount;
   $('topic').textContent=v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
   $('statement').textContent=statement;
+  for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
+  $('hint').textContent=demos[day].hint;
+  $('hintDetail').textContent=lessons[day][0];
+  $('solutionMethod').textContent=solutions[day].method;
+  $('solutionCode').textContent=solutions[day].code;
   const [input,expected]=sample.split('|');
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
@@ -123,7 +135,7 @@ require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{
   editor=monaco.editor.create($('editor'),{value:localStorage.getItem('code'+day)??starter,language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:15,scrollBeyondLastLine:false});
   demoEditor=monaco.editor.create($('demoEditor'),{
-    value:localStorage.getItem('demo'+day)??demos[day].code,
+    value:currentDemo(),
     language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
     fontSize:15,scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
   });
