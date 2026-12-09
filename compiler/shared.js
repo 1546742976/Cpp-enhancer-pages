@@ -775,7 +775,7 @@ class API {
         lld, 'wasm-ld', '--no-threads',
         '--export-dynamic',  // TODO required?
         '-z', `stack-size=${stackSize}`, `-L${libdir}`, crt1, obj, '-lc',
-        '-lc++', '-lc++abi', '-lcanvas', '-o', wasm)
+        '-lc++', '-lc++abi', '-lcanvas', 'lib/clang/8.0.1/lib/wasi/libclang_rt.builtins-wasm32.a', '-o', wasm)
   }
 
   async run(module, ...args) {

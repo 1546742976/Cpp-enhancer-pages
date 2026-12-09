@@ -4,7 +4,8 @@ const pages=[164,205,619,641,171,619];
 const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n';
 let day=Number(localStorage.lesson)||0;
 if(!problems[day]) day=0;
-let editor,worker,timer;
+let editor, demoEditor, worker, timer;
+let outputPanel = "terminal";
 function volumeNumber(i){
   return i<27?'随堂 2.'+(i+1):'章末 '+(i-26);
 }
@@ -51,6 +52,7 @@ function showPractice(active){
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;
   $('review').hidden=!active;
+  if(worker) finish('已停止');
   if(active) requestAnimationFrame(()=>editor?.layout());
 }
 $('practice').onclick=()=>showPractice(true);
@@ -62,6 +64,13 @@ function update(){
   $('studyTitle').textContent=title;
   [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
   showPractice(false);
+  $('reason').textContent=demos[day].reason;
+  $('demoGuide').textContent=demos[day].guide;
+  $('demoExpected').textContent=demos[day].expected;
+  $('demoExpected').parentElement.open=false;
+  $('demoOutput').textContent='就绪';
+  $('demoInput').value=localStorage.getItem('demoInput'+day)??'';
+  demoEditor?.setValue(localStorage.getItem('demo'+day)??demos[day].code);
   const v=day-originalCount;
   $('topic').textContent=v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
   $('statement').textContent=statement;
@@ -74,31 +83,53 @@ function update(){
 }
 function finish(text){
   worker?.terminate();worker=null;clearTimeout(timer);
-  $('terminal').textContent=text;$('stop').hidden=true;
+  $(outputPanel).textContent=text;
+  $('stop').hidden=$('demoStop').hidden=true;
+  $('demoRun').disabled=!demoEditor;
   $('run').disabled=$('submit').disabled=false;
 }
-function execute(judge){
+function execute(judge, demo=false){
   if(!editor||worker)return;
-  $('run').disabled=$('submit').disabled=true;$('stop').hidden=false;
-  $('terminal').textContent='加载本地工具链并编译中…';
-  const tests=judge?problems[day].slice(2).map(pair=>{const [input,expected]=pair.split('|');return {input,expected}}):[{input:$('stdin').value}];
+  outputPanel=demo?'demoOutput':'terminal';
+  $('demoRun').disabled=true;
+  $('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
+  $(outputPanel).textContent='加载本地工具链并编译中…';
+  const tests=judge?problems[day].slice(2).map(pair=>{const [input,expected]=pair.split('|');return {input,expected}}):[{input:demo?$('demoInput').value:$('stdin').value}];
   worker=new Worker('runner.js');timer=setTimeout(()=>finish('加载或编译超时，请重试'),120000);
   worker.onerror=e=>finish('工作线程错误：'+e.message);
   worker.onmessage=({data})=>{
     if(data.done){
       if(data.passed){localStorage['passed'+day]='1';showProgress()}
       finish(data.text);
-    }else{clearTimeout(timer);$('terminal').textContent='正在运行用例 '+(data.i+1);timer=setTimeout(()=>finish('运行超过 5 秒'),5000)}
+    }else{clearTimeout(timer);$(outputPanel).textContent='正在运行用例 '+(data.i+1);timer=setTimeout(()=>finish('运行超过 5 秒'),5000)}
   };
-  worker.postMessage({code:editor.getValue(),tests});
+  worker.postMessage({code:(demo?demoEditor:editor).getValue(),tests});
 }
-$('lesson').onchange=e=>{finish('就绪');day=Number(e.target.value);localStorage.lesson=day;update()};
+$('lesson').onchange=e=>{finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;update()};
+$('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
+$('demoRun').onclick=()=>execute(false,true);
+$('demoStop').onclick=()=>finish('已停止');
+$('demoReset').onclick=()=>{
+  if(worker) finish('已停止');
+  demoEditor?.setValue(demos[day].code);
+  $('demoInput').value='';
+  localStorage.removeItem('demoInput'+day);
+  $('demoOutput').textContent='已还原，可以重新运行。';
+};
 $('note').oninput=e=>localStorage['note'+day]=e.target.value;
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);$('stop').onclick=()=>finish('已停止');
 update();
 require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{
   editor=monaco.editor.create($('editor'),{value:localStorage.getItem('code'+day)??starter,language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:15,scrollBeyondLastLine:false});
+  demoEditor=monaco.editor.create($('demoEditor'),{
+    value:localStorage.getItem('demo'+day)??demos[day].code,
+    language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
+    fontSize:15,scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
+  });
+  $('demoRun').disabled=false;
+  demoEditor.onDidChangeModelContent(()=>localStorage.setItem('demo'+day,demoEditor.getValue()));
+  demoEditor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false,true));
   editor.onDidChangeModelContent(()=>localStorage.setItem('code'+day,editor.getValue()));
   editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false));
 });
