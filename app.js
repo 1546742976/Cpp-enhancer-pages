@@ -5,18 +5,59 @@ const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing 
 let day=Number(localStorage.lesson)||0;
 if(!problems[day]) day=0;
 let editor,worker,timer;
-problems.forEach(([name],i)=>$('lesson').add(new Option('第 '+(i+1)+' 天 · '+name,i)));
+function volumeNumber(i){
+  return i<27?'随堂 2.'+(i+1):'章末 '+(i-26);
+}
+function showProgress(){
+  const passed=problems.filter((_,i)=>localStorage['passed'+i]==='1').length;
+  $('progress').textContent=passed+' / '+problems.length+' 已通过';
+}
+for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,problems.length]]){
+  const group=document.createElement('optgroup');group.label=label;
+  for(let i=start;i<end;i++){
+    const v=i-originalCount;
+    group.append(new Option((v<0?'第 '+(i+1)+' 天':volumeNumber(v))+' · '+problems[i][0]+(v<0?'':' · '+volume[v][1]),i));
+  }
+  $('lesson').append(group);
+}
+// IDs are the displayed exercise numbers within each collection.
+const tracks=[
+  ['双指针与滑动窗口',[2,3,4,6,9,10,30],[19]],
+  ['排序与二分查找',[16,17,18,19,20,29],[9,15,22,37]],
+  ['栈、队列与堆',[13,14,15,22,25],[2,15,16,35]],
+  ['哈希、集合与有序映射',[7,10,11,12,29,30],[17,22,26,35]],
+  ['图遍历与拓扑排序',[21,22,23,24,25],[13,34,36]],
+  ['前缀和与动态规划',[5,26,27,28],[]]
+];
+tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
+$('track').onchange=()=>{
+  const selected=$('track').value;
+  const ids=new Set();
+  if(selected!==''){
+    const [,base,extra]=tracks[Number(selected)];
+    base.forEach(n=>ids.add(n-1));extra.forEach(n=>ids.add(originalCount+n-1));
+  }
+  for(const option of $('lesson').options){
+    option.hidden=selected!==''&&!ids.has(Number(option.value));
+    option.disabled=option.hidden;
+  }
+  for(const group of $('lesson').children) group.hidden=[...group.children].every(o=>o.hidden);
+  if(selected!==''&&!ids.has(day)){
+    $('lesson').value=[...ids][0];$('lesson').dispatchEvent(new Event('change'));
+  }
+};
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
   $('title').textContent=title;
-  $('topic').textContent=groups[group]+'　/　第 '+(day+1)+' 天';
+  const v=day-originalCount;
+  $('topic').textContent=v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
   $('statement').textContent=statement;
   const [input,expected]=sample.split('|');
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
-  $('reading').textContent='阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
-  $('progress').textContent=problems.filter((_,i)=>localStorage['passed'+i]==='1').length+' / 30 已通过';
+  $('reading').textContent=v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  showProgress();
   if(editor) editor.setValue(localStorage.getItem('code'+day)??starter);
 }
 function finish(text){
@@ -33,7 +74,7 @@ function execute(judge){
   worker.onerror=e=>finish('工作线程错误：'+e.message);
   worker.onmessage=({data})=>{
     if(data.done){
-      if(data.passed){localStorage['passed'+day]='1';$('progress').textContent=problems.filter((_,i)=>localStorage['passed'+i]==='1').length+' / 30 已通过'}
+      if(data.passed){localStorage['passed'+day]='1';showProgress()}
       finish(data.text);
     }else{clearTimeout(timer);$('terminal').textContent='正在运行用例 '+(data.i+1);timer=setTimeout(()=>finish('运行超过 5 秒'),5000)}
   };
