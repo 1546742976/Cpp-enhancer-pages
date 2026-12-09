@@ -46,10 +46,22 @@ $('track').onchange=()=>{
     $('lesson').value=[...ids][0];$('lesson').dispatchEvent(new Event('change'));
   }
 };
+function showPractice(active){
+  $('study').hidden=active;
+  $('workspace').hidden=!active;
+  $('exercise').hidden=!active;
+  $('review').hidden=!active;
+  if(active) requestAnimationFrame(()=>editor?.layout());
+}
+$('practice').onclick=()=>showPractice(true);
+$('review').onclick=()=>showPractice(false);
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
   $('title').textContent=title;
+  $('studyTitle').textContent=title;
+  [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
+  showPractice(false);
   const v=day-originalCount;
   $('topic').textContent=v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
   $('statement').textContent=statement;
