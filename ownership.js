@@ -142,7 +142,7 @@ function ownershipQuestion(lessonId,scene,step){
   choices.splice(answer,0,correct);
   return {
     id:'ownership-'+lessonId+'-'+scene.key+'-'+step,
-    lessonIds:[lessonId],sceneKey:scene.key,step,choices,answer,prompt,
+    lessonIds:[lessonId],sceneKey:scene.key,step,choices,answer,prompt,why:scene.frames[step].caption,
     source:'动画预测 · '+scene.title+' · 第 '+(step+1)+' 步'
   };
 }

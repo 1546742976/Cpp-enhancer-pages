@@ -20,6 +20,7 @@ function makeCheckpoint(lesson,{fields,frames,cue}){
       const label=fields[lane-1];
       return {
         id:'film-'+lesson+'-'+i,lessonIds:[lesson],step:i,label,before:frames[i-1][lane],correct,
+        why:frames[i][0]+'。'+label+'从「'+frames[i-1][lane]+'」变为「'+correct+'」。',
         prompt:'下一步：'+cue+'。执行后，「'+label+'」会变成什么？',
         source:'知识点动画 · 第 '+(i+1)+' 步',choices:alternatives,answer:alternatives.indexOf(correct)
       };

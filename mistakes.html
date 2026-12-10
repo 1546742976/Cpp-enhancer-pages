@@ -7,10 +7,12 @@
 <body>
   <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程地图</a><a href="./#workbench">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html" aria-current="page">错题本</a></nav></header>
   <main id="notebook">
-    <aside>
-      <h1>错题本</h1><p id="bookCount"></p>
-      <label for="bookStatus">复习状态</label>
-      <select id="bookStatus"><option value="pending">待复习</option><option value="mastered">已掌握</option><option value="all">全部错题</option></select>
+    <div class="book-intro"><h1>错题本</h1><p id="bookCount" role="status"></p></div>
+    <aside id="bookFilters">
+      <fieldset id="bookStatus"><legend>复习状态</legend>
+        <label><input type="radio" name="status" value="pending" checked><span>待复习</span></label>
+        <label><input type="radio" name="status" value="mastered"><span>已掌握</span></label>
+      </fieldset>
       <label for="bookTopic">知识点</label><select id="bookTopic"><option value="">全部知识点</option></select>
       <p>记录保存在当前浏览器。答对的错题归入“已掌握”，再次答错会回到“待复习”。</p>
     </aside>

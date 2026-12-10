@@ -307,3 +307,30 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 .quiz-answer a{display:block;width:fit-content;line-height:44px}
 @media(prefers-reduced-motion:no-preference){.quiz-enter{animation:catalog-enter .45s ease-out var(--entry-delay,0ms) backwards}.quiz-card:focus-within{animation:none}}
 @media(max-width:760px){#quizPage .quiz-work{margin-top:20px}.quiz-intro{margin-bottom:16px}.quiz-modes{display:flex}.quiz-modes a{flex:1;padding-inline:6px}.quiz-card button,#examSubmit,#retry{width:100%}}
+
+#notebook{align-items:start}
+.book-intro{grid-column:1/-1;padding-top:clamp(10px,3vw,40px)}
+.book-intro h1{font-size:clamp(38px,5vw,64px);letter-spacing:-.055em;margin:0}
+#bookCount{color:#50545a;margin:4px 0 18px}
+#bookStatus{display:flex;border:0;padding:4px;background:#ececf0;border-radius:24px;min-width:0;margin:0 0 20px}
+#bookStatus legend{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#bookStatus label{position:relative;flex:1;text-align:center;cursor:pointer}
+#bookStatus input{position:absolute;opacity:0}
+#bookStatus span{display:grid;place-items:center;min-height:44px;border-radius:22px}
+#bookStatus input:checked+span{background:white;color:#005fb8;box-shadow:0 1px 4px #20202820}
+#bookStatus input:focus-visible+span{outline:2px solid #0071e3}
+#notebook>section{background:transparent;overflow:visible}
+#notebook>section>article{padding:0}
+#notebook #roundMenu{border:0;border-radius:22px;padding:clamp(20px,3vw,32px);background:linear-gradient(120deg,#e4efff,#efeaf8)}
+.book-group{overflow:visible;background:transparent}
+#bookList h2{margin:28px 0 12px;font-size:clamp(21px,2.4vw,29px);letter-spacing:-.04em}
+.book-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:start;gap:14px}
+#notebook .mistake-card,#redoView,#roundSummary{border:0;border-radius:20px;background:white;padding:clamp(18px,2vw,28px);box-shadow:0 3px 18px #18263c09}
+.book-grid .mistake-card{margin:0}
+#notebook .mistake-card summary,#notebook .mistake-card a,#notebook button,#bookTopic{min-height:44px}
+.mistake-card summary{line-height:44px}
+.mistake-card a{display:inline-flex;align-items:center}
+.mistake-card>a{border:1px solid #0071e3;border-radius:24px;padding:0 18px;text-decoration:none}
+#bookFilters[hidden]+section{grid-column:1/-1;width:min(100%,800px);margin-inline:auto}
+@media(prefers-reduced-motion:no-preference){.book-enter{animation:catalog-enter .45s ease-out var(--entry-delay,0ms) backwards}.book-enter:focus-within{animation:none}}
+@media(max-width:760px){.book-grid{grid-template-columns:1fr}#bookFilters p{margin:0;font-size:.9rem}#bookFilters select{margin-bottom:10px}#bookStatus{margin-bottom:12px}#notebook :is(#startRound,#retryRoundMisses,#redoSubmit,#roundNext){width:100%}#redoChoices label{min-height:48px;align-items:center}}

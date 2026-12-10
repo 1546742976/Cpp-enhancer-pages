@@ -51,8 +51,24 @@ function roundCandidates(all){
   return rankedGroups(all,'pending',bookEl('bookTopic').value)
     .flatMap(([,entries])=>entries.map(({q})=>q.id)).slice(0,5);
 }
+const selectedStatus=()=>bookEl('bookStatus').querySelector(':checked').value;
+let cardObserver;
+function revealMistakeCards(container){
+  cardObserver?.disconnect();
+  if(!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  cardObserver=new IntersectionObserver(entries=>{
+    let order=0;
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      target.style.setProperty('--entry-delay',Math.min(order++,3)*65+'ms');
+      target.classList.add('book-enter');
+      cardObserver.unobserve(target);
+    }
+  });
+  container.querySelectorAll('.mistake-card').forEach(card=>cardObserver.observe(card));
+}
 function showList(all){
-  const groups=rankedGroups(all,bookEl('bookStatus').value,bookEl('bookTopic').value);
+  const groups=rankedGroups(all,selectedStatus(),bookEl('bookTopic').value);
   const list=bookEl('bookList');
   list.replaceChildren();
   if(!groups.length){
@@ -61,18 +77,22 @@ function showList(all){
     return;
   }
   for(const [lesson,group] of groups){
-    list.append(bookNode('h2',reviewTopic(lesson)+' · '+group.length+' 题'));
+    const section=document.createElement('section'),grid=document.createElement('div');
+    section.className='book-group';grid.className='book-grid';
+    section.append(bookNode('h2',reviewTopic(lesson)+' · '+group.length+' 题'),grid);
+    list.append(section);
     for(const {q,record,source,animation} of group){
-      const card=document.createElement('div');
+      const card=document.createElement('article');
       card.className='mistake-card';
       card.append(bookNode('small',source+' · 累计答错 '+record.wrongCount+' 次 · '+(record.mastered?'已掌握':'待复习')),bookNode('p',q.prompt));
       const lastWrong=document.createElement('details');
-      lastWrong.append(bookNode('summary','查看最近一次错选'),bookNode('p',q.choices[record.wrong]));
+      lastWrong.append(bookNode('summary','查看答案与解析'),bookNode('p','最近错选：'+q.choices[record.wrong]),bookNode('p','正确答案：'+q.choices[q.answer]),bookNode('p',q.why));
       const retry=animation?'./?lesson='+lesson+'&retry='+encodeURIComponent(q.id)+'#visualStart':'#redo-'+q.id;
-      card.append(bookLink('重做此题',retry),lastWrong,lessonLinks(q.lessonIds));
-      list.append(card);
+      card.append(bookLink(animation?'从这一步重做':'重做此题',retry),lastWrong,lessonLinks(q.lessonIds));
+      grid.append(card);
     }
   }
+  revealMistakeCards(list);
 }
 const roundParam=new URLSearchParams(location.search).get('round');
 const roundUrl=token=>'mistakes.html?round='+encodeURIComponent(token);
@@ -166,7 +186,7 @@ function showRoundSummary(round){
   }
   list.append(bookNode('h3','本轮答错的题目'));
   for(const {q,source} of misses){
-    const card=document.createElement('div');
+    const card=document.createElement('article');
     card.className='mistake-card';
     const compare=document.createElement('details');
     compare.append(bookNode('summary','对照本轮答案'),
@@ -183,7 +203,7 @@ function renderBook(){
   const topics=new Set(all.flatMap(({q})=>q.lessonIds));
   const picker=bookEl('bookTopic'),selected=sessionStorage.getItem('cpp-book-topic')??'';
   const status=bookEl('bookStatus'),savedStatus=sessionStorage.getItem('cpp-book-status');
-  status.value=[...status.options].some(option=>option.value===savedStatus)?savedStatus:'pending';
+  status.querySelector(savedStatus==='mastered'?'[value=mastered]':'[value=pending]').checked=true;
   picker.replaceChildren(new Option('全部知识点',''));
   for(const [,ids] of courseUnits){
     for(const id of ids)if(topics.has(id))picker.add(new Option(reviewTopic(id),id));
@@ -205,13 +225,14 @@ function renderBook(){
     return;
   }
   bookEl('bookList').hidden=Boolean(entry)||inRound;
-  bookEl('roundMenu').hidden=bookEl('bookList').hidden;
+  bookEl('roundMenu').hidden=bookEl('bookList').hidden || selectedStatus()==='mastered';
+  bookEl('bookFilters').hidden=bookEl('bookList').hidden;
   bookEl('roundSummary').hidden=!completed;
   bookEl('redoView').hidden=!entry;
   bookEl('bookStatus').disabled=bookEl('bookTopic').disabled=inRound;
   if(entry){showRedo(entry,inRound?round:null);return;}
   currentRedo=null;displayedRound=null;
-  if(completed){showRoundSummary(round);return;}
+  if(completed){showRoundSummary(round);revealMistakeCards(bookEl('roundMisses'));return;}
   showRoundMenu(all,round);showList(all);
 }
 bookEl('startRound').onclick=()=>{
@@ -228,7 +249,7 @@ bookEl('roundNext').onclick=()=>{
 };
 bookEl('bookTopic').onchange=bookEl('bookStatus').onchange=()=>{
   sessionStorage.setItem('cpp-book-topic',bookEl('bookTopic').value);
-  sessionStorage.setItem('cpp-book-status',bookEl('bookStatus').value);
+  sessionStorage.setItem('cpp-book-status',selectedStatus());
   if(location.hash)location.hash='';
   else renderBook();
 };
