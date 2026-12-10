@@ -2,8 +2,7 @@ const $=id=>document.getElementById(id);
 const groups=['数组与引用','字符串与滑动窗口','容器选择','排序与二分','树与图','动态规划与综合训练'];
 const pages=[164,205,619,641,171,619];
 const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n';
-let day=Number(localStorage.lesson)||0;
-if(!problems[day]) day=0;
+let day;
 let editor, demoEditor, worker, timer;
 let outputPanel = "terminal";
 function volumeNumber(i){
@@ -13,15 +12,53 @@ function showProgress(){
   const passed=problems.filter((_,i)=>localStorage['passed'+i]==='1').length;
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
 }
-for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,platformStart],...['LeetCode','洛谷','牛客'].map(source=>{const start=platformStart+platformLessons.findIndex(p=>p.source===source);return [source+' 精选',start,start+platformLessons.slice(0,classicStart-platformStart).filter(p=>p.source===source).length]}),['经典进阶 · 本站难度由易到难',classicStart,strategyStart],['贪心、回溯与并查集 · 由易到难',strategyStart,graphStart],['最短路、最小生成树与拓扑排序 · 由易到难',graphStart,problems.length]]){
-  const group=document.createElement('optgroup');group.label=label;
-  for(let i=start;i<end;i++){
-    const v=i-originalCount;
-    if(i>=platformStart){group.append(new Option((i>=classicStart ? ['入门','入门','基础','基础','进阶','进阶','进阶','综合','综合'][i-(i>=graphStart?graphStart:i>=strategyStart?strategyStart:classicStart)]+' · '+platformLessons[i-platformStart].source+' ' : '')+platformLessons[i-platformStart].id+' · '+problems[i][0],i));continue;}
-    group.append(new Option((v<0?'第 '+(i+1)+' 天':volumeNumber(v))+' · '+problems[i][0]+(v<0?'':' · '+volume[v][1]),i));
-  }
-  $('lesson').append(group);
+// Lesson values are permanent IDs used by drafts, notes and judging progress.
+const units=[
+  ['语法复习 ① · 函数、类型与引用',[32,58,39,60,36,67,0]],
+  ['语法复习 ② · 类、对象与所有权',[30,57,31,33,34,35,40,41,61,62,42,63,56]],
+  ['语法复习 ③ · lambda、容器与迭代器',[37,59,43,38,47,3,44,64,46]],
+  ['语法复习 ④ · 资源寿命与并发基础',[48,49,50,51,52,53,54,55,68]],
+  ['算法学习 ① · 数组、字符串与常用容器',[1,2,5,6,7,8,9,10,11,12,45,13,14,4]],
+  ['算法学习 ② · 排序、二分与区间',[15,66,16,17,18,19]],
+  ['算法学习 ③ · 树、图与动态规划',[20,21,22,23,24,65,25,26,27,28,29]]
+];
+const miniExercises=new Set([0,3,46]);
+const menu=$('lesson');
+function appendUnit(label,options){
+  const group=document.createElement('optgroup');
+  group.label=label;
+  group.append(...options);
+  menu.append(group);
 }
+for(const [label,ids] of units){
+  appendUnit(label,ids.map(id=>new Option((miniExercises.has(id)?'随堂小练 · ':'')+problems[id][0],id)));
+}
+const platformGroups=new Map();
+const levels=['入门','入门','基础','基础','进阶','进阶','进阶','综合','综合'];
+platformLessons.forEach((lesson,index)=>{
+  const id=platformStart+index;
+  let label=lesson.source+' 精选';
+  let prefix='';
+  if(id>=classicStart){
+    const [start,topic]=id>=graphStart?[graphStart,'最短路、最小生成树与拓扑排序']:
+      id>=strategyStart?[strategyStart,'贪心、回溯与并查集']:[classicStart,'二分、动态规划与图搜索'];
+    label=topic+' · 由易到难';
+    prefix=levels[id-start]+' · '+lesson.source+' ';
+  }
+  if(!platformGroups.has(label)) platformGroups.set(label,[]);
+  platformGroups.get(label).push(new Option(prefix+lesson.id+' · '+problems[id][0],id));
+});
+for(const [label,options] of platformGroups) appendUnit('算法进阶 · '+label,options);
+const savedLesson=localStorage.getItem('lesson');
+day=savedLesson!==null && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
+function nextLesson(){
+  const choices=[...menu.options].filter(o=>!o.disabled);
+  return choices[choices.findIndex(o=>Number(o.value)===day)+1];
+}
+$('nextLesson').onclick=()=>{
+  const next=nextLesson();
+  if(next){menu.value=next.value; menu.dispatchEvent(new Event('change'));}
+};
 // IDs are the displayed exercise numbers within each collection.
 const tracks=[
   ['双指针与滑动窗口',[2,3,4,6,9,10,30],[19]],
@@ -52,8 +89,9 @@ $('track').onchange=()=>{
   }
   for(const group of $('lesson').children) group.hidden=[...group.children].every(o=>o.hidden);
   if(selected!==''&&!ids.has(day)){
-    $('lesson').value=[...ids][0];$('lesson').dispatchEvent(new Event('change'));
+    $('lesson').value=[...menu.options].find(o=>!o.disabled).value;$('lesson').dispatchEvent(new Event('change'));
   }
+  $('nextLesson').disabled=!nextLesson();
 };
 function showPractice(active){
   $('study').hidden=active;
@@ -75,6 +113,8 @@ function currentDemo(){
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
+  $('unit').textContent=menu.selectedOptions[0].parentElement.label;
+  $('nextLesson').disabled=!nextLesson();
   $('title').textContent=title;
   $('studyTitle').textContent=title;
   [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
@@ -90,7 +130,7 @@ function update(){
   const external=platformLessons[day-platformStart];
   $('originLink').hidden=!external;
   if(external) $('originLink').href=external.url;
-  $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
+  $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   $('hint').textContent=demos[day].hint;
