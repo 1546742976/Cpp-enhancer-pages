@@ -128,3 +128,15 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #83
   .catalog-tools{align-items:start}.catalog-tools label{width:100%}.catalog-tools input{min-width:0;flex:1}
   .mobile-jump{display:inline-block;font-size:.9rem}
 }
+
+#notebook{max-width:1160px;margin:auto;grid-template-columns:minmax(220px,26%) minmax(0,1fr)}
+#notebook aside p,#redoSource{color:#b9c3cc}
+#notebook article{padding:clamp(16px,3vw,34px)}
+#bookList h2,#redoTopic{font-size:1.15rem}
+.mistake-card{border:1px solid #41484e;border-radius:7px;padding:14px;margin:.65rem 0 1.2rem}
+.mistake-card p,#redoPrompt{overflow-wrap:anywhere}
+.review-lessons>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:.35rem 1rem;margin-top:.6rem;font-size:.92rem}
+.review-lessons span{color:#bcc6ce}
+#redoForm fieldset{border:0;margin:1rem 0;padding:0;min-width:0}
+#redoForm legend{margin-bottom:.5rem}#redoSubmit:enabled{background:#246848}
+.mistake-card details{margin-top:.6rem;color:#c5ccd1;font-size:.9rem}.mistake-card summary{cursor:pointer}

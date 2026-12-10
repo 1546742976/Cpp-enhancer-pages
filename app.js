@@ -144,6 +144,9 @@ function update(){
   showPractice(false);
   setOwnershipLesson(day);
   selectFilm(day);
+  // Keep the animation deep link immediately before the active figure in both lesson layouts.
+  const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
+  animation.before($('visualStart'));
   // Platform lessons supply consecutive states of the same sample trace.
   $('reason').hidden=day>=platformStart;
   if(day>=platformStart)$('walkthrough').textContent=solutions[day].trace.join(' ');

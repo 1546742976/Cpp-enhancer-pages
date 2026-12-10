@@ -56,6 +56,12 @@ function answerText(q){
   const right=saved(q)===String(q.answer);
   return (right?'答对了。':'答错了。正确选项是「'+q.choices[q.answer]+'」。')+' '+q.why;
 }
+function redoLink(q){
+  const link=document.createElement('a');
+  link.href='mistakes.html#redo-'+q.id;
+  link.textContent='在错题本中重做';
+  return link;
+}
 function field(q,i){
   const box=document.createElement('fieldset');
   const prompt=document.createElement('legend');
@@ -79,6 +85,7 @@ function field(q,i){
     const review=document.createElement('p');
     review.textContent=answerText(q);
     box.append(review);
+    if(saved(q)!==String(q.answer))box.append(redoLink(q));
   }
   return box;
 }
@@ -91,6 +98,9 @@ function render(){
   el('check').disabled=exam?answered()!==items.length:saved(items[current])===null;
   el('feedback').textContent=done?'本次综合测试答对 '+correctCount()+' 题，共 '+items.length+' 题。':
     !exam&&saved(items[current])!==null?answerText(items[current]):'';
+  if(!exam && saved(items[current])!==null && saved(items[current])!==String(items[current].answer)){
+    el('feedback').append(' ',redoLink(items[current]));
+  }
   el('retry').hidden=!done;
   el('next').hidden=exam||current===items.length-1||saved(items[current])===null;
   el('question').value=current;
@@ -124,11 +134,13 @@ el('quiz').onsubmit=e=>{
   if(exam){
     if(graded()||answered()!==items.length)return;
     localStorage.setItem(examKey,'submitted');
+    for(const q of items)recordChoice(q,saved(q));
   }else{
     const q=items[current];
     const choice=new FormData(e.target).get(q.id);
     if(choice===null)return;
     localStorage.setItem(answerKey(q),choice);
+    recordChoice(q,choice);
   }
   render();
 };

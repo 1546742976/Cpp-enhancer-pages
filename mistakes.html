@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>错题本 · C++ 训练站</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="courses.html">〈/〉 C++ 训练站</a><nav aria-label="主导航"><a href="courses.html">课程地图</a><a href="./">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html" aria-current="page">错题本</a></nav></header>
+  <main id="notebook">
+    <aside>
+      <h1>错题本</h1><p id="bookCount"></p>
+      <label for="bookStatus">复习状态</label>
+      <select id="bookStatus"><option value="pending">待复习</option><option value="mastered">已掌握</option><option value="all">全部错题</option></select>
+      <label for="bookTopic">知识点</label><select id="bookTopic"><option value="">全部知识点</option></select>
+      <p>记录保存在当前浏览器。答对的错题归入“已掌握”，再次答错会回到“待复习”。</p>
+    </aside>
+    <section aria-label="错题复习"><article>
+      <div id="bookList"></div>
+      <div id="redoView" hidden>
+        <a href="#" id="backToBook">← 返回错题列表</a>
+        <h2 id="redoTopic"></h2><p id="redoSource"></p>
+        <form id="redoForm"><fieldset><legend id="redoPrompt"></legend><div class="choices" id="redoChoices"></div></fieldset><button id="redoSubmit" disabled>提交重做答案</button></form>
+        <p role="status" id="redoFeedback"></p>
+        <div id="redoLinks"></div>
+      </div>
+    </article></section>
+  </main>
+  <script src="curriculum.js"></script><script src="question-bank.js"></script>
+  <script src="mistake-store.js"></script><script src="mistakes.js"></script>
+</body>
+</html>
