@@ -71,7 +71,7 @@ const tracks=[
   ['经典进阶 · 由易到难',[],[]],
   ['贪心、回溯与并查集 · 由易到难',[],[]],
   ['贪心',[],[]],['回溯',[],[]],['并查集',[],[]],
-  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]]
+  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]],['智能指针与所有权',[],Object.keys(ownershipLessons).map(id=>Number(id)-originalCount+1)]
 ];
 tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
 $('track').onchange=()=>{
@@ -79,7 +79,7 @@ $('track').onchange=()=>{
   const ids=new Set();
   if(selected!==''){
     const [,base,extra]=tracks[Number(selected)];
-    const selectedTopics=[['连续段扫描'],['有序集合','二分查找'],[],['频数统计','字符集合'],['图搜索','图搜索与动态规划'],['前缀最小值','动态规划','图搜索与动态规划'],platformLessons.slice(0,classicStart-platformStart).map(p=>p.topic),platformLessons.slice(classicStart-platformStart,strategyStart-platformStart).map(p=>p.topic),['贪心','回溯','并查集'],['贪心'],['回溯'],['并查集'],['最短路','最小生成树','拓扑排序'],['最短路'],['最小生成树'],['拓扑排序']][Number(selected)];
+    const selectedTopics=[['连续段扫描'],['有序集合','二分查找'],[],['频数统计','字符集合'],['图搜索','图搜索与动态规划'],['前缀最小值','动态规划','图搜索与动态规划'],platformLessons.slice(0,classicStart-platformStart).map(p=>p.topic),platformLessons.slice(classicStart-platformStart,strategyStart-platformStart).map(p=>p.topic),['贪心','回溯','并查集'],['贪心'],['回溯'],['并查集'],['最短路','最小生成树','拓扑排序'],['最短路'],['最小生成树'],['拓扑排序'],[]][Number(selected)];
     platformLessons.forEach((p,i)=>{if(selectedTopics.includes(p.topic))ids.add(platformStart+i)});
     base.forEach(n=>ids.add(n-1));extra.forEach(n=>ids.add(originalCount+n-1));
   }
@@ -94,6 +94,7 @@ $('track').onchange=()=>{
   updateNext();
 };
 function showPractice(active){
+  if(active) pauseOwnership();
   $('study').hidden=active;
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;
@@ -121,6 +122,7 @@ function update(){
   $('studyTitle').textContent=title;
   [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
   showPractice(false);
+  setOwnershipLesson(day);
   $('reason').textContent=demos[day].reason;
   $('demoGuide').textContent=demos[day].guide;
   $('demoExpected').textContent=demos[day].expected;
@@ -153,6 +155,10 @@ function update(){
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
   $('reading').textContent=external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  if(ownershipLessons[day]){
+    const [intro,volumeOne]=ownershipLessons[day].books;
+    $('reading').textContent='复盘时对照《C++20实践入门》'+intro[0]+'，以及《卷一》'+volumeOne[0]+'。标出哪一行改变了所有权，哪一行触发了析构。';
+  }
   showProgress();
   if(editor) editor.setValue(localStorage.getItem('code'+day)??starter);
 }
