@@ -4,10 +4,10 @@ const sharedReading='§6.12.2，PDF 第 198–201 页';
 function frame(code,prediction,caption,variables,alive=['A'],links=[]){
   return {code,prediction,caption,variables,alive,links};
 }
-function scenario(title,pointers,objects,frames){
-  return {title,pointers,objects,frames};
+function scenario(key,title,pointers,objects,frames){
+  return {key,title,pointers,objects,frames};
 }
-const uniqueFactory=scenario('工厂返回与移动',['p','q'],['int(7)'],[
+const uniqueFactory=scenario('unique-factory','工厂返回与移动',['p','q'],['int(7)'],[
   frame('auto p = makeValue(7);',
       ["工厂函数返回后，现在由谁负责释放值为 7 的对象？", "p 独占这个对象", "p 是空的，工厂还握着对象", "p 和 q 一起拿着"],
       '工厂返回出来的 unique_ptr 交给了 p，现在 p 是它唯一的主人，将来由 p 负责销毁它。',{p:'A'}),
@@ -22,7 +22,7 @@ const uniqueFactory=scenario('工厂返回与移动',['p','q'],['int(7)'],[
       'q 析构时顺手把堆上的对象销毁；至于已经变空的 p，什么也不用做。',{p:'离开作用域',q:'离开作用域'},[])
 ]);
 function shareTransfer(move){
-  return scenario(move?'移动 shared_ptr':'复制 shared_ptr',['a','b'],['int(7)'],[
+  return scenario(move?'shared-move':'shared-copy',move?'移动 shared_ptr':'复制 shared_ptr',['a','b'],['int(7)'],[
     frame('auto a = make_shared<int>(7);',
       ["make_shared 刚创建完对象时，强引用计数是多少？", "1", "0", "2"],
       'a 是眼下唯一的强所有者，控制块里记着的强引用数是 1。',{a:'A'}),
@@ -43,7 +43,7 @@ function shareTransfer(move){
       '最后一条强引用也消失了，强计数归零，值为 7 的对象终于析构释放。',{a:'空',b:'空'},[])])
   ]);
 }
-const moveCast=scenario('转换与移动构造',['p','q'],['int(3)'],[
+const moveCast=scenario('move-cast','转换与移动构造',['p','q'],['int(3)'],[
   frame('auto p = make_unique<int>(3);',
       ["成功创建整数 3 后，p 处于什么状态？", "非空，独占这个对象", "为空，对象还留在临时指针里", "非空，和 q 一起共享"],
       'p 独占这个整数 3。接下来看看只写一句 std::move(p) 会不会真把它掏空。',{p:'A'}),
@@ -54,7 +54,7 @@ const moveCast=scenario('转换与移动构造',['p','q'],['int(3)'],[
       ["把 std::move(p) 的结果真拿去构造 q 之后呢？", "p 空了，q 非空，对象活着", "p 非空，q 是空的，对象活着", "两个都空，对象析构了"],
       '直到这一步，q 的移动构造函数才真正把资源搬走，从这一行起 bool(p) 才变成 0。',{p:'空',q:'A'})
 ]);
-const sharedAddress=scenario('共享同一个对象',['a','b'],['int(3)'],[
+const sharedAddress=scenario('shared-address','共享同一个对象',['a','b'],['int(3)'],[
   frame('auto a = make_shared<int>(3);',
       ["刚创建出整数 3 时，强引用计数是多少？", "1", "0", "2"],
       '动态对象和控制块建好，a 是眼下唯一的强所有者。',{a:'A'}),
@@ -65,7 +65,7 @@ const sharedAddress=scenario('共享同一个对象',['a','b'],['int(3)'],[
       ["按“计数 地址是否相等”的顺序，这行输出什么？", "2 1", "1 1", "2 0"],
       '两条实线箭头的终点是同一块地址，a.get() == b.get() 为 1，所以输出 2 1。',{a:'A',b:'A'})
 ]);
-const weakWatch=scenario('弱观察与临时持有',['owner','watch','hold'],['int(8)'],[
+const weakWatch=scenario('weak-watch','弱观察与临时持有',['owner','watch','hold'],['int(8)'],[
   frame('auto owner = make_shared<int>(8);',
       ["创建完 owner 后，它的 use_count() 是多少？", "1", "0", "2"],
       'owner 目前是唯一的强所有者。',{owner:'A'}),
@@ -88,7 +88,7 @@ const weakWatch=scenario('弱观察与临时持有',['owner','watch','hold'],['i
 function cycle(weak){
   const backKind=weak?'weak':'strong';
   const links=[['A','B','strong'],['B','A',backKind]];
-  return scenario(weak?'back 为 weak_ptr':'back 为 shared_ptr',['a','b','watch'],['节点 A','节点 B'],[
+  return scenario(weak?'weak-back':'strong-back',weak?'back 为 weak_ptr':'back 为 shared_ptr',['a','b','watch'],['节点 A','节点 B'],[
     frame('auto a = make_shared<Node>(), b = make_shared<Node>();',
       ["刚建好两个独立节点后，A 和 B 的强引用计数分别是多少？", "1 和 1", "2 和 2", "0 和 0"],
       '两个局部变量 a 和 b 各自握着一个节点，此时强计数都是 1。',{a:'A',b:'B'},['A','B']),
@@ -97,7 +97,7 @@ function cycle(weak){
       'A 内部的成员 next 也强指向了 B，所以 B 现在同时被局部变量 b 和 A->next 两个强指针指着。',{a:'A',b:'B'},['A','B'],[['A','B','strong']]),
     frame('b->back = a; watch = b;',
       weak?["现在连上弱回边和外部观察者，A 和 B 的强计数分别是多少？", "1 和 2", "2 和 2", "1 和 1"]:["现在把强回边也连上，A 和 B 的强计数分别是多少？", "2 和 2", "1 和 2", "1 和 1"],
-      weak?'因为 back 是 weak_ptr，不给 A 增加强计数，所以 A 还是 1；watch 同样只是弱观察。':'这一版把 back 改成了 shared_ptr：现在 A 和 B 各有 2 个强所有者，互相指成了一个死锁环。',{a:'A',b:'B',watch:'~B'},['A','B'],links),
+      weak?'因为 back 是 weak_ptr，不给 A 增加强计数，所以 A 还是 1；watch 同样只是弱观察。':'这一版把 back 改成了 shared_ptr：现在 A 和 B 各有 2 个强所有者，形成了强引用环。',{a:'A',b:'B',watch:'~B'},['A','B'],links),
     frame('b.reset();',
       ["撤掉局部指针 b 后，节点 B 会立刻析构吗？", "不会，b 空了但 A->next 还指着 B，计数为 1", "会，b 一空 B 就当场析构", "不会，b 还是非空且计数为 2"],
       '先撤走外面的 b，因为 A 内部的 next 还强拽着 B，所以 B 的强计数降到 1、照样活着。',{a:'A',b:'空',watch:'~B'},['A','B'],links),
@@ -109,7 +109,7 @@ function cycle(weak){
       '外面的局部指针全都撤光了，但环里的 A 和 B 依然互相用成员死死拽着对方（强计数都是 1），发生内存泄漏！watch.expired() 一直为假。',{a:'空',b:'空',watch:'~B'},['A','B'],links)
   ]);
 }
-const resetTwice=scenario('释放与裸指针观察',['p','raw'],['Item'],[
+const resetTwice=scenario('reset-twice','释放与裸指针观察',['p','raw'],['Item'],[
   frame('auto p = make_unique<Item>();',
       ["执行完 make_unique 后，堆上的 Item 对象归谁管？", "p 独占", "raw 独占", "p 和 raw 共同管理"],
       'p 独占管理这个 Item 对象（它的析构函数会印出 destroy）。',{p:'A'}),
@@ -135,7 +135,21 @@ const ownershipLessons={
 
 const ownershipEl=id=>document.getElementById(id);
 const ownershipRoot=ownershipEl('ownership');
-let ownershipLesson, activeScene, stepIndex=0;
+let ownershipLessonId, ownershipLesson, activeScene, stepIndex=0;
+function ownershipQuestion(lessonId,scene,step){
+  const [prompt,correct,...choices]=scene.frames[step].prediction;
+  const answer=(step+scene.key.length)%(choices.length+1);
+  choices.splice(answer,0,correct);
+  return {
+    id:'ownership-'+lessonId+'-'+scene.key+'-'+step,
+    lessonIds:[lessonId],sceneKey:scene.key,step,choices,answer,prompt,
+    source:'动画预测 · '+scene.title+' · 第 '+(step+1)+' 步'
+  };
+}
+function getOwnershipReviewQuestions(){
+  return Object.entries(ownershipLessons).flatMap(([id,lesson])=>
+    lesson.scenes.flatMap(scene=>scene.frames.map((_,step)=>ownershipQuestion(Number(id),scene,step))));
+}
 const beforeCreation={variables:{},alive:[],links:[]};
 function svgNode(tag,attrs={},text){
   const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -227,23 +241,24 @@ function openPrediction(){
   ownershipEl('ownershipCount').textContent='预测 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行前';
   ownershipEl('ownershipLine').textContent=state.code;
   ownershipEl('ownershipText').textContent='';
-  const [prompt,correct,...options]=state.prediction;
-  ownershipEl('ownershipPrompt').textContent=prompt;
-  options.splice((stepIndex+state.code.length)%3,0,correct);
+  const q=ownershipQuestion(ownershipLessonId,activeScene,stepIndex);
+  const correct=q.choices[q.answer];
+  ownershipEl('ownershipPrompt').textContent=q.prompt;
   const choices=ownershipEl('ownershipChoices');
-  choices.replaceChildren(...options.map(option=>{
+  choices.replaceChildren(...q.choices.map((option,index)=>{
     const button=document.createElement('button');
     button.type='button';
     button.textContent=option;
     button.onclick=()=>{
-      const right=option===correct;
+      recordChoice(q,index);
+      const right=index===q.answer;
       for(const choice of choices.children){
         choice.disabled=true;
         if(choice.textContent===correct)choice.classList.add('answer-key');
       }
       drawOwnership(state,true);
       ownershipEl('ownershipCount').textContent='步骤 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行后';
-      ownershipEl('ownershipText').textContent=(right?'答对了！':'你选了「'+option+'」。正确答案是「'+correct+'」。')+state.caption;
+      ownershipEl('ownershipText').textContent=(right?'答对了！':'你选了「'+option+'」。正确答案是「'+correct+'」。')+state.caption+(right?'':' 这一步已记入错题本。');
       ownershipEl('ownershipNext').disabled=false;
       ownershipEl('ownershipReplay').disabled=false;
       ownershipEl('ownershipNext').focus({preventScroll:true});
@@ -255,12 +270,14 @@ function openPrediction(){
   ownershipEl('ownershipNext').textContent=stepIndex===activeScene.frames.length-1?'从头再测':'预测下一步';
   ownershipEl('ownershipReplay').disabled=true;
 }
-function selectOwnershipScene(index){
+function selectOwnershipScene(index,step=0){
+  ownershipEl('ownershipScenario').value=String(index);
   activeScene=ownershipLesson.scenes[index];
-  stepIndex=0;
+  stepIndex=step;
   openPrediction();
 }
 function setOwnershipLesson(id){
+  ownershipLessonId=id;
   ownershipLesson=ownershipLessons[id];
   activeScene=undefined;
   ownershipRoot.hidden=!ownershipLesson;
@@ -278,14 +295,23 @@ function setOwnershipLesson(id){
   selector.hidden=ownershipEl('scenarioLabel').hidden=ownershipLesson.scenes.length===1;
   selectOwnershipScene(0);
 }
-ownershipEl('ownershipScenario').onchange=e=>selectOwnershipScene(Number(e.target.value));
-ownershipEl('ownershipNext').onclick=()=>{
-  stepIndex=(stepIndex+1)%activeScene.frames.length;
-  openPrediction();
-  ownershipEl('ownershipChoices').firstElementChild.focus({preventScroll:true});
-};
-ownershipEl('ownershipPrev').onclick=()=>{stepIndex--;openPrediction();};
-ownershipEl('ownershipReplay').onclick=()=>{
-  drawOwnership(activeScene.frames[stepIndex-1]??beforeCreation,false);
-  drawOwnership(activeScene.frames[stepIndex],true);
-};
+function retryOwnershipQuestion(q){
+  if(!ownershipLesson || q.lessonIds[0]!==ownershipLessonId)return false;
+  const index=ownershipLesson.scenes.findIndex(scene=>scene.key===q.sceneKey);
+  if(index<0 || !ownershipLesson.scenes[index].frames[q.step])return false;
+  selectOwnershipScene(index,q.step);
+  return true;
+}
+if(ownershipRoot){
+  ownershipEl('ownershipScenario').onchange=e=>selectOwnershipScene(Number(e.target.value));
+  ownershipEl('ownershipNext').onclick=()=>{
+    stepIndex=(stepIndex+1)%activeScene.frames.length;
+    openPrediction();
+    ownershipEl('ownershipChoices').firstElementChild.focus({preventScroll:true});
+  };
+  ownershipEl('ownershipPrev').onclick=()=>{stepIndex--;openPrediction();};
+  ownershipEl('ownershipReplay').onclick=()=>{
+    drawOwnership(activeScene.frames[stepIndex-1]??beforeCreation,false);
+    drawOwnership(activeScene.frames[stepIndex],true);
+  };
+}

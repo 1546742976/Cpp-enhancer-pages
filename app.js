@@ -141,6 +141,7 @@ function update(){
   $('moduleTest').href='quiz.html?exam='+ids[0];
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
+  if(url.searchParams.get('lesson')!==String(day))url.searchParams.delete('retry');
   url.searchParams.set('lesson',day);
   history.replaceState(null,'',url);
   document.title=title+' · C++ 训练站';
@@ -157,6 +158,15 @@ function update(){
   // Keep the animation deep link immediately before the active figure in both lesson layouts.
   const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
   animation.before($('visualStart'));
+  animation.after($('retryBack'));
+  const retryId=url.searchParams.get('retry');
+  let retrying=false;
+  if(retryId){
+    const questions=$('ownership').hidden?getFilmReviewQuestions():getOwnershipReviewQuestions();
+    const q=questions.find(item=>item.id===retryId && item.lessonIds[0]===day);
+    if(q)retrying=$('ownership').hidden?retryFilmQuestion(q):retryOwnershipQuestion(q);
+  }
+  $('retryBack').hidden=!retrying;
   setLessonText($('reason'),demos[day].reason||'');
   $('reasonCard').hidden=!demos[day].reason;
   setLessonText($('pitfall'),demos[day].pitfall||'');

@@ -6,7 +6,7 @@ function pauseFilm(){
   filmTimer=undefined;
   filmEl('filmPlay').textContent=film && filmStep===film.frames.length-1?'重播':'播放';
 }
-function makeCheckpoint({fields,frames}){
+function makeCheckpoint(lesson,{fields,frames,cue}){
   // Prefer the last changed result lane over an input lane. Earlier values in
   // that same lane make alternatives meaningful for numbers and sequences alike.
   for(let lane=fields.length;lane>0;lane--){
@@ -17,9 +17,22 @@ function makeCheckpoint({fields,frames}){
       if(correct===frames[i-1][lane])continue;
       const alternatives=[frames[i-1][lane],...history.filter(v=>v!==correct&&v!==frames[i-1][lane])].slice(0,2);
       alternatives.splice((i+lane)% (alternatives.length+1),0,correct);
-      return {step:i,label:fields[lane-1],before:frames[i-1][lane],correct,choices:alternatives};
+      const label=fields[lane-1];
+      return {
+        id:'film-'+lesson+'-'+i,lessonIds:[lesson],step:i,label,before:frames[i-1][lane],correct,
+        prompt:'下一步：'+cue+'。执行后，「'+label+'」会变成什么？',
+        source:'知识点动画 · 第 '+(i+1)+' 步',choices:alternatives,answer:alternatives.indexOf(correct)
+      };
     }
   }
+}
+const filmQuestions=new Map();
+for(const [lesson,story] of visualLessons){
+  const question=makeCheckpoint(lesson,story);
+  if(question)filmQuestions.set(lesson,question);
+}
+function getFilmReviewQuestions(){
+  return [...filmQuestions.values()];
 }
 function graphPart(tag,attrs,content){
   const part=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -97,16 +110,18 @@ function advanceFilm(){
   if(checkpoint && filmStep+1===checkpoint.step){
     pauseFilm();
     asking=true;
-    filmEl('filmPrompt').textContent='下一步：'+film.cue+'。执行后，「'+checkpoint.label+'」会变成什么？';
+    filmEl('filmPrompt').textContent=checkpoint.prompt;
     filmEl('filmQuestion').hidden=false;
     filmEl('filmNext').disabled=filmEl('filmPlay').disabled=true;
-    filmEl('filmAnswers').replaceChildren(...checkpoint.choices.map(value=>{
+    filmEl('filmAnswers').replaceChildren(...checkpoint.choices.map((value,index)=>{
       const button=document.createElement('button');
       button.type='button';button.textContent=value;
       button.onclick=()=>{
+        if(!asking)return;
+        recordChoice(checkpoint,index);
         endQuestion();
         filmStep++;paintFrame(true);
-        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+'这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。';
+        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+'这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。'+(index===checkpoint.answer?'':' 这一步已记入错题本。');
         (filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext')).focus({preventScroll:true});
       };
       return button;
@@ -119,8 +134,9 @@ function selectFilm(id){
   pauseFilm();endQuestion();
   film=visualLessons.get(id);filmGraph=filmGraphs[id];
   filmEl('lessonFilm').hidden=!film;
+  checkpoint=filmQuestions.get(id);
   if(!film)return;
-  filmStep=0;checkpoint=makeCheckpoint(film);
+  filmStep=0;
   filmEl('filmPlay').textContent='播放';
   buildFilmGraph();
   filmEl('filmBoard').replaceChildren(...film.fields.map(field=>{
@@ -129,16 +145,26 @@ function selectFilm(id){
   }));
   paintFrame(false);
 }
-filmEl('filmNext').onclick=()=>{pauseFilm();advanceFilm();};
-filmEl('filmPrev').onclick=()=>{
-  pauseFilm();
-  if(!asking)filmStep=Math.max(0,filmStep-1);
-  endQuestion();paintFrame(false);
-};
-filmEl('filmPlay').onclick=()=>{
-  if(filmTimer){pauseFilm();return;}
-  if(filmStep===film.frames.length-1){filmStep=0;endQuestion();paintFrame(false);}
-  filmEl('filmPlay').textContent='暂停';
-  filmTimer=setInterval(advanceFilm,2000);
-};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();});
+function retryFilmQuestion(question){
+  if(!film || !checkpoint || checkpoint.id!==question.id)return false;
+  pauseFilm();endQuestion();
+  filmStep=checkpoint.step-1;
+  paintFrame(false);
+  advanceFilm();
+  return true;
+}
+if(filmEl('lessonFilm')){
+  filmEl('filmNext').onclick=()=>{pauseFilm();advanceFilm();};
+  filmEl('filmPrev').onclick=()=>{
+    pauseFilm();
+    if(!asking)filmStep=Math.max(0,filmStep-1);
+    endQuestion();paintFrame(false);
+  };
+  filmEl('filmPlay').onclick=()=>{
+    if(filmTimer){pauseFilm();return;}
+    if(filmStep===film.frames.length-1){filmStep=0;endQuestion();paintFrame(false);}
+    filmEl('filmPlay').textContent='暂停';
+    filmTimer=setInterval(advanceFilm,2000);
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();});
+}

@@ -1,4 +1,7 @@
 'use strict';
+for(const q of [...getFilmReviewQuestions(),...getOwnershipReviewQuestions()]){
+  reviewCatalog.set(q.id,{q,source:q.source,animation:true});
+}
 const bookEl=id=>document.getElementById(id);
 function bookNode(tag,text){
   const node=document.createElement(tag);
@@ -43,7 +46,7 @@ function showList(all){
   list.replaceChildren();
   if(!groups.size){
     list.append(bookNode('h2',all.length?'当前分类没有错题':'还没有错题'));
-    list.append(bookNode('p',all.length?'可以切换知识点或复习状态查看其他题目。':'提交单选题或交模块试卷后，答错的题会按知识点出现在这里。'),bookLink('进入测验','quiz.html'));
+    list.append(bookNode('p',all.length?'可以切换知识点或复习状态查看其他题目。':'课程自测、模块综合测试和动画预测中答错的题，都会按知识点出现在这里。'),bookLink('进入测验','quiz.html'));
     return;
   }
   for(const [,ids] of courseUnits){
@@ -51,13 +54,14 @@ function showList(all){
       const group=groups.get(lesson);
       if(!group)continue;
       list.append(bookNode('h2',reviewTopic(lesson)+' · '+group.length+' 题'));
-      for(const {q,record,source} of group){
+      for(const {q,record,source,animation} of group){
         const card=document.createElement('div');
         card.className='mistake-card';
         card.append(bookNode('small',source+' · '+(record.mastered?'已掌握':'待复习')),bookNode('p',q.prompt));
         const lastWrong=document.createElement('details');
         lastWrong.append(bookNode('summary','查看最近一次错选'),bookNode('p',q.choices[record.wrong]));
-        card.append(bookLink('重做此题','#redo-'+q.id),lastWrong,lessonLinks(q.lessonIds));
+        const retry=animation?'./?lesson='+lesson+'&retry='+encodeURIComponent(q.id)+'#visualStart':'#redo-'+q.id;
+        card.append(bookLink('重做此题',retry),lastWrong,lessonLinks(q.lessonIds));
         list.append(card);
       }
     }
@@ -89,7 +93,7 @@ function renderBook(){
     for(const id of ids)if(topics.has(id))picker.add(new Option(reviewTopic(id),id));
   }
   if(selected!=='' && topics.has(Number(selected)))picker.value=selected;
-  const entry=all.find(({q})=>location.hash==='#redo-'+q.id);
+  const entry=all.find(({q,animation})=>!animation && location.hash==='#redo-'+q.id);
   bookEl('bookList').hidden=Boolean(entry);
   bookEl('redoView').hidden=!entry;
   if(entry)showRedo(entry);
