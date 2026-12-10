@@ -25,6 +25,11 @@ function lessonLinks(lessonIds){
   return box;
 }
 function records(){
+  for(const record of programmingRecords()){
+    const {lesson,index,title}=record,id=caseId(lesson,index);
+    const q={id,lessonIds:[lesson],prompt:title+' · 测试用例 '+(index+1),choices:['通过','未通过'],answer:0};
+    reviewCatalog.set(id,{q,source:'编程练习',program:true});
+  }
   return [...reviewCatalog.values()].map(entry=>({...entry,record:mistakeFor(entry.q)})).filter(entry=>entry.record);
 }
 function updateCount(all){
@@ -73,7 +78,7 @@ function showList(all){
   list.replaceChildren();
   if(!groups.length){
     list.append(bookNode('h2',all.length?'当前分类没有错题':'还没有错题'));
-    list.append(bookNode('p',all.length?'可以切换知识点或复习状态查看其他题目。':'课程自测、模块综合测试和动画预测中答错的题，都会按知识点出现在这里。'),bookLink('进入测验','quiz.html'));
+    list.append(bookNode('p',all.length?'可以切换知识点或复习状态查看其他题目。':'课程自测、模块综合测试、动画预测和编程练习中答错的题，都会按知识点出现在这里。'),bookLink('进入测验','quiz.html'));
     return;
   }
   for(const [lesson,group] of groups){
@@ -81,11 +86,20 @@ function showList(all){
     section.className='book-group';grid.className='book-grid';
     section.append(bookNode('h2',reviewTopic(lesson)+' · '+group.length+' 题'),grid);
     list.append(section);
-    for(const {q,record,source,animation} of group){
+    for(const {q,record,source,animation,program} of group){
       const card=document.createElement('article');
       card.className='mistake-card';
       card.append(bookNode('small',source+' · 累计答错 '+record.wrongCount+' 次 · '+(record.mastered?'已掌握':'待复习')),bookNode('p',q.prompt));
       const lastWrong=document.createElement('details');
+      if(program){
+        lastWrong.append(bookNode('summary','查看上次提交'));
+        for(const [label,value] of [['输入',record.input],['预期输出',record.expected],['实际输出',record.actual],['当时的 C++ 代码',record.code]]){
+          lastWrong.append(bookNode('h3',label),bookNode('pre',value===null?'（未取得输出）':value||'（空）'));
+        }
+        card.append(bookLink('回到编辑器重做','./?lesson='+lesson+'&case='+record.index+'#workspace'),lastWrong,lessonLinks(q.lessonIds));
+        grid.append(card);
+        continue;
+      }
       lastWrong.append(bookNode('summary','查看答案与解析'),bookNode('p','最近错选：'+q.choices[record.wrong]),bookNode('p','正确答案：'+q.choices[q.answer]),bookNode('p',q.why));
       const retry=animation?'./?lesson='+lesson+'&retry='+encodeURIComponent(q.id)+'#visualStart':'#redo-'+q.id;
       card.append(bookLink(animation?'从这一步重做':'重做此题',retry),lastWrong,lessonLinks(q.lessonIds));
@@ -218,7 +232,12 @@ function renderBook(){
   const inRound=roundParam!==null;
   const completed=inRound && round.index===round.ids.length;
   const entry=inRound?reviewCatalog.get(round.ids[round.index]):
-    all.find(({q,animation})=>!animation && location.hash==='#redo-'+q.id);
+    all.find(({q,animation,program})=>!program && !animation && location.hash==='#redo-'+q.id);
+  if(inRound && entry?.program){
+    const {lesson,index}=mistakeFor(entry.q);
+    location.replace('./?lesson='+lesson+'&case='+index+'&round='+encodeURIComponent(round.token)+'#workspace');
+    return;
+  }
   if(inRound && entry?.animation){
     const {q}=entry;
     location.replace('./?lesson='+q.lessonIds[0]+'&retry='+encodeURIComponent(q.id)+'&round='+encodeURIComponent(round.token)+'#visualStart');

@@ -18,3 +18,20 @@ function recordChoice(q,choice,answeredAt=Date.now()){
     localStorage.setItem(mistakePrefix+q.id,JSON.stringify({...previous,mastered:true}));
   }
 }
+
+const caseId=(lesson,index)=>'codecase-'+lesson+'-'+index;
+function programmingRecords(){
+  return Object.keys(localStorage).filter(key=>key.startsWith(mistakePrefix+'codecase-'))
+    .map(key=>JSON.parse(localStorage.getItem(key)));
+}
+function saveCaseVerdict(snapshot,correct,keepSnapshot){
+  const {lesson,index}=snapshot,id=caseId(lesson,index);
+  const previous=mistakeFor({id});
+  if(correct && (!previous || previous.mastered))return;
+  const record=correct?{...previous,mastered:true}:{
+    ...(keepSnapshot && previous?previous:snapshot),mastered:false,
+    wrongCount:(previous?.wrongCount??0)+1,lastWrongAt:Date.now()
+  };
+  localStorage.setItem(mistakePrefix+id,JSON.stringify(record));
+  if(!correct && !keepSnapshot)localStorage.removeItem('draft-'+id);
+}

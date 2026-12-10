@@ -49,6 +49,22 @@ for(const [label,ids] of advancedUnits){
 const requested=new URLSearchParams(location.search).get('lesson');
 const savedLesson=requested ?? localStorage.getItem('lesson');
 day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
+const params=new URLSearchParams(location.search);
+let retryCase=mistakeFor({id:caseId(day,Number(params.get('case')))});
+if(!/^\d+$/.test(params.get('case')??'') || retryCase?.lesson!==day)retryCase=null;
+function draftKey(){return retryCase?'draft-'+caseId(day,retryCase.index):'code'+day;}
+function practiceCode(){return localStorage.getItem(draftKey())??retryCase?.code??starter;}
+function showCaseReview(){
+  $('caseReview').hidden=$('rerunCase').hidden=!retryCase;
+  if(!retryCase)return;
+  $('caseReviewTitle').textContent='错例重做 · 测试用例 '+(retryCase.index+1);
+  $('retryData').textContent='输入\n'+retryCase.input+'\n\n预期输出\n'+retryCase.expected+'\n\n上次实际输出\n'+(retryCase.actual===null?'（未取得输出）':retryCase.actual||'（空）');
+  const round=readReviewRound(),id=caseId(day,retryCase.index);
+  const inRound=round && params.get('round')===round.token && round.ids[round.index]===id;
+  $('caseNext').hidden=!(inRound && Object.hasOwn(round.answers,id));
+  $('caseNext').href='mistakes.html?round='+encodeURIComponent(round?.token??'');
+  $('caseNext').onclick=()=>nextRoundQuestion(round.token,id);
+}
 const homeView=!location.search && !location.hash;
 $('homeShowcase').hidden=!homeView;
 if(homeView)enableShowcaseMotion($('homeShowcase'));
@@ -216,7 +232,7 @@ $('roundReplay').onclick=()=>{
   showFilmAnswer(answer,true);
 };
 function loadAnimationReview(url,animation){
-  const retryId=url.searchParams.get('retry'),token=url.searchParams.get('round');
+  const retryId=url.searchParams.get('retry'),token=retryCase?null:url.searchParams.get('round');
   const pointer=!$('ownership').hidden;
   const questions=retryId?(pointer?getOwnershipReviewQuestions():getFilmReviewQuestions()):[];
   const q=questions.find(item=>item.id===retryId && item.lessonIds[0]===day);
@@ -272,6 +288,7 @@ function revealStudyCards(){
   }
 }
 function update(){
+  showCaseReview();
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
   currentUnit=courseUnits.find(([,ids])=>ids.includes(day));
@@ -347,7 +364,7 @@ function update(){
     $('reading').textContent='复盘时对照《C++20实践入门》'+intro[0]+'，以及《卷一》'+volumeOne[0]+'。标出哪一行改变了所有权，哪一行触发了析构。';
   }
   showProgress();
-  if(editor) editor.setValue(localStorage.getItem('code'+day)??starter);
+  if(editor) editor.setValue(practiceCode());
 }
 let caseCards=[];
 function setCaseStatus(card,state,label){
@@ -358,7 +375,7 @@ function prepareResults(tests){
   $('judgeResults').hidden=!tests;
   caseCards=(tests??[]).map((test,i)=>{
     const card=document.createElement('article'),heading=document.createElement('h3'),status=document.createElement('span');
-    heading.textContent='测试用例 '+(i+1);
+    heading.textContent='测试用例 '+((test.index??i)+1);
     status.className='case-status';
     heading.append(status);card.append(heading);
     setCaseStatus(card,'waiting','等待运行');
@@ -399,39 +416,63 @@ function finish(text,interrupted='已中止'){
   $(outputPanel).textContent=text;
   $('stop').hidden=$('demoStop').hidden=true;
   $('demoRun').disabled=!demoEditor;
-  $('run').disabled=$('submit').disabled=!editor;
+  $('rerunCase').disabled=$('run').disabled=$('submit').disabled=!editor;
 }
-function execute(judge, demo=false){
+function execute(judge, demo=false, single=false){
   if(!editor||worker)return;
   outputPanel=demo?'demoOutput':'terminal';
   $('demoRun').disabled=true;
-  $('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
+  $('rerunCase').disabled=$('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
   $(outputPanel).textContent='加载本地工具链并编译中…';
-  const tests=judge?problems[day].slice(2).map(pair=>{const [input,expected]=pair.split('|');return {input,expected}}):[{input:demo?$('demoInput').value:$('stdin').value}];
+  const code=(demo?demoEditor:editor).getValue();
+  const tests=single?[retryCase]:judge?problems[day].slice(2).map((pair,index)=>{const [input,expected]=pair.split('|');return {input,expected,index}}):[{input:demo?$('demoInput').value:$('stdin').value}];
   prepareResults(judge?tests:null);
   const currentWorker=new Worker('runner.js');
+  let saveError=false;
+  function verdict(i,correct,actual,label){
+    const test=tests[i],snapshot={lesson:day,title:problems[day][0],index:test.index,input:test.input,expected:test.expected,actual,code,label};
+    try{
+      saveCaseVerdict(snapshot,correct,single || retryCase?.index===test.index);
+      if(single){
+        const round=readReviewRound(),id=caseId(day,test.index);
+        if(round && params.get('round')===round.token && round.ids[round.index]===id && !Object.hasOwn(round.answers,id)){
+          round.answers[id]=correct?0:1;
+          sessionStorage.setItem(reviewRoundKey,JSON.stringify(round));
+          showCaseReview();
+        }
+      }
+    }catch{saveError=true;}
+    showCaseResult(test,{i,correct,actual:actual??'（未取得输出）'});
+    if(label)setCaseStatus(caseCards[i],'wrong',label);
+    if(!correct){
+      const note=document.createElement('a');
+      note.href='mistakes.html';note.textContent=saveError?'保存错例失败，请检查浏览器存储':'已记入错题本';
+      caseCards[i].append(note);
+    }
+  }
   worker=currentWorker;timer=setTimeout(()=>finish('加载或编译超时，请重试'),120000);
   worker.onerror=e=>{if(worker===currentWorker)finish('工作线程错误：'+e.message,'运行异常');};
   worker.onmessage=({data})=>{
     if(worker!==currentWorker)return;
     if(data.done){
-      if(data.passed){localStorage['passed'+day]='1';showProgress()}
-      finish(data.text,'运行失败');
+      if(judge && data.failedIndex!==undefined)verdict(data.failedIndex,false,data.actual,'运行失败');
+      if(data.passed && !single){localStorage['passed'+day]='1';showProgress()}
+      finish((single && data.passed?'此用例已通过，可以提交整题。':data.text)+(saveError?'\n错例保存失败，请检查浏览器存储。':''),'运行失败');
     }else if(data.phase==='result'){
       clearTimeout(timer);
-      showCaseResult(tests[data.i],data);
+      verdict(data.i,data.correct,data.actual);
     }else{
       clearTimeout(timer);
       if(judge)setCaseStatus(caseCards[data.i],'running','运行中');
       $(outputPanel).textContent='正在运行用例 '+(data.i+1);
-      timer=setTimeout(()=>finish('运行超过 5 秒','超时'),5000);
+      timer=setTimeout(()=>{if(judge)verdict(data.i,false,null,'超时');finish('运行超过 5 秒','超时');},5000);
     }
   };
-  worker.postMessage({code:(demo?demoEditor:editor).getValue(),tests});
+  worker.postMessage({code,tests});
 }
 $('lesson').onchange=e=>{$('homeShowcase').hidden=true;finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
   const url=new URL(location.href);
-  url.searchParams.delete('round');url.searchParams.delete('retry');
+  retryCase=null;url.searchParams.delete('case');url.searchParams.delete('round');url.searchParams.delete('retry');
   history.replaceState(null,'',url);update()};
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
@@ -444,21 +485,24 @@ $('demoReset').onclick=()=>{
   $('demoOutput').textContent='已还原，可以重新运行。';
 };
 $('note').oninput=e=>localStorage['note'+day]=e.target.value;
+$('rerunCase').onclick=()=>execute(true,false,true);
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);$('stop').onclick=()=>finish('已停止');
 window.addEventListener('pageshow',event=>{
   if(event.persisted && new URLSearchParams(location.search).has('round'))update();
 });
 update();
-if(location.hash==='#exercise')enterPractice();
+if(retryCase)showPractice(true);
+else if(location.hash==='#exercise')enterPractice();
 require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{
-  editor=monaco.editor.create($('editor'),{value:localStorage.getItem('code'+day)??starter,language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:16,wordWrap:'on',ariaLabel:'C++ 练习代码编辑器',scrollBeyondLastLine:false});
+  editor=monaco.editor.create($('editor'),{value:practiceCode(),language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:16,wordWrap:'on',ariaLabel:'C++ 练习代码编辑器',scrollBeyondLastLine:false});
   demoEditor=monaco.editor.create($('demoEditor'),{
     value:currentDemo(),
     language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
     fontSize:15,scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
   });
-  $('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
+  $('rerunCase').disabled=$('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
+  if(retryCase)requestAnimationFrame(focusPracticeEditor);
   const keys=$('cppKeys');
   for(const symbol of ['{','}','(',')','[',']',';','#']){
     const button=document.createElement('button');
@@ -474,6 +518,6 @@ require(['vs/editor/editor.main'],()=>{
   keys.hidden=false;
   demoEditor.onDidChangeModelContent(()=>localStorage.setItem('demo'+day,demoEditor.getValue()));
   demoEditor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false,true));
-  editor.onDidChangeModelContent(()=>localStorage.setItem('code'+day,editor.getValue()));
+  editor.onDidChangeModelContent(()=>localStorage.setItem(draftKey(),editor.getValue()));
   editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false));
 });
