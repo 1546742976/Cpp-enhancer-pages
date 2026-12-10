@@ -17,12 +17,31 @@ const resume=savedCourse??courseUnits[0][1][0];
 get('resumeCourse').textContent=(savedCourse===null?'开始学习 · ':'继续学习 · ')+problems[resume][0];
 get('resumeCourse').href='./?lesson='+resume;
 get('catalogSummary').textContent=courseUnits.length+' 个模块 · '+problems.length+' 节课 · 已通过 '+problems.filter((_,id)=>passed(id)).length+' 道编程练习';
+for(const [title,symbol,stages] of [
+  ['语法复习','{ }',courseStages.slice(0,1)],
+  ['算法学习','O(n)',courseStages.slice(1)]
+]){
+  const panel=element('div','');
+  panel.className='path-card';
+  const mark=element('span',symbol);
+  mark.className='path-mark';
+  mark.setAttribute('aria-hidden','true');
+  const modules=stages.flatMap(stage=>stage.units);
+  const count=modules.reduce((total,[,ids])=>total+ids.length,0);
+  const actions=element('div','');
+  actions.className='path-actions';
+  for(const stage of stages){
+    const anchor=link(stages.length===1?'查看语法模块':stage.name,'#stage-'+(courseStages.indexOf(stage)+1));
+    actions.append(anchor);
+  }
+  panel.append(mark,element('h2',title),element('p',modules.length+' 个模块 · '+count+' 节课'),actions);
+  get('stageLinks').append(panel);
+}
 for(const [stageIndex,stage] of courseStages.entries()){
   const section=document.createElement('section');
   section.id='stage-'+(stageIndex+1);
   section.className='catalog-stage';
   section.append(element('h2',stage.name));
-  get('stageLinks').append(link(stage.name,'#'+section.id));
   const cards=document.createElement('div');
   cards.className='module-grid';
   for(const [label,ids] of stage.units){
@@ -31,6 +50,10 @@ for(const [stageIndex,stage] of courseStages.entries()){
     card.className='module-card';
     card.append(element('h3',title),element('p',objective));
     const status=element('small',ids.filter(passed).length+' / '+ids.length+' 道编程练习已通过');
+    const meter=document.createElement('progress');
+    meter.max=ids.length;
+    meter.value=ids.filter(passed).length;
+    meter.setAttribute('aria-label',title+'编程练习通过进度');
     const contents=document.createElement('details');
     const list=document.createElement('ol');
     contents.append(element('summary','查看 '+ids.length+' 节课'),list);
@@ -41,7 +64,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
       item.append(entry);
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
-      const tags=[stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
+      const tags=[stageIndex===0?'语法复习':'算法学习',stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
       const pointers=demos[id].code.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|make_shared|make_unique)\b/g);
       if(pointers)tags.push('智能指针',...pointers);
       if(external)tags.push(external.source+' '+external.id);
@@ -50,7 +73,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
     const footer=document.createElement('div');
     footer.className='module-actions';
     footer.append(link('进入模块','./?lesson='+first),link('综合测试','quiz.html?exam='+first));
-    card.append(status,contents,footer);cards.append(card);
+    card.append(status,meter,contents,footer);cards.append(card);
     catalogEntries.push({section,card,contents,entries});
   }
   section.append(cards);get('catalogStages').append(section);
@@ -76,7 +99,25 @@ get('courseSearch').oninput=e=>{
     section.hidden=!section.querySelector('.module-card:not([hidden])');
   }
   searching=Boolean(query);
+  if(searching)document.querySelectorAll('.entered').forEach(card=>card.classList.remove('entered'));
   get('stageLinks').hidden=searching;
   get('resultsCount').hidden=!searching;
   get('resultsCount').textContent=total?'找到 '+total+' 节课':'没有匹配的课程。可以试试“引用”“二分”或平台题号。';
 };
+
+// Animate on first entry. Static cards stay accessible before the observer runs.
+if('IntersectionObserver' in window){
+  const observer=new IntersectionObserver(entries=>{
+    let position=0;
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      observer.unobserve(entry.target);
+      if(searching || matchMedia('(prefers-reduced-motion: reduce)').matches)continue;
+      entry.target.style.setProperty('--entry-delay',Math.min(position++,3)*65+'ms');
+      const card=entry.target;
+      card.classList.add('entered');
+      card.addEventListener('animationend',()=>card.classList.remove('entered'),{once:true});
+    }
+  },{threshold:0});
+  for(const card of document.querySelectorAll('.path-card,.module-card'))observer.observe(card);
+}
