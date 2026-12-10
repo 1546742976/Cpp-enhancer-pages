@@ -41,8 +41,9 @@
     <div class="rail-actions"><button id="review" hidden>← 回看知识点</button><button id="nextLesson">下一课 →</button></div>
   </aside>
   <section id="study">
-    <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例实验</a><button type="button" id="jumpPractice">编程练习 →</button></nav>
-    <article>
+    <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例代码</a><button type="button" id="jumpPractice">编程练习 →</button></nav>
+    <article class="study-cards">
+      <section class="study-card concept-card" aria-labelledby="studyTitle">
       <small id="topic"></small><a id="studyOrigin" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><h1 id="studyTitle"></h1>
       <div class="explain-panel">
         <p id="concept" class="explain-lead"></p>
@@ -51,7 +52,9 @@
           <section class="explain-card explain-pitfall" id="pitfallCard" hidden><h3>常见踩坑</h3><p id="pitfall"></p></section>
         </div>
       </div>
-      <h2 id="visualStart">推演与预测</h2>
+      </section>
+      <section class="study-card visual-card" aria-labelledby="visualStart">
+      <h2 id="visualStart">动画推演</h2>
       <p id="roundPosition" hidden></p>
       <div id="roundControls" class="lesson-actions" hidden>
         <button type="button" id="roundReplay" hidden>重播本步</button>
@@ -82,14 +85,19 @@
   </figure>
 </div>
       <details class="trace-reading" id="traceReading"><summary>对照文字推演</summary><p id="walkthrough"></p></details>
-      <h2 id="labStart">动手实验</h2><p id="demoGuide"></p>
+      </section>
+      <section class="study-card lab-card" aria-labelledby="labStart">
+      <h2 id="labStart">示例代码</h2><p id="demoGuide"></p>
       <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
-      <label for="demoEditor">example.cpp · 可编辑</label><div id="demoEditor"></div>
+      <div class="demo-console"><div class="editor-tab">example.cpp</div><div id="demoEditor"></div>
       <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
       <footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer>
       <details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details>
-      <h3>实际输出</h3><pre id="demoOutput" role="status"></pre>
+      <h3>终端输出</h3><pre id="demoOutput" role="status"></pre></div>
+      </section>
+      <section class="study-card practice-card" aria-labelledby="practiceHeading"><h2 id="practiceHeading">对应练习</h2><p id="practiceBrief"></p>
       <div class="lesson-actions"><a id="lessonQuiz" hidden>本课自测 · 2 道选择题</a><button id="practice">进入对应练习 →</button></div>
+      </section>
     </article>
   </section>
   <section id="workspace" hidden>

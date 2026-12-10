@@ -250,6 +250,27 @@ function loadAnimationReview(url,animation){
     else retryFilmQuestion(q,choice);
   }
 }
+let studyCardObserver;
+function revealStudyCards(){
+  studyCardObserver?.disconnect();
+  const cards=document.querySelectorAll('.study-card');
+  const enabled='IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(enabled){
+    studyCardObserver=new IntersectionObserver(entries=>{
+      let order=0;
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue;
+        entry.target.style.setProperty('--card-delay',order++*65+'ms');
+        entry.target.classList.add('card-visible');
+        studyCardObserver.unobserve(entry.target);
+      }
+    });
+  }
+  for(const card of cards){
+    card.classList.remove('card-visible');
+    if(enabled)studyCardObserver.observe(card);
+  }
+}
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
@@ -271,6 +292,8 @@ function update(){
   $('lessonQuiz').href='quiz.html?lesson='+day;
   $('title').textContent=title;
   $('studyTitle').textContent=title;
+  $('practiceBrief').textContent=statement;
+  revealStudyCards();
   setLessonText($('concept'),lessons[day][0]);
   setLessonText($('walkthrough'),day>=platformStart?solutions[day].trace.join(' '):lessons[day][1]);
   showPractice(false);
