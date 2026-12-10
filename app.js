@@ -13,10 +13,11 @@ function showProgress(){
   const passed=problems.filter((_,i)=>localStorage['passed'+i]==='1').length;
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
 }
-for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,problems.length]]){
+for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,platformStart],...['LeetCode','洛谷','牛客'].map(source=>{const start=platformStart+platformLessons.findIndex(p=>p.source===source);return [source+' 精选',start,start+platformLessons.filter(p=>p.source===source).length]})]){
   const group=document.createElement('optgroup');group.label=label;
   for(let i=start;i<end;i++){
     const v=i-originalCount;
+    if(i>=platformStart){group.append(new Option(platformLessons[i-platformStart].id+' · '+problems[i][0],i));continue;}
     group.append(new Option((v<0?'第 '+(i+1)+' 天':volumeNumber(v))+' · '+problems[i][0]+(v<0?'':' · '+volume[v][1]),i));
   }
   $('lesson').append(group);
@@ -28,7 +29,8 @@ const tracks=[
   ['栈、队列与堆',[13,14,15,22,25],[2,15,16,35]],
   ['哈希、集合与有序映射',[7,10,11,12,29,30],[17,22,26,35]],
   ['图遍历与拓扑排序',[21,22,23,24,25],[13,34,36]],
-  ['前缀和与动态规划',[5,26,27,28],[]]
+  ['前缀和与动态规划',[5,26,27,28],[]],
+  ['扫描、位运算与计数',[],[]]
 ];
 tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
 $('track').onchange=()=>{
@@ -36,6 +38,8 @@ $('track').onchange=()=>{
   const ids=new Set();
   if(selected!==''){
     const [,base,extra]=tracks[Number(selected)];
+    const selectedTopics=[['连续段扫描'],['有序集合'],[],['频数统计','字符集合'],[],['前缀最小值'],platformLessons.map(p=>p.topic)][Number(selected)];
+    platformLessons.forEach((p,i)=>{if(selectedTopics.includes(p.topic))ids.add(platformStart+i)});
     base.forEach(n=>ids.add(n-1));extra.forEach(n=>ids.add(originalCount+n-1));
   }
   for(const option of $('lesson').options){
@@ -79,7 +83,10 @@ function update(){
   $('demoInput').value=localStorage.getItem('demoInput'+day)??'';
   demoEditor?.setValue(currentDemo());
   const v=day-originalCount;
-  $('topic').textContent=v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
+  const external=platformLessons[day-platformStart];
+  $('originLink').hidden=!external;
+  if(external) $('originLink').href=external.url;
+  $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+'　/　第 '+(day+1)+' 天';
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   $('hint').textContent=demos[day].hint;
@@ -99,7 +106,7 @@ function update(){
   $('traceOutput').textContent=expected;
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
-  $('reading').textContent=v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  $('reading').textContent=external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
   showProgress();
   if(editor) editor.setValue(localStorage.getItem('code'+day)??starter);
 }
