@@ -13,11 +13,11 @@ function showProgress(){
   const passed=problems.filter((_,i)=>localStorage['passed'+i]==='1').length;
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
 }
-for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,platformStart],...['LeetCode','洛谷','牛客'].map(source=>{const start=platformStart+platformLessons.findIndex(p=>p.source===source);return [source+' 精选',start,start+platformLessons.filter(p=>p.source===source).length]})]){
+for(const [label,start,end] of [['30 天学习计划',0,originalCount],['卷一 · 现代 C++ 随堂练习',originalCount,originalCount+27],['卷一 · 第二章章末题',originalCount+27,platformStart],...['LeetCode','洛谷','牛客'].map(source=>{const start=platformStart+platformLessons.findIndex(p=>p.source===source);return [source+' 精选',start,start+platformLessons.slice(0,classicStart-platformStart).filter(p=>p.source===source).length]}),['经典进阶 · 本站难度由易到难',classicStart,problems.length]]){
   const group=document.createElement('optgroup');group.label=label;
   for(let i=start;i<end;i++){
     const v=i-originalCount;
-    if(i>=platformStart){group.append(new Option(platformLessons[i-platformStart].id+' · '+problems[i][0],i));continue;}
+    if(i>=platformStart){group.append(new Option((i>=classicStart ? ['入门','入门','基础','基础','进阶','进阶','进阶','综合','综合'][i-classicStart]+' · '+platformLessons[i-platformStart].source+' ' : '')+platformLessons[i-platformStart].id+' · '+problems[i][0],i));continue;}
     group.append(new Option((v<0?'第 '+(i+1)+' 天':volumeNumber(v))+' · '+problems[i][0]+(v<0?'':' · '+volume[v][1]),i));
   }
   $('lesson').append(group);
@@ -30,7 +30,8 @@ const tracks=[
   ['哈希、集合与有序映射',[7,10,11,12,29,30],[17,22,26,35]],
   ['图遍历与拓扑排序',[21,22,23,24,25],[13,34,36]],
   ['前缀和与动态规划',[5,26,27,28],[]],
-  ['扫描、位运算与计数',[],[]]
+  ['扫描、位运算与计数',[],[]],
+  ['经典进阶 · 由易到难',[],[]]
 ];
 tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
 $('track').onchange=()=>{
@@ -38,7 +39,7 @@ $('track').onchange=()=>{
   const ids=new Set();
   if(selected!==''){
     const [,base,extra]=tracks[Number(selected)];
-    const selectedTopics=[['连续段扫描'],['有序集合'],[],['频数统计','字符集合'],[],['前缀最小值'],platformLessons.map(p=>p.topic)][Number(selected)];
+    const selectedTopics=[['连续段扫描'],['有序集合','二分查找'],[],['频数统计','字符集合'],['图搜索','图搜索与动态规划'],['前缀最小值','动态规划','图搜索与动态规划'],platformLessons.slice(0,classicStart-platformStart).map(p=>p.topic),platformLessons.slice(classicStart-platformStart).map(p=>p.topic)][Number(selected)];
     platformLessons.forEach((p,i)=>{if(selectedTopics.includes(p.topic))ids.add(platformStart+i)});
     base.forEach(n=>ids.add(n-1));extra.forEach(n=>ids.add(originalCount+n-1));
   }
