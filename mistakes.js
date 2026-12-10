@@ -19,7 +19,7 @@ function lessonLinks(lessonIds){
   for(const id of lessonIds){
     const row=document.createElement('div');
     if(lessonIds.length>1)row.append(bookNode('span',reviewTopic(id)));
-    row.append(bookLink('回看讲解','./?lesson='+id+'#studyTitle'),bookLink('查看动画','./?lesson='+id+'#visualStart'));
+    row.append(bookLink('回看讲解','lesson.html?lesson='+id+'#studyTitle'),bookLink('查看动画','lesson.html?lesson='+id+'#visualStart'));
     box.append(row);
   }
   return box;
@@ -96,12 +96,12 @@ function showList(all){
         for(const [label,value] of [['输入',record.input],['预期输出',record.expected],['实际输出',record.actual],['当时的 C++ 代码',record.code]]){
           lastWrong.append(bookNode('h3',label),bookNode('pre',value===null?'（未取得输出）':value||'（空）'));
         }
-        card.append(bookLink('回到编辑器重做','./?lesson='+lesson+'&case='+record.index+'#workspace'),lastWrong,caseHistory(record),lessonLinks(q.lessonIds));
+        card.append(bookLink('回到编辑器重做','lesson.html?lesson='+lesson+'&case='+record.index+'#workspace'),lastWrong,caseHistory(record),lessonLinks(q.lessonIds));
         grid.append(card);
         continue;
       }
       lastWrong.append(bookNode('summary','查看答案与解析'),bookNode('p','最近错选：'+q.choices[record.wrong]),bookNode('p','正确答案：'+q.choices[q.answer]),bookNode('p',q.why));
-      const retry=animation?'./?lesson='+lesson+'&retry='+encodeURIComponent(q.id)+'#visualStart':'#redo-'+q.id;
+      const retry=animation?'lesson.html?lesson='+lesson+'&retry='+encodeURIComponent(q.id)+'#visualStart':'#redo-'+q.id;
       card.append(bookLink(animation?'从这一步重做':'重做此题',retry),lastWrong,lessonLinks(q.lessonIds));
       grid.append(card);
     }
@@ -235,12 +235,12 @@ function renderBook(){
     all.find(({q,animation,program})=>!program && !animation && location.hash==='#redo-'+q.id);
   if(inRound && entry?.program){
     const {lesson,index}=mistakeFor(entry.q);
-    location.replace('./?lesson='+lesson+'&case='+index+'&round='+encodeURIComponent(round.token)+'#workspace');
+    location.replace('lesson.html?lesson='+lesson+'&case='+index+'&round='+encodeURIComponent(round.token)+'#workspace');
     return;
   }
   if(inRound && entry?.animation){
     const {q}=entry;
-    location.replace('./?lesson='+q.lessonIds[0]+'&retry='+encodeURIComponent(q.id)+'&round='+encodeURIComponent(round.token)+'#visualStart');
+    location.replace('lesson.html?lesson='+q.lessonIds[0]+'&retry='+encodeURIComponent(q.id)+'&round='+encodeURIComponent(round.token)+'#visualStart');
     return;
   }
   bookEl('bookList').hidden=Boolean(entry)||inRound;

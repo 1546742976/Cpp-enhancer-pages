@@ -51,7 +51,7 @@ if(exam){
   el('examFocus').hidden=false;
   el('examFocus').textContent=moduleGuides[Number(key.split('=')[1])][0];
 }
-if(test.lesson!==null)el('back').href='./?lesson='+test.lesson;
+if(test.lesson!==null)el('back').href='lesson.html?lesson='+test.lesson;
 el('question').add(new Option('选择题号',''));
 items.forEach((q,i)=>el('question').add(new Option(q.title??'第 '+(i+1)+' 题',i)));
 el('question').onchange=e=>{
@@ -132,11 +132,11 @@ function updateProgress(){
   if(done){
     const unit=courseUnits.findIndex(([,ids])=>ids.at(-1)===test.lesson);
     const following=courseUnits[unit+1];
-    forward.href=following?'./?lesson='+following[1][0]:'./';
+    forward.href=following?'lesson.html?lesson='+following[1][0]:'courses.html';
     forward.textContent=following?'进入下一模块 · '+following[0]+' →':'返回课程题库 →';
     forward.hidden=false;
   }else if(!exam&&test.lesson!==null&&answered()===items.length){
-    forward.href='./?lesson='+test.lesson;
+    forward.href='lesson.html?lesson='+test.lesson;
     forward.textContent='返回本课 →';
     forward.hidden=false;
   }

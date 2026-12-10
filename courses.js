@@ -15,7 +15,7 @@ const savedCourse=savedLessonId!==null && /^\d+$/.test(savedLessonId) && problem
 const passed=id=>localStorage.getItem('passed'+id)==='1';
 const resume=savedCourse??courseUnits[0][1][0];
 get('resumeCourse').textContent=(savedCourse===null?'开始学习 · ':'继续学习 · ')+problems[resume][0];
-get('resumeCourse').href='./?lesson='+resume;
+get('resumeCourse').href='lesson.html?lesson='+resume;
 get('catalogSummary').textContent=courseUnits.length+' 个模块 · '+problems.length+' 节课 · 已通过 '+problems.filter((_,id)=>passed(id)).length+' 道编程练习';
 for(const [title,symbol,stages] of [
   ['语法复习','{ }',courseStages.slice(0,1)],
@@ -60,7 +60,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
     const entries=ids.map(id=>{
       const item=document.createElement('li');
       const name=problems[id][0],external=platformLessons[id-platformStart];
-      const entry=link(name,'./?lesson='+id);
+      const entry=link(name,'lesson.html?lesson='+id);
       item.append(entry);
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
@@ -72,7 +72,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
     });
     const footer=document.createElement('div');
     footer.className='module-actions';
-    footer.append(link('进入模块','./?lesson='+first),link('综合测试','quiz.html?exam='+first));
+    footer.append(link('进入模块','lesson.html?lesson='+first),link('综合测试','quiz.html?exam='+first));
     card.append(status,meter,contents,footer);cards.append(card);
     catalogEntries.push({section,card,contents,entries});
   }
