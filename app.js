@@ -84,9 +84,19 @@ function update(){
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   $('hint').textContent=demos[day].hint;
   $('hintDetail').textContent=lessons[day][0];
-  $('solutionMethod').textContent=solutions[day].method;
-  $('solutionCode').textContent=solutions[day].code;
+  const solution=solutions[day];
+  $('solutionMethod').textContent=solution.method;
+  $('traceSteps').replaceChildren(...solution.trace.map(step=>{
+    const item=document.createElement('li');
+    item.textContent=step;
+    return item;
+  }));
+  $('timeCost').textContent=solution.time;
+  $('spaceCost').textContent=solution.space;
+  $('solutionCode').textContent=solution.code;
   const [input,expected]=sample.split('|');
+  $('traceInput').textContent=input||'（空行）';
+  $('traceOutput').textContent=expected;
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
   $('reading').textContent=v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';

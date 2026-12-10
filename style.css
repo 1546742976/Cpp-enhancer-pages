@@ -5,3 +5,5 @@
 #demoEditor{height:340px;min-width:0;margin-top:8px;background:#1e1e1e}#study footer{flex-wrap:wrap}#study details{margin:16px 0}#study summary{cursor:pointer}#demoRun{background:#22744b}#demoReset{margin-left:auto}
 
 .help{margin:12px 0;border-top:1px solid #37393d;padding-top:10px}.help summary{cursor:pointer;color:#e9bd72}.help details{padding-left:12px}#solutionCode{white-space:pre;overflow:auto;max-height:55vh;tab-size:4}
+
+#traceSteps{padding-inline-start:1.6rem}#traceSteps li{margin-block:.55rem}#traceSteps li::marker{color:#e9bd72}
