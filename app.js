@@ -13,16 +13,6 @@ function showProgress(){
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
 }
 // Lesson values are permanent IDs used by drafts, notes and judging progress.
-const units=[
-  ['语法复习 ① · 函数、类型与引用',[32,58,39,60,36,67,0]],
-  ['语法复习 ② · 类、对象与所有权',[30,57,31,33,34,35,40,41,61,62,42,63,56]],
-  ['语法复习 ③ · lambda、容器与迭代器',[37,59,43,38,47,3,44,64,46]],
-  ['语法复习 ④ · 资源寿命与并发基础',[48,49,50,51,52,53,54,55,68]],
-  ['算法学习 ① · 数组、字符串与常用容器',[1,2,5,6,7,8,9,10,11,12,45,13,14,4]],
-  ['算法学习 ② · 排序、二分与区间',[15,66,16,17,18,19]],
-  ['算法学习 ③ · 树、图与动态规划',[20,21,22,23,24,65,25,26,27,28,29]]
-];
-const miniExercises=new Set([0,3,46]);
 const menu=$('lesson');
 function appendUnit(label,options){
   const group=document.createElement('optgroup');
@@ -33,29 +23,39 @@ function appendUnit(label,options){
 for(const [label,ids] of units){
   appendUnit(label,ids.map(id=>new Option((miniExercises.has(id)?'随堂小练 · ':'')+problems[id][0],id)));
 }
-const platformGroups=new Map();
 const levels=['入门','入门','基础','基础','进阶','进阶','进阶','综合','综合'];
-platformLessons.forEach((lesson,index)=>{
-  const id=platformStart+index;
-  let label=lesson.source+' 精选';
-  let prefix='';
-  if(id>=classicStart){
-    const [start,topic]=id>=graphStart?[graphStart,'最短路、最小生成树与拓扑排序']:
-      id>=strategyStart?[strategyStart,'贪心、回溯与并查集']:[classicStart,'二分、动态规划与图搜索'];
-    label=topic+' · 由易到难';
-    prefix=levels[id-start]+' · '+lesson.source+' ';
-  }
-  if(!platformGroups.has(label)) platformGroups.set(label,[]);
-  platformGroups.get(label).push(new Option(prefix+lesson.id+' · '+problems[id][0],id));
-});
-for(const [label,options] of platformGroups) appendUnit('算法进阶 · '+label,options);
-const savedLesson=localStorage.getItem('lesson');
-day=savedLesson!==null && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
+for(const [label,ids] of advancedUnits){
+  appendUnit(label,ids.map((id,index)=>{
+    const lesson=platformLessons[id-platformStart];
+    const prefix=id>=classicStart?levels[index]+' · '+lesson.source+' ':'';
+    return new Option(prefix+lesson.id+' · '+problems[id][0],id);
+  }));
+}
+const requested=new URLSearchParams(location.search).get('lesson');
+const savedLesson=requested ?? localStorage.getItem('lesson');
+day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
+if(requested!==null){
+  localStorage.lesson=day;
+  const url=new URL(location.href);
+  url.searchParams.delete('lesson');
+  history.replaceState(null,'',url);
+}
+function moduleExam(){
+  const [,ids]=courseUnits.find(([,ids])=>ids.includes(day));
+  return ids.at(-1)===day ? 'quiz.html?exam='+ids[0] : '';
+}
+function updateNext(){
+  const exam=moduleExam();
+  $('nextLesson').textContent=exam?'开始模块综合测试 →':'下一课 →';
+  $('nextLesson').disabled=!exam && !nextLesson();
+}
 function nextLesson(){
   const choices=[...menu.options].filter(o=>!o.disabled);
   return choices[choices.findIndex(o=>Number(o.value)===day)+1];
 }
 $('nextLesson').onclick=()=>{
+  const exam=moduleExam();
+  if(exam){location.href=exam;return;}
   const next=nextLesson();
   if(next){menu.value=next.value; menu.dispatchEvent(new Event('change'));}
 };
@@ -91,7 +91,7 @@ $('track').onchange=()=>{
   if(selected!==''&&!ids.has(day)){
     $('lesson').value=[...menu.options].find(o=>!o.disabled).value;$('lesson').dispatchEvent(new Event('change'));
   }
-  $('nextLesson').disabled=!nextLesson();
+  updateNext();
 };
 function showPractice(active){
   $('study').hidden=active;
@@ -114,7 +114,9 @@ function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
   $('unit').textContent=menu.selectedOptions[0].parentElement.label;
-  $('nextLesson').disabled=!nextLesson();
+  updateNext();
+  $('lessonQuiz').hidden=!courseUnits.slice(0,4).some(([,ids])=>ids.includes(day));
+  $('lessonQuiz').href='quiz.html?lesson='+day;
   $('title').textContent=title;
   $('studyTitle').textContent=title;
   [$('concept').textContent,$('walkthrough').textContent]=lessons[day];

@@ -2,23 +2,29 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>理论自测 · C++ 训练站</title>
+<title>选择题与模块综合测试 · C++ 训练站</title>
 <link rel="stylesheet" href="style.css">
-<header><b>〈/〉</b> C++ 训练站 <span>理论自测</span><strong id="score"></strong></header>
+<header><b>〈/〉</b> C++ 训练站 <span>选择题与模块综合测试</span><strong id="score" aria-live="polite"></strong></header>
 <main>
   <aside>
-    <p class="quiz-link"><a href="./">← 返回编程题库</a></p>
-    <label for="question">选择题目</label><select id="question"></select>
+    <p class="quiz-link"><a id="back" href="./">← 返回课程</a></p>
+    <label for="set">选择测验</label><select id="set"></select>
+    <div id="picker"><label for="question">选择题目</label><select id="question"></select></div>
   </aside>
-  <section><nav><b>理论自测</b><span>单项选择</span></nav><article>
+  <section><nav><b id="kind"></b></nav><article>
     <h1 id="heading"></h1>
+    <p id="instruction"></p>
     <form id="quiz">
-      <fieldset><legend id="prompt"></legend><div id="choices"></div></fieldset>
-      <button id="check" disabled>提交答案</button>
+      <div id="items"></div>
+      <button id="check" type="submit" disabled>提交答案</button>
     </form>
     <p role="status" id="feedback"></p>
     <button id="next" hidden>下一题 →</button>
+    <button id="retry" hidden>重新测试</button>
+    <p class="quiz-link"><a id="continue" hidden></a></p>
   </article></section>
 </main>
+<script src="curriculum.js"></script>
+<script src="question-bank.js"></script>
 <script src="quiz.js"></script>
 </html>

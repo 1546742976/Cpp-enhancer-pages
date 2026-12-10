@@ -1,55 +1,133 @@
 'use strict';
-const questions = [
-  {id:'capture', title:'C++ · 捕获发生在何时', prompt:'依次执行 int x=2; auto f=[x]{return x;}; auto g=[&x]{return x;}; x=7;。在 x 仍存活时，f() 和 g() 依次返回什么？',
-   choices:['2 和 2','2 和 7','7 和 2','7 和 7'], answer:1,
-   why:'创建 f 时，闭包已经保存 x 的值 2。g 捕获的是引用，调用时读取原变量，此时 x 已变为 7。'},
-  {id:'knapsack', title:'动态规划 · 更新方向', prompt:'只有一株药，耗时 2、价值 3，时间预算为 4。dp 初值全为 0。若 t 从 2 递增到 4，执行 dp[t]=max(dp[t],dp[t-2]+3)，哪个描述正确？',
-   choices:['dp[4]=3，每株药只会读取一次','dp[4]=0，预算必须恰好花完','dp[4]=6，同一株药被算了两次','dp[4]=6，表示还有 6 单位时间'], answer:2,
-   why:'t=2 时本轮已写入 dp[2]=3，t=4 时又用它得到 6。若每株只许采一次，预算应倒序更新，让前驱值来自上一轮。'},
-  {id:'greedy', title:'贪心 · 局部选择的依据', prompt:'孩子的胃口和饼干尺寸均已升序排列。为什么可以把刚好够用的最小饼干分给胃口最小的孩子？',
-   choices:['交换后满足人数不会减少，且较大的饼干可留给后面的孩子','尺寸最接近胃口就一定能让所有孩子吃饱','最大饼干留到最后一定能满足最后一个孩子','输入已排序，所以任何分配顺序都最优'], answer:0,
-   why:'设最优方案把更大的饼干给了当前孩子。换给它较小但够用的饼干后，原先得到小饼干的孩子也能用释放的大饼干。若当前孩子原本未获分配，可把这块饼干转给它，人数同样不会减少。'},
-  {id:'dijkstra', title:'最短路 · 首次发现与定案', prompt:'有向边 S→A 权重 8、S→B 权重 2、B→A 权重 1。从 S 运行 Dijkstra 时，首次把 A 放入堆后，应怎样处理 A？',
-   choices:['立刻定案为 8','以后只比较通往 A 的最后一条边','等所有边权排序后取最小边权 1','保留距离 8 作为候选，经 B 可把它更新为 3'], answer:3,
-   why:'先弹出的 B 距离为 2。松弛 B→A 时，2+1 小于 8，于是 A 的最佳距离变为 3。之后弹出的旧条目 (8,A) 可以跳过。'},
-  {id:'mst', title:'最小生成树 · 连通性的证据', prompt:'对 6 个顶点运行 Kruskal，扫描完所有边后，只有 4 次合并成功。由此一定能推出什么？',
-   choices:['已经得到生成树，只需加上最后一条扫描的边','图中还剩两个连通分量，无法生成覆盖全部顶点的树','有两个孤立顶点','一定存在两棵总权相同的生成树'], answer:1,
-   why:'初始有 6 个分量，每次成功合并恰好减少一个。扫描完仍有 6−4=2 个分量；两个分量都可能含多个顶点，因此不能据此判断孤立点数。'},
-  {id:'topology', title:'拓扑排序 · 为什么队列会空', prompt:'用入度法处理一个 5 顶点有向图。每次移除零入度顶点并更新后继。取出 2 个顶点后队列变空，哪个判断一定成立？',
-   choices:['剩余 3 个顶点都在同一个环上','剩余顶点都没有出边','剩余子图至少含一个有向环','任取一个剩余顶点都能接在已有拓扑序后'], answer:2,
-   why:'剩余子图非空，且每个顶点都有未移除的前驱。沿前驱不断回走，有限顶点中必有重复，从而形成有向环。环还可能阻塞下游顶点，因此不能断言剩余顶点全在环上。'}
-];
 const el=id=>document.getElementById(id);
-const saved=q=>localStorage.getItem('theory-v1-'+q.id);
+const sets=new Map();
+function addSet(group,key,title,items,lesson,exam=false){
+  sets.set(key,{title,items,lesson,exam});
+  group.append(new Option(title,key));
+}
+for(const [label,ids] of courseUnits){
+  const group=document.createElement('optgroup');
+  group.label=label;
+  for(const id of ids){
+    const topic=topicSets.get(id);
+    if(topic) addSet(group,'lesson='+id,topic.title,topic.items,id);
+  }
+  addSet(group,'exam='+ids[0],label+' · 综合测试',examSets.get(ids[0]),ids.at(-1),true);
+  el('set').append(group);
+}
+addSet(el('set'),'classic=1','经典理论自测',legacyQuestions,null);
+const params=new URLSearchParams(location.search);
+const key=[...sets.keys()].find(key=>{
+  const [name,value]=key.split('=');
+  return params.get(name)===value;
+}) ?? sets.keys().next().value;
+const test=sets.get(key);
+const {items,exam}=test;
+const examKey='theory-v1-'+key;
+const answerKey=q=>'theory-v1-'+q.id;
+const saved=q=>localStorage.getItem(answerKey(q));
+const graded=()=>exam && localStorage.getItem(examKey)==='submitted';
+const correctCount=()=>items.filter(q=>saved(q)===String(q.answer)).length;
+const answered=()=>items.filter(q=>saved(q)!==null).length;
 let current=0;
+
+el('set').value=key;
+el('set').onchange=e=>location.assign('?'+e.target.value);
+el('kind').textContent=exam?'模块综合测试':'单项选择';
+el('heading').textContent=test.title;
+el('instruction').textContent=exam?'完成全部 '+items.length+' 题后交卷，查看总分和逐题解析。':'每题选一项，提交后查看解析。';
+el('picker').hidden=exam;
+if(test.lesson!==null) el('back').href='./?lesson='+test.lesson;
+if(!exam){
+  items.forEach((q,i)=>el('question').add(new Option(q.title ?? '第 '+(i+1)+' 题',i)));
+  el('question').onchange=e=>{current=Number(e.target.value);render();};
+}
+
+function answerText(q){
+  const right=saved(q)===String(q.answer);
+  return (right?'答对了。':'答错了。正确选项是「'+q.choices[q.answer]+'」。')+' '+q.why;
+}
+function field(q,i){
+  const box=document.createElement('fieldset');
+  const prompt=document.createElement('legend');
+  prompt.textContent='第 '+(i+1)+' 题　'+q.prompt;
+  box.append(prompt);
+  const choices=document.createElement('div');
+  choices.className='choices';
+  q.choices.forEach((text,n)=>{
+    const label=document.createElement('label');
+    const input=document.createElement('input');
+    input.type='radio';
+    input.name=q.id;
+    input.value=n;
+    input.checked=saved(q)===String(n);
+    input.disabled=graded();
+    label.append(input,text);
+    choices.append(label);
+  });
+  box.append(choices);
+  if(graded()){
+    const review=document.createElement('p');
+    review.textContent=answerText(q);
+    box.append(review);
+  }
+  return box;
+}
 function render(){
-  const q=questions[current], previous=saved(q);
+  const done=graded();
+  el('items').replaceChildren(...(exam?items.map(field):[field(items[current],current)]));
+  el('score').textContent=exam&&!done?answered()+' / '+items.length+' 已选':correctCount()+' / '+items.length+' 答对';
+  el('check').hidden=done;
+  el('check').textContent=exam?'交卷评分':'提交答案';
+  el('check').disabled=exam?answered()!==items.length:saved(items[current])===null;
+  el('feedback').textContent=done?'本次综合测试答对 '+correctCount()+' 题，共 '+items.length+' 题。':
+    !exam&&saved(items[current])!==null?answerText(items[current]):'';
+  el('retry').hidden=!done;
+  el('next').hidden=exam||current===items.length-1||saved(items[current])===null;
   el('question').value=current;
-  el('heading').textContent=q.title;
-  el('prompt').textContent=q.prompt;
-  el('choices').replaceChildren(...q.choices.map((text,i)=>{
-    const label=document.createElement('label'), input=document.createElement('input');
-    input.type='radio'; input.name='choice'; input.value=i; input.checked=previous===String(i);
-    label.append(input,' '+text);
-    return label;
-  }));
-  el('check').disabled=previous===null;
-  el('feedback').textContent=previous===null?'':feedback(q,Number(previous));
-  el('next').hidden=current===questions.length-1 || previous===null;
-  el('score').textContent=questions.filter(q=>saved(q)===String(q.answer)).length+' / '+questions.length+' 答对';
+  const forward=el('continue');
+  forward.hidden=true;
+  if(done){
+    const unit=courseUnits.findIndex(([,ids])=>ids.at(-1)===test.lesson);
+    const following=courseUnits[unit+1];
+    forward.href=following?'./?lesson='+following[1][0]:'./';
+    forward.textContent=following?'进入下一模块 · '+following[0]+' →':'返回课程题库 →';
+    forward.hidden=false;
+  }else if(!exam&&test.lesson!==null&&answered()===items.length){
+    forward.href='./?lesson='+test.lesson;
+    forward.textContent='返回本课 →';
+    forward.hidden=false;
+  }
 }
-function feedback(q,choice){
-  return (choice===q.answer?'答对了。':'答错了。正确选项为「'+q.choices[q.answer]+'」。')+' '+q.why;
-}
-questions.forEach((q,i)=>el('question').add(new Option((i+1)+' · '+q.title,i)));
-el('question').onchange=e=>{current=Number(e.target.value);render()};
-el('quiz').onchange=()=>{el('check').disabled=false;el('feedback').textContent='';el('next').hidden=true};
+el('quiz').onchange=e=>{
+  if(exam){
+    localStorage.setItem('theory-v1-'+e.target.name,e.target.value);
+    el('check').disabled=answered()!==items.length;
+    el('score').textContent=answered()+' / '+items.length+' 已选';
+  }else{
+    el('check').disabled=false;
+    el('feedback').textContent='';
+    el('next').hidden=true;
+  }
+};
 el('quiz').onsubmit=e=>{
   e.preventDefault();
-  const choice=new FormData(e.target).get('choice');
-  if(choice===null)return;
-  localStorage.setItem('theory-v1-'+questions[current].id,choice);
+  if(exam){
+    if(graded()||answered()!==items.length)return;
+    localStorage.setItem(examKey,'submitted');
+  }else{
+    const q=items[current];
+    const choice=new FormData(e.target).get(q.id);
+    if(choice===null)return;
+    localStorage.setItem(answerKey(q),choice);
+  }
   render();
 };
-el('next').onclick=()=>{++current;render();el('question').focus()};
+el('next').onclick=()=>{current++;render();el('question').focus();};
+el('retry').onclick=()=>{
+  localStorage.removeItem(examKey);
+  for(const q of items)localStorage.removeItem(answerKey(q));
+  render();
+  el('items').querySelector('input').focus();
+};
 render();
