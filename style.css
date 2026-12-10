@@ -152,6 +152,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #83
 #roundMenu h2 { margin: 0; font-size: 1.15rem; }
 #roundOffer { margin: .45rem 0 .9rem; color: #c4cdd1; }
 #roundMenu a { display: inline-block; margin: .4rem .6rem .4rem 0; }
-#startRound:enabled, #roundNext:enabled { background: #246848; }
+#startRound:enabled, #roundNext:enabled, #retryRoundMisses { background: #246848; }
+#finishRound { background: transparent; border: 1px solid #586267; }
 #roundPosition, #roundProgress { color: #89d6b1; font-weight: 600; }
 #roundSummary { overflow-wrap: anywhere; }

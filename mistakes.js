@@ -83,17 +83,23 @@ function usableRound(){
 }
 function showRoundMenu(all,round){
   const count=roundCandidates(all).length;
-  const start=bookEl('startRound'),open=bookEl('openRound');
+  const start=bookEl('startRound'),open=bookEl('openRound'),finish=bookEl('finishRound');
   const active=round && round.index<round.ids.length;
   start.hidden=Boolean(active);
   start.disabled=!count;
   open.hidden=!round;
+  open.classList.toggle('action-link',Boolean(active));
+  finish.hidden=!active;
+  finish.onclick=active?()=>{
+    if(finishReviewRound(round.token))location.href=roundUrl(round.token);
+    else renderBook();
+  }:null;
   if(round){
     open.href=roundUrl(round.token);
     open.textContent=active?'继续本轮复习':'查看上轮结果';
   }
   bookEl('roundOffer').textContent=active?
-    '本轮共 '+round.ids.length+' 题，已作答 '+Object.keys(round.answers).length+' 题。':
+    '本轮共 '+round.ids.length+' 题，已作答 '+Object.keys(round.answers).length+' 题。提前结束会保留已交的答案，跳过的题仍可复习，之后可以改选知识点。':
     count?'按答错次数与最近错答时间排序，从当前知识点范围选出 '+count+' 道待复习题。':'当前知识点范围没有待复习题。';
 }
 function showRedo({q,source},round){
@@ -135,20 +141,39 @@ function showAnswer(q,choice,round){
 }
 function showRoundSummary(round){
   const entries=round.ids.map(id=>reviewCatalog.get(id));
-  const misses=entries.filter(({q})=>q.answer!==round.answers[q.id]);
-  bookEl('roundScore').textContent='本轮共 '+entries.length+' 题，答对 '+(entries.length-misses.length)+' 题，答错 '+misses.length+' 题。';
+  const answered=entries.filter(({q})=>Object.hasOwn(round.answers,q.id));
+  const misses=answered.filter(({q})=>q.answer!==round.answers[q.id]);
+  const skipped=entries.length-answered.length;
+  bookEl('roundScore').textContent='本轮共 '+entries.length+' 题，已作答 '+answered.length+' 题，答对 '+
+    (answered.length-misses.length)+' 题，答错 '+misses.length+' 题，跳过 '+skipped+' 题。';
+  const eligibleIds=()=>misses.filter(({q})=>mistakeFor(q)?.mastered===false).map(({q})=>q.id);
+  const retry=bookEl('retryRoundMisses'),count=eligibleIds().length;
+  retry.hidden=!count;
+  retry.textContent='只重练本轮错题（'+count+'）';
+  retry.onclick=()=>{
+    const latest=usableRound();
+    if(latest?.token!==round.token || latest.index!==latest.ids.length){renderBook();return;}
+    const next=startReviewRound(eligibleIds());
+    if(next)location.href=roundUrl(next.token);
+    else renderBook();
+  };
   const list=bookEl('roundMisses');
   list.replaceChildren();
   if(!misses.length){
-    list.append(bookNode('p','本轮题目已全部答对。'));
+    const note=skipped===0?'本轮题目已全部答对。':answered.length?'已作答的题目全部答对。':'本轮尚未提交答案。';
+    list.append(bookNode('p',note));
     return;
   }
-  list.append(bookNode('h3','仍需复习的题目'));
+  list.append(bookNode('h3','本轮答错的题目'));
   for(const {q,source} of misses){
     const card=document.createElement('div');
     card.className='mistake-card';
-    card.append(bookNode('small',reviewTopic(q.lessonIds[0])+' · '+source),
-      bookNode('p',q.prompt),lessonLinks(q.lessonIds));
+    const compare=document.createElement('details');
+    compare.append(bookNode('summary','对照本轮答案'),
+      bookNode('p','本轮选择：'+q.choices[round.answers[q.id]]),bookNode('p','正确答案：'+q.choices[q.answer]));
+    const status=mistakeFor(q)?.mastered?'已掌握':'仍需复习';
+    card.append(bookNode('small',reviewTopic(q.lessonIds[0])+' · '+source+' · '+status),
+      bookNode('p',q.prompt),compare,lessonLinks(q.lessonIds));
     list.append(card);
   }
 }
@@ -156,12 +181,15 @@ function renderBook(){
   const all=records();
   updateCount(all);
   const topics=new Set(all.flatMap(({q})=>q.lessonIds));
-  const picker=bookEl('bookTopic'),selected=picker.value;
+  const picker=bookEl('bookTopic'),selected=sessionStorage.getItem('cpp-book-topic')??'';
+  const status=bookEl('bookStatus'),savedStatus=sessionStorage.getItem('cpp-book-status');
+  status.value=[...status.options].some(option=>option.value===savedStatus)?savedStatus:'pending';
   picker.replaceChildren(new Option('全部知识点',''));
   for(const [,ids] of courseUnits){
     for(const id of ids)if(topics.has(id))picker.add(new Option(reviewTopic(id),id));
   }
-  if(selected!=='' && topics.has(Number(selected)))picker.value=selected;
+  if([...picker.options].some(option=>option.value===selected))picker.value=selected;
+  else sessionStorage.removeItem('cpp-book-topic');
   const round=usableRound();
   if(roundParam!==null && round?.token!==roundParam){
     location.replace('mistakes.html');
@@ -199,6 +227,8 @@ bookEl('roundNext').onclick=()=>{
   renderBook();
 };
 bookEl('bookTopic').onchange=bookEl('bookStatus').onchange=()=>{
+  sessionStorage.setItem('cpp-book-topic',bookEl('bookTopic').value);
+  sessionStorage.setItem('cpp-book-status',bookEl('bookStatus').value);
   if(location.hash)location.hash='';
   else renderBook();
 };

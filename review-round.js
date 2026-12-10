@@ -32,3 +32,11 @@ function nextRoundQuestion(token,qid){
   sessionStorage.setItem(reviewRoundKey,JSON.stringify(round));
   return true;
 }
+
+function finishReviewRound(token){
+  const round=readReviewRound();
+  if(!round || round.token!==token || round.index>=round.ids.length)return false;
+  round.index=round.ids.length;
+  sessionStorage.setItem(reviewRoundKey,JSON.stringify(round));
+  return true;
+}

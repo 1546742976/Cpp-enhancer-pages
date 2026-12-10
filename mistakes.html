@@ -20,12 +20,15 @@
         <p id="roundOffer"></p>
         <button type="button" id="startRound">开始本轮复习</button>
         <a id="openRound" hidden></a>
+        <button type="button" id="finishRound" hidden>提前结束本轮</button>
       </div>
       <div id="bookList"></div>
       <section id="roundSummary" hidden aria-labelledby="summaryTitle">
-        <a href="mistakes.html">← 返回错题列表</a>
+        <a href="mistakes.html#bookTopic">← 返回错题本选择知识点</a>
         <h2 id="summaryTitle">本轮复习结果</h2>
-        <p id="roundScore"></p><div id="roundMisses"></div>
+        <p id="roundScore"></p>
+        <button type="button" id="retryRoundMisses" hidden></button>
+        <div id="roundMisses"></div>
       </section>
       <div id="redoView" hidden>
         <a href="mistakes.html" id="backToBook">← 返回错题列表</a>
