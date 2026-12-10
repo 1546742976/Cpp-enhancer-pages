@@ -349,7 +349,52 @@ function update(){
   showProgress();
   if(editor) editor.setValue(localStorage.getItem('code'+day)??starter);
 }
-function finish(text){
+let caseCards=[];
+function setCaseStatus(card,state,label){
+  card.dataset.state=state;
+  card.querySelector('.case-status').textContent=label;
+}
+function prepareResults(tests){
+  $('judgeResults').hidden=!tests;
+  caseCards=(tests??[]).map((test,i)=>{
+    const card=document.createElement('article'),heading=document.createElement('h3'),status=document.createElement('span');
+    heading.textContent='测试用例 '+(i+1);
+    status.className='case-status';
+    heading.append(status);card.append(heading);
+    setCaseStatus(card,'waiting','等待运行');
+    return card;
+  });
+  $('caseList').replaceChildren(...caseCards);
+  $('judgeSummary').textContent=tests?'正在判题，共 '+tests.length+' 个用例。':'';
+}
+function showCaseResult(test,{i,correct,actual}){
+  const card=caseCards[i];
+  setCaseStatus(card,correct?'pass':'wrong',correct?'通过':'答案错误');
+  if(correct)return;
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent='对比输入与输出';details.append(summary);
+  for(const [label,value] of [['输入',test.input],['预期输出',test.expected],['实际输出',actual]]){
+    const title=document.createElement('h4'),code=document.createElement('pre');
+    title.textContent=label;code.textContent=value===''?'（空）':value;
+    details.append(title,code);
+  }
+  const back=document.createElement('button');
+  back.type='button';back.textContent='返回修改';back.onclick=focusPracticeEditor;
+  details.append(back);card.append(details);
+}
+function focusPracticeEditor(){
+  $('editor').scrollIntoView({block:'center'});
+  editor?.focus();
+}
+$('editAgain').onclick=focusPracticeEditor;
+function finish(text,interrupted='已中止'){
+  if(worker && caseCards.length){
+    for(const card of caseCards){
+      if(card.dataset.state==='running')setCaseStatus(card,'stopped',interrupted);
+      else if(card.dataset.state==='waiting')setCaseStatus(card,'skipped','未运行');
+    }
+    $('judgeSummary').textContent=text.split('\n')[0];
+  }
   worker?.terminate();worker=null;clearTimeout(timer);
   $(outputPanel).textContent=text;
   $('stop').hidden=$('demoStop').hidden=true;
@@ -363,17 +408,28 @@ function execute(judge, demo=false){
   $('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
   $(outputPanel).textContent='加载本地工具链并编译中…';
   const tests=judge?problems[day].slice(2).map(pair=>{const [input,expected]=pair.split('|');return {input,expected}}):[{input:demo?$('demoInput').value:$('stdin').value}];
-  worker=new Worker('runner.js');timer=setTimeout(()=>finish('加载或编译超时，请重试'),120000);
-  worker.onerror=e=>finish('工作线程错误：'+e.message);
+  prepareResults(judge?tests:null);
+  const currentWorker=new Worker('runner.js');
+  worker=currentWorker;timer=setTimeout(()=>finish('加载或编译超时，请重试'),120000);
+  worker.onerror=e=>{if(worker===currentWorker)finish('工作线程错误：'+e.message,'运行异常');};
   worker.onmessage=({data})=>{
+    if(worker!==currentWorker)return;
     if(data.done){
       if(data.passed){localStorage['passed'+day]='1';showProgress()}
-      finish(data.text);
-    }else{clearTimeout(timer);$(outputPanel).textContent='正在运行用例 '+(data.i+1);timer=setTimeout(()=>finish('运行超过 5 秒'),5000)}
+      finish(data.text,'运行失败');
+    }else if(data.phase==='result'){
+      clearTimeout(timer);
+      showCaseResult(tests[data.i],data);
+    }else{
+      clearTimeout(timer);
+      if(judge)setCaseStatus(caseCards[data.i],'running','运行中');
+      $(outputPanel).textContent='正在运行用例 '+(data.i+1);
+      timer=setTimeout(()=>finish('运行超过 5 秒','超时'),5000);
+    }
   };
   worker.postMessage({code:(demo?demoEditor:editor).getValue(),tests});
 }
-$('lesson').onchange=e=>{$('homeShowcase').hidden=true;finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
+$('lesson').onchange=e=>{$('homeShowcase').hidden=true;finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
   const url=new URL(location.href);
   url.searchParams.delete('round');url.searchParams.delete('retry');
   history.replaceState(null,'',url);update()};

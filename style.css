@@ -363,3 +363,19 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
   #workspace #stdin{font-size:16px}#workspace article{padding:14px}
 }
 @media(max-width:390px){#exercise .sample-pair{grid-template-columns:1fr;gap:0}}
+
+#judgeResults{color-scheme:light;background:#f5f5f7;color:#1d1d1f;border-radius:0;padding:clamp(16px,3vw,30px)}
+.result-head,#caseList h3{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.result-head h2{font-size:clamp(23px,2.5vw,32px);letter-spacing:-.04em;margin:0}
+#editAgain{background:#fff;border:1px solid #0071e3;color:#005fb8;min-height:44px}
+#judgeSummary{color:#51545b}
+#caseList{display:grid;gap:10px}
+#caseList article{padding:16px 20px;background:white;border-radius:16px;min-width:0}
+#caseList h3{margin:0;font-size:1rem}
+.case-status{font-size:.85rem;padding:3px 10px;border-radius:99px;background:#f0f0f3;color:#4a4e54}
+[data-state=pass] .case-status{color:#146342;background:#e2f4eb}
+[data-state=wrong] .case-status,[data-state=stopped] .case-status{color:#933422;background:#fff0e9}
+#caseList summary{color:#005fb8;cursor:pointer;padding-block:11px;min-height:44px}
+#caseList h4{margin:.6rem 0 .2rem}
+#caseList pre{margin:0;background:#f5f5f7;color:#242428;max-height:18rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#caseList details button{min-height:44px;margin-top:12px;background:#0071e3;color:white}

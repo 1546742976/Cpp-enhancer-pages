@@ -17,17 +17,20 @@ onmessage = async ({data}) => {
     const binary = await WebAssembly.compile(api.memfs.getFileContents('main.wasm'));
     stage='运行';
     api.hostLog=()=>{};
+    const normalize=s=>s.trim().split(/\s+/).join(' ');
+    let passed=0;
     for(const [i,test] of data.tests.entries()){
       postMessage({phase:'running', i});
       output='';
       api.memfs.setStdinStr(test.input+'\n');
       await api.run(binary,'main.wasm');
       const actual=output.trimEnd();
-      if(test.expected!==undefined && actual.trim().split(/\s+/).join(' ')!==test.expected.trim().split(/\s+/).join(' ')){
-        postMessage({done:true,text:'答案错误 · 用例 '+(i+1)+'\n输入：'+test.input+'\n期望：'+test.expected+'\n实际：'+actual});return;
-      }
       if(test.expected===undefined){postMessage({done:true,text:actual||'（无输出）'});return;}
+      const correct=normalize(actual)===normalize(test.expected);
+      if(correct)passed++;
+      postMessage({phase:'result',i,correct,actual:correct?'':actual});
     }
-    postMessage({done:true,passed:true,text:'全部通过 · '+data.tests.length+' 个测试用例'});
+    const total=data.tests.length;
+    postMessage({done:true,passed:passed===total,text:passed===total?'全部通过 · '+total+' 个测试用例':'答案错误 · '+passed+' / '+total+' 个测试用例通过'});
   } catch(error){postMessage({done:true,text:stage+'失败\n'+output.replace(/\x1b\[[0-9;]*m/g,'')+'\n'+error.message});}
 };
