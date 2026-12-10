@@ -133,3 +133,93 @@ addPractice('牛客','NC138','https://www.nowcoder.com/practice/7a71a88cdf294ce6
 'int value=5,neighbor=4,previous=3,length=1;\n// 从较小邻居延长已有路径。\nif(neighbor<value) length=max(length,previous+1);\ncout<<length;','4','最长路径可以从任意位置开始，每格的初始长度该设为多少？',
 'int r,c; cin>>r>>c; int n=r*c;\nvector<int> a(n),order(n),dp(n,1);\nfor(int i=0;i<n;++i){cin>>a[i]; order[i]=i;}\nsort(order.begin(),order.end(),[&](int i,int j){return a[i]<a[j];});\nint dy[]={1,-1,0,0},dx[]={0,0,1,-1},best=1;\nfor(int i:order){\n    for(int k=0;k<4;++k){\n        int y=i/c+dy[k],x=i%c+dx[k];\n        if(y<0 || y>=r || x<0 || x>=c) continue;\n        int j=y*c+x;\n        // 值相等不能接续，较小邻居的 dp 已经确定。\n        if(a[j]<a[i]) dp[i]=max(dp[i],dp[j]+1);\n    }\n    best=max(best,dp[i]);\n}\ncout<<best;',
 ['按值处理上排 1、2、3，对应最长长度依次为 1、2、3。','值 4 从上方的 3 延长到 4 格，再沿下排从右向左经过 5、6，最长为 6 格。'],'O(N log(N+1))，N=RC，排序后邻接扫描 O(N)。','O(N)。',['algorithm','vector']);
+
+const strategyStart = problems.length;
+const disjointSet = `vector<int> parent(count), size(count,1);
+for(int i=0;i<count;++i) parent[i]=i;
+auto root=[&](int x){
+    while(x!=parent[x]){
+        parent[x]=parent[parent[x]]; // 查找时缩短路径。
+        x=parent[x];
+    }
+    return x;
+};
+auto unite=[&](int a,int b){
+    a=root(a); b=root(b);
+    if(a==b) return false;
+    if(size[a]<size[b]) swap(a,b);
+    parent[b]=a; size[a]+=size[b];
+    return true;
+};`;
+addPractice('LeetCode','455','https://leetcode.com/problems/assign-cookies/','分发饼干','贪心',
+'第一行给出孩子数 n 和饼干数 m，接下来依次读入 n 个胃口值和 m 个尺寸值。一块饼干只能交给一个孩子，尺寸达到胃口才算满足。输出最多能满足的人数。',
+['3 3\n2 4 5\n1 3 5|2','1 0\n2|0','3 2\n2 2 2\n2 2|2','2 1\n5 6\n1|0'],
+'从最小胃口开始，把刚好够用的最小饼干交给它。交换论证：若最优方案给它更大的饼干，换成当前这块，不会减少剩余孩子可用的选择。',
+'把尺寸 3 改为 1，观察 matched 是否推进。',
+'int appetite=2, biscuit=3, matched=0;\n// 太小的饼干可以跳过，但孩子仍须等待。\nif(biscuit>=appetite) ++matched;\ncout<<matched;','1','最小饼干连最小胃口都不够时，还可能满足其他孩子吗？',
+'int n,m; cin>>n>>m; vector<int> needs(n),cookies(m);\nfor(int& x:needs) cin>>x;\nfor(int& x:cookies) cin>>x;\nsort(needs.begin(),needs.end()); sort(cookies.begin(),cookies.end());\nint matched=0;\nfor(int c:cookies){\n    // matched 同时是下一个尚未满足的孩子下标。\n    if(matched<n && c>=needs[matched]) ++matched;\n}\ncout<<matched;',
+['最小胃口为 2，尺寸 1 太小，matched 保持 0。','尺寸 3 满足胃口 2，尺寸 5 满足胃口 4，matched 依次升至 1、2。'],'O(n log(n+1)+m log(m+1))。','O(n+m)。',['vector','algorithm']);
+addPractice('洛谷','P3367','https://www.luogu.com.cn/problem/P3367','并查集','并查集',
+'输入元素数 n 和操作数 m，元素编号为 1 至 n。每次输入 z x y：z=1 合并两个元素所在集合，z=2 查询它们是否同组，逐次输出 Y 或 N。',
+['4 5\n2 1 2\n1 1 2\n1 2 3\n2 1 3\n2 3 4|N Y N','1 1\n2 1 1|Y','2 3\n1 1 2\n1 2 1\n2 2 1|Y','3 1\n2 1 3|N'],
+'每个集合用一棵父指针树表示，两个节点同组当且仅当根相同。按大小合并并压缩查找路径，可避免树长期退化。',
+'把查询点从 2 改成 3，检查父指针最后停在哪个根。',
+'int parent[]={0,1,1,3}; int x=2;\n// 根的父指针指向自己。\nwhile(parent[x]!=x) x=parent[x];\ncout<<x;','1','合并时要连接查询点本身，还是它们各自的根？',
+'int n,m; cin>>n>>m; int count=n+1;\n'+disjointSet+'\nwhile(m--){\n    int z,x,y; cin>>z>>x>>y;\n    if(z==1) unite(x,y);\n    else cout<<(root(x)==root(y) ? "Y" : "N")<<char(10);\n}',
+['初次查询 1、2 根不同，输出 N；合并 1、2 后大小为 2。','再合并 2、3，1 与 3 同根而 4 仍独立，后两次查询为 Y、N。'],'O(n+mα(n))，α 为反阿克曼函数。','O(n)。',['vector','algorithm']);
+addPractice('LeetCode','77','https://leetcode.com/problems/combinations/','组合','回溯',
+'输入 n、k（本站 1≤k≤n≤12）。从 1 至 n 中选 k 个不同数，每行输出一个升序组合，所有组合按字典序排列。',
+['4 2|1 2\n1 3\n1 4\n2 3\n2 4\n3 4','1 1|1','3 3|1 2 3','3 1|1\n2\n3'],
+'递归维护已选序列和下次可选的最小值。只能选比末项大的数，使每个集合只有一种生成顺序。候选数不足时可以提前停止。',
+'前缀已经选了 2。把 n 从 5 改成 3，看看还剩哪些候选。',
+'int n=5,last=2;\n// 严格递增排除了同一组合的不同排列。\nfor(int x=last+1;x<=n;++x) cout<<x<<" ";','3 4 5','选完 x 后，下一层应从哪个值开始？',
+'int n,k; cin>>n>>k; vector<int> path;\nauto dfs=[&](auto self,int start)->void{\n    int need=k-int(path.size());\n    if(need==0){for(int x:path) cout<<x<<" "; cout<<char(10); return;}\n    for(int x=start;x<=n-need+1;++x){\n        path.push_back(x); self(self,x+1);\n        path.pop_back(); // 回到相同前缀，尝试兄弟分支。\n    }\n};\ndfs(dfs,1);',
+['固定首项 1，依次配 2、3、4，得到前三组；每次输出后撤销末项。','首项 2 可配 3、4；首项 3 仅能配 4，共 6 组。'],'O(k·C(n,k))，包含输出。','O(k)，流式输出。',['vector']);
+addPractice('洛谷','P1090','https://www.luogu.com.cn/problem/P1090','合并果子','贪心',
+'输入堆数 n 和 n 个正整数重量。每次合并两堆，代价为它们的重量和，合并出的堆可继续参与。求最后合成一堆的最小总代价。',
+['4\n2 3 7 9|38','1\n8|0','2\n8 1|9','4\n1 1 1 1|8'],
+'越早合并的重量越可能被重复计费。把合并过程看成二叉树，最深的一对兄弟可以安排为两个最轻的堆；合并后缩成一个新问题。',
+'加入一堆重量为 1 的果子，观察下一轮最轻的两项怎样变化。',
+'priority_queue<int,vector<int>,greater<int>> q;\nfor(int w:{9,2,7}) q.push(w);\nint first=q.top(); q.pop();\n// 移除最轻项后，新的堆顶才是第二轻项。\ncout<<first+q.top();','9','刚合出的新堆可能比某些旧堆更轻，要不要立刻放回堆中？',
+'int n; cin>>n; priority_queue<long long,vector<long long>,greater<long long>> q;\nwhile(n--){long long w; cin>>w; q.push(w);}\nlong long cost=0;\nwhile(q.size()>1){\n    auto a=q.top(); q.pop(); auto b=q.top(); q.pop();\n    cost+=a+b; q.push(a+b); // 新堆参与下一轮选择。\n}\ncout<<cost;',
+['取 2 和 3 得 5，累计 5；堆中剩 5、7、9。','取 5 和 7 得 12，累计 17；最后 9+12=21，累计 38。'],'O(n log(n+1))。','O(n)。',['queue','vector','functional']);
+addPractice('牛客','NC26','https://www.nowcoder.com/practice/c9addb265cdf4cdd92c092c655d164ca','括号生成','回溯',
+'输入括号对数 n（本站 1 至 6）。每行输出一种合法串，按字典序排列，左括号优先。',
+['2|(())\n()()','1|()','3|((()))\n(()())\n(())()\n()(())\n()()()'],
+'用 left、right 表示已放入的左右括号数。任何合法前缀都满足 right≤left≤n。只生成满足约束的下一步，便无需在终点重查整个字符串。',
+'前缀是 ()。把 right 改成 0，预测能否再放右括号。',
+'int left=1,right=1;\n// 只有未闭合左括号才能匹配新的右括号。\ncout<<(right<left);','0','前缀尚未满长时，什么时候必须禁止追加右括号？',
+'int n; cin>>n; string path;\nauto dfs=[&](auto self,int left,int right)->void{\n    if(right==n){cout<<path<<char(10); return;}\n    if(left<n){path.push_back(\'(\'); self(self,left+1,right); path.pop_back();}\n    // 右括号不能让前缀失衡。\n    if(right<left){path.push_back(\')\'); self(self,left,right+1); path.pop_back();}\n};\ndfs(dfs,0,0);',
+['从空串只能进入 (。再放左括号到 (( 后，只能补两个右括号，输出 (())。','回退到 (，改放右括号得 ()，接下来只能补 ()，输出 ()()。'],'O(n·Cₙ)，Cₙ 为第 n 个卡特兰数。','O(n)，递归栈与路径。',['string']);
+addPractice('LeetCode','684','https://leetcode.com/problems/redundant-connection/','冗余连接','并查集',
+'输入 n 和 n 对无向边，顶点为 1 至 n。图由一棵树添加一条边得到，无重边、自环。输出可删除且在输入中最后出现的那条边，保留端点顺序。',
+['4\n1 2\n2 3\n1 3\n3 4|1 3','3\n1 3\n2 3\n1 2|1 2','4\n1 2\n2 3\n3 4\n1 4|1 4'],
+'依次接纳连接不同连通块的边。当两端已经同根，之前的边中已存在一条连接它们的路径。当前边闭合唯一环，正是环中最后读到的边。',
+'把顶点 3 的代表改成 3，再检查 1 与 3 之间的新边会不会闭环。',
+'int representative[]={0,1,1,1};\n// 用已知根做一次闭环检查。\ncout<<(representative[1]==representative[3]);','1','一条边未改变任何连通块时，此前的图中已经存在什么？',
+'int n; cin>>n; int count=n+1;\n'+disjointSet+'\nfor(int i=0;i<n;++i){\n    int a,b; cin>>a>>b;\n    if(!unite(a,b)){cout<<a<<" "<<b; return 0;} // 环上最后读入的边。\n}',
+['读 1–2、2–3 后，1、2、3 已经同组。','读 1–3 时两个根相同，输出 1 3；3–4 是树枝，删除它不能消除环。'],'O(nα(n))。','O(n)。',['vector','algorithm']);
+addPractice('牛客','NC147','https://www.nowcoder.com/practice/4edf6e6d01554870a12f218c94e8a299','主持人调度（二）','贪心',
+'输入活动数 n，随后每行给出开始和结束时刻，开始严格早于结束。同一主持人可在结束时刻直接开始下一场。输出覆盖全部活动的最少主持人数。',
+['4\n1 4\n2 5\n4 6\n4 7|3','1\n0 1|1','3\n1 2\n2 3\n3 4|1','3\n1 5\n1 5\n1 5|3'],
+'把每场活动拆成开始与结束事件，同时进行的活动数就是人手下界。按开始顺序安排活动，有空闲主持人就复用，否则新增，因此最大同时占用数也足够。',
+'两个事件发生在同一时刻。先结束再开始，看看峰值是否增加。',
+'int busy=1,peak=1;\n--busy; // 结束的主持人立刻空闲。\n++busy; peak=max(peak,busy);\ncout<<peak;','1','同一时刻同时开始和结束，哪类事件先处理？',
+'int n; cin>>n; vector<pair<int,int>> events;\nwhile(n--){int a,b;cin>>a>>b;events.emplace_back(a,1);events.emplace_back(b,-1);}\nsort(events.begin(),events.end()); // 同时刻 -1 先于 +1。\nint busy=0,peak=0;\nfor(auto event:events){busy+=event.second; peak=max(peak,busy);}\ncout<<peak;',
+['时刻 1、2 各开始一场，busy 升为 2。','时刻 4 先结束一场，busy=1；再开始两场，busy=3，之后只下降，答案为 3。'],'O(n log(n+1))。','O(n)。',['algorithm','vector','utility']);
+addPractice('牛客','NC42','https://www.nowcoder.com/practice/a43a2b986ef34843ac4fdd9159b69863','有重复项数字的全排列','回溯',
+'输入 n（本站 1 至 6）和 n 个整数。每行输出一种不同的全排列，按数值字典序排列。',
+['3\n2 1 2|1 2 2\n2 1 2\n2 2 1','2\n4 4|4 4','1\n-1|-1','2\n0 -1|-1 0\n0 -1'],
+'用有序频数表代替按下标选数。每层只对仍有剩余的不同值开一个分支；进入时减一次库存，返回时补回。这样相同数不会制造相同分支。',
+'把 2 的库存降为 0，观察下一层还有哪些候选。',
+'map<int,int> stock{{1,1},{2,2}};\n--stock[2]; // 当前路径使用了一个 2。\nfor(auto entry:stock) if(entry.second) cout<<entry.first<<" ";','1 2','同一层有两个相同数字可用，是否需要分别探索它们的下标？',
+'int n; cin>>n; map<int,int> stock;\nfor(int i=0;i<n;++i){int x;cin>>x;++stock[x];}\nvector<int> path;\nauto dfs=[&](auto self)->void{\n    if(int(path.size())==n){for(int x:path) cout<<x<<" "; cout<<char(10); return;}\n    for(auto& entry:stock){\n        if(entry.second==0) continue;\n        --entry.second; path.push_back(entry.first); self(self);\n        path.pop_back(); ++entry.second; // 下一分支看到原来的库存。\n    }\n};\ndfs(dfs);',
+['频数为 {1:1,2:2}。首选 1 后仅能补两个 2，输出 1 2 2。','首选 2 后剩余 1、2 各一次，得到 2 1 2 和 2 2 1，没有重复叶子。'],'O(n log(u+1)+uP+nK)，u 为不同值数，P 为非叶前缀数，K 为答案数。','O(n+u)，流式输出。',['map','vector']);
+addPractice('洛谷','P2024','https://www.luogu.com.cn/problem/P2024','食物链','并查集',
+'有 n 个个体和三个循环相克的类别。输入 n、k 后读 k 条声明：1 x y 表示同类，2 x y 表示 x 吃 y。编号不在 1…n 或与此前采信的声明矛盾时拒绝本条。输出拒绝数。',
+['3 5\n2 1 2\n2 2 3\n2 1 3\n1 2 2\n2 4 1|2','1 2\n2 1 1\n1 1 1|1','3 3\n2 1 2\n2 2 3\n2 3 1|0','2 3\n1 1 2\n2 1 2\n1 1 2|1'],
+'给每个个体建立三个槽，槽 (x,t) 表示类别值 class(x)+t（模 3）。约定 x 吃 y 意味着 class(x)=class(y)+1。声明只给出相对关系，无需知道任何个体的绝对类别。',
+'把两段相对差各设为 1，比较合成差与一次捕食需要的差。',
+'int xy=1,yz=1;\n// 沿链相加，三个类别构成循环。\ncout<<(xy+yz)%3;','2','如果 x 的第零槽已经等于 y 的另一个槽，还能接受新的差值吗？',
+'int n,k; cin>>n>>k; int count=3*n;\n'+disjointSet+'\nauto slot=[&](int x,int t){return (x-1)*3+t;};\nint rejected=0;\nwhile(k--){\n    int type,x,y;cin>>type>>x>>y;\n    if(x<1 || y<1 || x>n || y>n){++rejected;continue;}\n    int delta=type-1; bool conflict=false;\n    for(int d=0;d<3;++d)\n        if(d!=delta && root(slot(x,0))==root(slot(y,d))) conflict=true;\n    if(conflict){++rejected;continue;}\n    // 三个相位同步合并；拒绝的声明不加入关系网。\n    for(int t=0;t<3;++t) unite(slot(x,t),slot(y,(t+delta)%3));\n}\ncout<<rejected;',
+['前两条成立，得到 class(1)−class(3)≡2。第三条要求差为 1，冲突，拒绝数变为 1。','2 与自身同类成立；最后的编号 4 越界，拒绝数变为 2。'],'O(n+kα(n))。','O(n)，每个个体三个槽。',['algorithm','vector']);
