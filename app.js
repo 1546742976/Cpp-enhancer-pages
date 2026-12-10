@@ -129,6 +129,77 @@ function currentDemo(){
   const previousStarter=annotated.replace(/^ *\/\/ .*\n/gm,'');
   return saved===null || saved===previousStarter ? annotated : saved;
 }
+let animationRound=null;
+function roundNotebook(token){
+  return 'mistakes.html?round='+encodeURIComponent(token);
+}
+function answerAnimationQuestion(q,index){
+  if(!animationRound){
+    recordChoice(q,index);
+    return true;
+  }
+  if(!submitRoundChoice(animationRound.token,q,index)){
+    location.replace(roundNotebook(animationRound.token));
+    return false;
+  }
+  $('roundNext').disabled=false;
+  $('roundReplay').disabled=false;
+  return true;
+}
+$('roundNext').onclick=()=>{
+  if(!animationRound || $('roundNext').disabled)return;
+  const {token,ids,index}=animationRound;
+  nextRoundQuestion(token,ids[index]);
+  location.replace(roundNotebook(token));
+};
+$('roundReplay').onclick=()=>{
+  if(!animationRound || $('roundReplay').disabled)return;
+  const round=readReviewRound();
+  if(round?.token!==animationRound.token || round.index!==animationRound.index){
+    location.replace(roundNotebook(animationRound.token));
+    return;
+  }
+  const answer=round.answers[checkpoint.id];
+  if(!Number.isInteger(answer))return;
+  filmStep=checkpoint.step-1;
+  paintFrame(false);
+  showFilmAnswer(answer,true);
+};
+function loadAnimationReview(url,animation){
+  const retryId=url.searchParams.get('retry'),token=url.searchParams.get('round');
+  const pointer=!$('ownership').hidden;
+  const questions=retryId?(pointer?getOwnershipReviewQuestions():getFilmReviewQuestions()):[];
+  const q=questions.find(item=>item.id===retryId && item.lessonIds[0]===day);
+  animationRound=null;
+  if(token!==null){
+    const round=readReviewRound();
+    if(!q || round?.token!==token || round.ids[round.index]!==q.id){
+      location.replace(roundNotebook(token));
+      return;
+    }
+    animationRound=round;
+  }
+  const choice=animationRound?.answers[q?.id];
+  const roundActive=Boolean(animationRound);
+  animation.querySelector('figcaption').after($('roundPosition'));
+  animation.after($('roundControls'),$('retryBack'));
+  $('roundPosition').hidden=$('roundControls').hidden=!roundActive;
+  $('roundNext').disabled=$('roundReplay').disabled=!Number.isInteger(choice);
+  $('roundReplay').hidden=pointer;
+  $('lessonFilm').querySelector('.film-controls').hidden=roundActive;
+  $('ownershipPrev').hidden=$('ownershipNext').hidden=roundActive;
+  $('ownershipScenario').disabled=roundActive;
+  if(roundActive){
+    const {index,ids}=animationRound;
+    $('roundPosition').textContent='本轮复习 · 第 '+(index+1)+' / '+ids.length+' 题 · '+q.source;
+    $('roundNext').textContent=index+1===ids.length?'查看本轮结果 →':'下一题 →';
+  }
+  $('retryBack').hidden=!q;
+  if(q){
+    if(pointer)retryOwnershipQuestion(q,choice);
+    else retryFilmQuestion(q,choice);
+  }
+}
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
@@ -141,7 +212,7 @@ function update(){
   $('moduleTest').href='quiz.html?exam='+ids[0];
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
-  if(url.searchParams.get('lesson')!==String(day))url.searchParams.delete('retry');
+  if(url.searchParams.get('lesson')!==String(day) && !url.searchParams.has('round'))url.searchParams.delete('retry');
   url.searchParams.set('lesson',day);
   history.replaceState(null,'',url);
   document.title=title+' · C++ 训练站';
@@ -158,15 +229,7 @@ function update(){
   // Keep the animation deep link immediately before the active figure in both lesson layouts.
   const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
   animation.before($('visualStart'));
-  animation.after($('retryBack'));
-  const retryId=url.searchParams.get('retry');
-  let retrying=false;
-  if(retryId){
-    const questions=$('ownership').hidden?getFilmReviewQuestions():getOwnershipReviewQuestions();
-    const q=questions.find(item=>item.id===retryId && item.lessonIds[0]===day);
-    if(q)retrying=$('ownership').hidden?retryFilmQuestion(q):retryOwnershipQuestion(q);
-  }
-  $('retryBack').hidden=!retrying;
+  loadAnimationReview(url,animation);
   setLessonText($('reason'),demos[day].reason||'');
   $('reasonCard').hidden=!demos[day].reason;
   setLessonText($('pitfall'),demos[day].pitfall||'');
@@ -237,7 +300,10 @@ function execute(judge, demo=false){
   };
   worker.postMessage({code:(demo?demoEditor:editor).getValue(),tests});
 }
-$('lesson').onchange=e=>{finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;update()};
+$('lesson').onchange=e=>{finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
+  const url=new URL(location.href);
+  url.searchParams.delete('round');url.searchParams.delete('retry');
+  history.replaceState(null,'',url);update()};
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
 $('demoStop').onclick=()=>finish('已停止');
@@ -250,6 +316,9 @@ $('demoReset').onclick=()=>{
 };
 $('note').oninput=e=>localStorage['note'+day]=e.target.value;
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);$('stop').onclick=()=>finish('已停止');
+window.addEventListener('pageshow',event=>{
+  if(event.persisted && new URLSearchParams(location.search).has('round'))update();
+});
 update();
 require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{

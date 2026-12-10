@@ -118,17 +118,24 @@ function advanceFilm(){
       button.type='button';button.textContent=value;
       button.onclick=()=>{
         if(!asking)return;
-        recordChoice(checkpoint,index);
-        endQuestion();
-        filmStep++;paintFrame(true);
-        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+'这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。'+(index===checkpoint.answer?'':' 这一步已记入错题本。');
-        (filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext')).focus({preventScroll:true});
+        if(!answerAnimationQuestion(checkpoint,index))return;
+        showFilmAnswer(index,true);
+        const focus=animationRound?filmEl('roundNext'):(filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext'));
+        focus.focus({preventScroll:true});
       };
       return button;
     }));
     return;
   }
   filmStep++;paintFrame(true);
+}
+function showFilmAnswer(index,animate){
+  endQuestion();
+  filmStep=checkpoint.step;
+  paintFrame(animate);
+  const right=index===checkpoint.answer;
+  filmEl('filmFeedback').textContent=(right?'答对了。':'你选了「'+checkpoint.choices[index]+'」。')+
+    '这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。'+(right?'':' 这一步已记入错题本。');
 }
 function selectFilm(id){
   pauseFilm();endQuestion();
@@ -145,12 +152,13 @@ function selectFilm(id){
   }));
   paintFrame(false);
 }
-function retryFilmQuestion(question){
+function retryFilmQuestion(question,savedAnswer){
   if(!film || !checkpoint || checkpoint.id!==question.id)return false;
   pauseFilm();endQuestion();
   filmStep=checkpoint.step-1;
   paintFrame(false);
-  advanceFilm();
+  if(Number.isInteger(savedAnswer))showFilmAnswer(savedAnswer,false);
+  else advanceFilm();
   return true;
 }
 if(filmEl('lessonFilm')){

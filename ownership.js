@@ -242,7 +242,6 @@ function openPrediction(){
   ownershipEl('ownershipLine').textContent=state.code;
   ownershipEl('ownershipText').textContent='';
   const q=ownershipQuestion(ownershipLessonId,activeScene,stepIndex);
-  const correct=q.choices[q.answer];
   ownershipEl('ownershipPrompt').textContent=q.prompt;
   const choices=ownershipEl('ownershipChoices');
   choices.replaceChildren(...q.choices.map((option,index)=>{
@@ -250,18 +249,9 @@ function openPrediction(){
     button.type='button';
     button.textContent=option;
     button.onclick=()=>{
-      recordChoice(q,index);
-      const right=index===q.answer;
-      for(const choice of choices.children){
-        choice.disabled=true;
-        if(choice.textContent===correct)choice.classList.add('answer-key');
-      }
-      drawOwnership(state,true);
-      ownershipEl('ownershipCount').textContent='步骤 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行后';
-      ownershipEl('ownershipText').textContent=(right?'答对了！':'你选了「'+option+'」。正确答案是「'+correct+'」。')+state.caption+(right?'':' 这一步已记入错题本。');
-      ownershipEl('ownershipNext').disabled=false;
-      ownershipEl('ownershipReplay').disabled=false;
-      ownershipEl('ownershipNext').focus({preventScroll:true});
+      if(!answerAnimationQuestion(q,index))return;
+      showOwnershipAnswer(q,index,true);
+      ownershipEl(animationRound?'roundNext':'ownershipNext').focus({preventScroll:true});
     };
     return button;
   }));
@@ -269,6 +259,19 @@ function openPrediction(){
   ownershipEl('ownershipNext').disabled=true;
   ownershipEl('ownershipNext').textContent=stepIndex===activeScene.frames.length-1?'从头再测':'预测下一步';
   ownershipEl('ownershipReplay').disabled=true;
+}
+function showOwnershipAnswer(q,index,animate){
+  for(const [i,choice] of [...ownershipEl('ownershipChoices').children].entries()){
+    choice.disabled=true;
+    choice.classList.toggle('answer-key',i===q.answer);
+  }
+  const state=activeScene.frames[stepIndex],right=index===q.answer;
+  drawOwnership(state,animate);
+  ownershipEl('ownershipCount').textContent='步骤 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行后';
+  ownershipEl('ownershipText').textContent=(right?'答对了！':'你选了「'+q.choices[index]+'」。正确答案是「'+q.choices[q.answer]+'」。')+
+    state.caption+(right?'':' 这一步已记入错题本。');
+  ownershipEl('ownershipNext').disabled=false;
+  ownershipEl('ownershipReplay').disabled=false;
 }
 function selectOwnershipScene(index,step=0){
   ownershipEl('ownershipScenario').value=String(index);
@@ -295,11 +298,12 @@ function setOwnershipLesson(id){
   selector.hidden=ownershipEl('scenarioLabel').hidden=ownershipLesson.scenes.length===1;
   selectOwnershipScene(0);
 }
-function retryOwnershipQuestion(q){
+function retryOwnershipQuestion(q,savedAnswer){
   if(!ownershipLesson || q.lessonIds[0]!==ownershipLessonId)return false;
   const index=ownershipLesson.scenes.findIndex(scene=>scene.key===q.sceneKey);
   if(index<0 || !ownershipLesson.scenes[index].frames[q.step])return false;
   selectOwnershipScene(index,q.step);
+  if(Number.isInteger(savedAnswer))showOwnershipAnswer(q,savedAnswer,false);
   return true;
 }
 if(ownershipRoot){

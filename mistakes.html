@@ -15,18 +15,29 @@
       <p>记录保存在当前浏览器。答对的错题归入“已掌握”，再次答错会回到“待复习”。</p>
     </aside>
     <section aria-label="错题复习"><article>
+      <div id="roundMenu" class="round-panel">
+        <h2>错题专项复习</h2>
+        <p id="roundOffer"></p>
+        <button type="button" id="startRound">开始本轮复习</button>
+        <a id="openRound" hidden></a>
+      </div>
       <div id="bookList"></div>
+      <section id="roundSummary" hidden aria-labelledby="summaryTitle">
+        <a href="mistakes.html">← 返回错题列表</a>
+        <h2 id="summaryTitle">本轮复习结果</h2>
+        <p id="roundScore"></p><div id="roundMisses"></div>
+      </section>
       <div id="redoView" hidden>
-        <a href="#" id="backToBook">← 返回错题列表</a>
-        <h2 id="redoTopic"></h2><p id="redoSource"></p>
+        <a href="mistakes.html" id="backToBook">← 返回错题列表</a>
+        <p id="roundProgress" hidden></p><h2 id="redoTopic"></h2><p id="redoSource"></p>
         <form id="redoForm"><fieldset><legend id="redoPrompt"></legend><div class="choices" id="redoChoices"></div></fieldset><button id="redoSubmit" disabled>提交重做答案</button></form>
         <p role="status" id="redoFeedback"></p>
-        <div id="redoLinks"></div>
+        <button type="button" id="roundNext" hidden></button><div id="redoLinks"></div>
       </div>
     </article></section>
   </main>
   <script src="curriculum.js"></script><script src="question-bank.js"></script>
-  <script src="mistake-store.js"></script>
+  <script src="mistake-store.js"></script><script src="review-round.js"></script>
   <script src="review-catalog.js"></script>
   <script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="ownership.js"></script>
   <script src="mistakes.js"></script>

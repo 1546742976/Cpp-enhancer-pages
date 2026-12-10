@@ -37,7 +37,7 @@ function importSavedMistakes(){
     if(examKey && localStorage.getItem(examKey)!=='submitted')continue;
     if(localStorage.getItem(mistakePrefix+q.id)!==null)continue;
     const saved=localStorage.getItem('theory-v1-'+q.id);
-    if(saved!==null && saved!==String(q.answer))recordChoice(q,saved);
+    if(saved!==null && saved!==String(q.answer))recordChoice(q,saved,null);
   }
 }
 importSavedMistakes();
