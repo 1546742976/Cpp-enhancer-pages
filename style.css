@@ -282,3 +282,28 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
   .demo-console footer,#workspace footer{gap:6px;padding:8px}
   #demoReset{margin-left:0}
 }
+
+#quizPage{max-width:1120px;align-items:start;grid-template-columns:minmax(210px,27%) minmax(0,1fr)}
+.quiz-intro{grid-column:1/-1;margin:clamp(10px,3vw,40px) 0 14px}
+.quiz-intro h1{margin:0 0 16px;font-size:clamp(38px,5vw,64px);letter-spacing:-.055em;line-height:1.12}
+.quiz-modes{display:inline-flex;gap:3px;padding:4px;background:#e6e6eb;border-radius:28px}
+.quiz-modes a{display:grid;place-items:center;min-height:44px;padding:0 17px;border-radius:24px;color:#343439;text-decoration:none}
+.quiz-modes a[aria-current]{background:white;color:#005fb8;box-shadow:0 2px 6px #14142713}
+#quizPage .quiz-work{background:transparent;overflow:visible}
+.quiz-work>article{padding:0}
+#heading{font-size:clamp(24px,3vw,36px);margin:.3em 0}
+#quizProgress{color:#455a70;font-weight:600}
+#items{display:grid;gap:16px}
+.quiz-card{min-width:0;background:white;border-radius:22px;padding:clamp(18px,3vw,34px);box-shadow:0 4px 20px #18263c09;scroll-margin:16px}
+#quiz .quiz-card fieldset{min-width:0;margin:0}
+#quiz legend{font-weight:650;color:#1d1d1f;overflow-wrap:anywhere}
+.quiz-card .choices label{align-items:center;min-height:48px;padding:10px 14px;cursor:pointer;border-color:transparent;border-radius:12px}
+.quiz-card input{flex-shrink:0;accent-color:#0071e3}
+.quiz-card .choices label:has(:checked){border-color:#0071e3}
+#quiz button,#retry,#quizPage #continue{min-height:44px}
+#quiz button:enabled{background:#0071e3;color:white}
+.quiz-card button,#examSubmit{margin-top:14px}
+.quiz-answer:not(:empty){margin-top:14px;border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.quiz-answer a{display:block;width:fit-content;line-height:44px}
+@media(prefers-reduced-motion:no-preference){.quiz-enter{animation:catalog-enter .45s ease-out var(--entry-delay,0ms) backwards}.quiz-card:focus-within{animation:none}}
+@media(max-width:760px){#quizPage .quiz-work{margin-top:20px}.quiz-intro{margin-bottom:16px}.quiz-modes{display:flex}.quiz-modes a{flex:1;padding-inline:6px}.quiz-card button,#examSubmit,#retry{width:100%}}

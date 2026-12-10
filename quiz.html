@@ -5,21 +5,27 @@
 <title>选择题与模块综合测试 · C++ 训练站</title>
 <link rel="stylesheet" href="style.css">
 <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程地图</a><a href="./#workbench">学习工作台</a><a href="quiz.html" aria-current="page">测验</a><a href="mistakes.html">错题本</a></nav><strong id="score" aria-live="polite"></strong></header>
-<main>
+<main id="quizPage">
+  <div class="quiz-intro"><h1>学习测验</h1>
+    <nav class="quiz-modes" aria-label="测验类型">
+      <a id="topicMode" href="?lesson=32">知识点选择题</a>
+      <a id="examMode" href="?exam=32">模块综合测试</a>
+    </nav>
+  </div>
   <aside>
     <p class="quiz-link"><a id="back" href="./">← 返回课程</a></p>
-    <label for="set">选择测验</label><select id="set"></select>
-    <div id="picker"><label for="question">选择题目</label><select id="question"></select></div>
+    <label id="setLabel" for="set">选择知识点</label><select id="set"></select>
+    <div id="picker"><label for="question">跳转到题目</label><select id="question"></select></div>
   </aside>
-  <section><nav><b id="kind"></b></nav><article>
-    <h1 id="heading"></h1>
+  <section class="quiz-work"><article>
+    <h2 id="heading"></h2>
     <p id="examFocus" hidden></p><p id="instruction"></p>
-    <form id="quiz">
+    <p id="quizProgress" role="status"></p><form id="quiz">
       <div id="items"></div>
-      <button id="check" type="submit" disabled>提交答案</button>
+      <button id="examSubmit" type="submit" disabled>提交答案</button>
     </form>
     <p role="status" id="feedback"></p>
-    <button id="next" hidden>下一题 →</button>
+
     <button id="retry" hidden>重新测试</button>
     <p class="quiz-link"><a id="continue" hidden></a></p>
   </article></section>
