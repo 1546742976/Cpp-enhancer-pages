@@ -1,0 +1,144 @@
+// Frames describe a worked example. The editable program below runs independently.
+const filmEl=id=>document.getElementById(id);
+let film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false;
+function pauseFilm(){
+  clearInterval(filmTimer);
+  filmTimer=undefined;
+  filmEl('filmPlay').textContent=film && filmStep===film.frames.length-1?'重播':'播放';
+}
+function makeCheckpoint({fields,frames}){
+  // Prefer the last changed result lane over an input lane. Earlier values in
+  // that same lane make alternatives meaningful for numbers and sequences alike.
+  for(let lane=fields.length;lane>0;lane--){
+    const history=[...new Set(frames.map(frame=>frame[lane]))];
+    if(history.length<2)continue;
+    for(let i=frames.length-1;i>0;i--){
+      const correct=frames[i][lane];
+      if(correct===frames[i-1][lane])continue;
+      const alternatives=[frames[i-1][lane],...history.filter(v=>v!==correct&&v!==frames[i-1][lane])].slice(0,2);
+      alternatives.splice((i+lane)% (alternatives.length+1),0,correct);
+      return {step:i,label:fields[lane-1],correct,choices:alternatives};
+    }
+  }
+}
+function graphPart(tag,attrs,content){
+  const part=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,value] of Object.entries(attrs))part.setAttribute(key,value);
+  if(content!==undefined)part.textContent=content;
+  return part;
+}
+function buildFilmGraph(){
+  const svg=filmEl('filmGraph');
+  svg.toggleAttribute('hidden',!filmGraph);
+  svg.replaceChildren();
+  if(!filmGraph)return;
+  const {nodes,edges,undirected}=filmGraph;
+  const positions={2:[[95,54],[265,54]],3:[[45,55],[180,21],[308,77]],4:[[27,52],[137,23],[195,86],[332,52]],5:[[27,52],[125,26],[195,84],[268,26],[332,82]]}[nodes.length];
+  const marker=graphPart('marker',{id:'filmArrow',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'});
+  marker.append(graphPart('path',{d:'M0 0 L8 4 L0 8',fill:'#8499ab'}));
+  const defs=graphPart('defs',{});defs.append(marker);svg.append(defs);
+  for(const [from,to,weight] of edges){
+    const [x,y]=positions[from],[tx,ty]=positions[to],dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);
+    const line=graphPart('line',{x1:x+dx/len*20,y1:y+dy/len*20,x2:tx-dx/len*21,y2:ty-dy/len*21,stroke:'#8499ab','stroke-width':2});
+    if(!undirected)line.setAttribute('marker-end','url(#filmArrow)');
+    svg.append(line);
+    if(weight)svg.append(graphPart('text',{x:(x+tx)/2-5,y:(y+ty)/2-4,class:'film-weight'},weight));
+  }
+  nodes.forEach((name,i)=>{
+    const [x,y]=positions[i],g=graphPart('g',{'data-vertex':i});
+    g.append(graphPart('circle',{cx:x,cy:y,r:19}),graphPart('text',{x,y:y+5},name));svg.append(g);
+  });
+  svg.setAttribute('aria-label',edges.map(([a,b,w])=>nodes[a]+(undirected?'—':'→')+nodes[b]+(w?' 权重 '+w:'')).join('，'));
+}
+function paintFrame(animate){
+  const frame=film.frames[filmStep];
+  const motion=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const [i,row] of [...filmEl('filmBoard').children].entries()){
+    const tray=row.lastElementChild;
+    const old=[...tray.children].map(cell=>({cell,rect:cell.getBoundingClientRect()}));
+    const used=new Set();
+    const next=frame[i+1].split(' ').map((value,index)=>{
+      const prior=old.find(entry=>entry.cell.textContent===value&&!used.has(entry));
+      if(prior)used.add(prior);
+      const cell=prior?.cell??document.createElement('span');
+      cell.textContent=value;
+      cell.classList.toggle('film-change',animate&&(!prior||old[index]!==prior));
+      return {cell,prior};
+    });
+    tray.replaceChildren(...next.map(x=>x.cell));
+    if(motion){
+      for(const {cell,prior} of next){
+        const now=cell.getBoundingClientRect();
+        const x=prior?prior.rect.left-now.left:0,y=prior?prior.rect.top-now.top:9;
+        if(!x&&!y&&prior)continue;
+        cell.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:prior?1:0},{transform:'translate(0,0)',opacity:1}],{duration:360,easing:'ease-out'});
+      }
+    }
+  }
+  if(filmGraph){
+    filmEl('filmGraph').querySelectorAll('g[data-vertex]').forEach((node,i)=>node.classList.toggle('active',filmGraph.active[filmStep].includes(i)));
+  }
+  filmEl('filmPosition').textContent='步骤 '+(filmStep+1)+' / '+film.frames.length;
+  filmEl('filmOperation').textContent=frame[0];
+  filmEl('filmPrev').disabled=filmStep===0;
+  filmEl('filmNext').disabled=filmStep===film.frames.length-1;
+  if(filmEl('filmNext').disabled)pauseFilm();
+  else if(!filmTimer)filmEl('filmPlay').textContent='播放';
+}
+function endQuestion(){
+  asking=false;
+  filmEl('filmQuestion').hidden=true;
+  filmEl('filmPlay').disabled=false;
+  filmEl('filmFeedback').textContent='';
+}
+function advanceFilm(){
+  if(asking||filmStep>=film.frames.length-1)return;
+  endQuestion();
+  if(checkpoint && filmStep+1===checkpoint.step){
+    pauseFilm();
+    asking=true;
+    filmEl('filmPrompt').textContent=film.frames[filmStep+1][0]+'。执行后，“'+checkpoint.label+'”是什么？';
+    filmEl('filmQuestion').hidden=false;
+    filmEl('filmNext').disabled=filmEl('filmPlay').disabled=true;
+    filmEl('filmAnswers').replaceChildren(...checkpoint.choices.map(value=>{
+      const button=document.createElement('button');
+      button.type='button';button.textContent=value;
+      button.onclick=()=>{
+        endQuestion();
+        filmStep++;paintFrame(true);
+        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+checkpoint.label+'变为「'+checkpoint.correct+'」。';
+        (filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext')).focus({preventScroll:true});
+      };
+      return button;
+    }));
+    return;
+  }
+  filmStep++;paintFrame(true);
+}
+function selectFilm(id){
+  pauseFilm();endQuestion();
+  film=visualLessons.get(id);filmGraph=filmGraphs[id];
+  filmEl('lessonFilm').hidden=!film;
+  if(!film)return;
+  filmStep=0;checkpoint=makeCheckpoint(film);
+  filmEl('filmPlay').textContent='播放';
+  buildFilmGraph();
+  filmEl('filmBoard').replaceChildren(...film.fields.map(field=>{
+    const row=document.createElement('div'),label=document.createElement('strong'),tray=document.createElement('div');
+    label.textContent=field;tray.className='film-cells';row.append(label,tray);return row;
+  }));
+  paintFrame(false);
+}
+filmEl('filmNext').onclick=()=>{pauseFilm();advanceFilm();};
+filmEl('filmPrev').onclick=()=>{
+  pauseFilm();
+  if(!asking)filmStep=Math.max(0,filmStep-1);
+  endQuestion();paintFrame(false);
+};
+filmEl('filmPlay').onclick=()=>{
+  if(filmTimer){pauseFilm();return;}
+  if(filmStep===film.frames.length-1){filmStep=0;endQuestion();paintFrame(false);}
+  filmEl('filmPlay').textContent='暂停';
+  filmTimer=setInterval(advanceFilm,2000);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();});

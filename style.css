@@ -42,3 +42,28 @@
 
 @keyframes own-edge-exit{to{opacity:0}}
 .own-edge-exit{animation:own-edge-exit .5s ease-out forwards}
+
+.lesson-film{margin:1.3rem 0;padding:clamp(12px,2vw,20px);border:1px solid #454b50;border-radius:8px;background:#191c20}
+.lesson-film figcaption{font-weight:650;margin-bottom:10px}
+#filmPosition{margin:.5rem 0 .2rem;color:#b0bdc7}
+#study #filmOperation{margin:.2rem 0 .8rem;line-height:1.55}
+#filmBoard{border-block:1px solid #39444a}
+#filmBoard>div{display:grid;grid-template-columns:minmax(80px,35%) 1fr;align-items:center;gap:.5rem;padding:.45rem 0}
+#filmBoard>div+div{border-top:1px solid #30383c}
+#filmBoard strong{font-size:.86rem;color:#c7d3df;font-weight:500}
+.film-cells,.film-controls,#filmAnswers{display:flex;flex-wrap:wrap;gap:5px}
+.film-cells span{display:inline-block;padding:.15rem .47rem;max-width:100%;overflow-wrap:anywhere;border:1px solid #526374;border-radius:4px;background:#263441;font:14px/1.6 monospace;color:#eef4f8}
+.film-cells .film-change{border-color:#69bf9f;background:#244438}
+.film-controls{margin-top:.9rem;gap:8px}
+#filmPlay:enabled{background:#246848}
+#filmQuestion{padding:.65rem 0;border:0;margin:.6rem 0}
+#filmQuestion legend{font-weight:600}
+#filmAnswers button{border:1px solid #526374;background:#28313b}
+#filmFeedback:empty{display:none}
+#filmGraph{display:block;width:100%;max-height:145px;background:#15191c;border-radius:5px}
+#filmGraph[hidden]{display:none}
+#filmGraph circle{fill:#283542;stroke:#627b8d;stroke-width:2}
+#filmGraph .active circle{stroke:#82d6b3;fill:#285141}
+#filmGraph text{fill:#edf3f5;font:13px system-ui;text-anchor:middle}
+#filmGraph .film-weight{paint-order:stroke;stroke:#15191c;stroke-width:4px;fill:#f6c77f}
+@media(prefers-reduced-motion:no-preference){#filmGraph circle{transition:fill .35s,stroke .35s}}

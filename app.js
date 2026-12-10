@@ -94,6 +94,7 @@ $('track').onchange=()=>{
   updateNext();
 };
 function showPractice(active){
+  if(active) pauseFilm();
   $('study').hidden=active;
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;
@@ -122,6 +123,7 @@ function update(){
   [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
   showPractice(false);
   setOwnershipLesson(day);
+  selectFilm(day);
   $('reason').textContent=demos[day].reason;
   $('demoGuide').textContent=demos[day].guide;
   $('demoExpected').textContent=demos[day].expected;
