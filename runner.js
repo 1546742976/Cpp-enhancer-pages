@@ -29,7 +29,7 @@ onmessage = async ({data}) => {
       if(test.expected===undefined){postMessage({done:true,text:actual||'（无输出）'});return;}
       const correct=normalize(actual)===normalize(test.expected);
       if(correct)passed++;
-      postMessage({phase:'result',i,correct,actual:correct?'':actual});
+      postMessage({phase:'result',i,correct,actual:data.captureOutput?output:correct?'':actual});
     }
     const total=data.tests.length;
     postMessage({done:true,passed:passed===total,text:passed===total?'全部通过 · '+total+' 个测试用例':'答案错误 · '+passed+' / '+total+' 个测试用例通过'});

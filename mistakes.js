@@ -96,7 +96,7 @@ function showList(all){
         for(const [label,value] of [['输入',record.input],['预期输出',record.expected],['实际输出',record.actual],['当时的 C++ 代码',record.code]]){
           lastWrong.append(bookNode('h3',label),bookNode('pre',value===null?'（未取得输出）':value||'（空）'));
         }
-        card.append(bookLink('回到编辑器重做','./?lesson='+lesson+'&case='+record.index+'#workspace'),lastWrong,lessonLinks(q.lessonIds));
+        card.append(bookLink('回到编辑器重做','./?lesson='+lesson+'&case='+record.index+'#workspace'),lastWrong,caseHistory(record),lessonLinks(q.lessonIds));
         grid.append(card);
         continue;
       }

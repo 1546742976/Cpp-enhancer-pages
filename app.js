@@ -60,6 +60,7 @@ function showCaseReview(){
   $('caseReviewTitle').textContent='错例重做 · 测试用例 '+(retryCase.index+1);
   $('retryData').textContent='输入\n'+retryCase.input+'\n\n预期输出\n'+retryCase.expected+'\n\n上次实际输出\n'+(retryCase.actual===null?'（未取得输出）':retryCase.actual||'（空）');
   const round=readReviewRound(),id=caseId(day,retryCase.index);
+  if($('retryHistory').firstChild?.dataset.caseHistory!==id)$('retryHistory').replaceChildren(caseHistory(retryCase));
   const inRound=round && params.get('round')===round.token && round.ids[round.index]===id;
   $('caseNext').hidden=!(inRound && Object.hasOwn(round.answers,id));
   $('caseNext').href='mistakes.html?round='+encodeURIComponent(round?.token??'');
@@ -404,7 +405,18 @@ function focusPracticeEditor(){
   editor?.focus();
 }
 $('editAgain').onclick=focusPracticeEditor;
+let pendingAttempt=null;
 function finish(text,interrupted='已中止'){
+  if(pendingAttempt){
+    const {id,original,entry}=pendingAttempt;
+    pendingAttempt=null;
+    if(!entry.status){
+      entry.status=interrupted;
+      if(interrupted!=='已中止')entry.message=text;
+    }
+    try{appendAttempt(id,original,entry);}
+    catch{text+='\n此次重跑历史保存失败，请检查浏览器的存储空间。';}
+  }
   if(worker && caseCards.length){
     for(const card of caseCards){
       if(card.dataset.state==='running')setCaseStatus(card,'stopped',interrupted);
@@ -428,9 +440,11 @@ function execute(judge, demo=false, single=false){
   const tests=single?[retryCase]:judge?problems[day].slice(2).map((pair,index)=>{const [input,expected]=pair.split('|');return {input,expected,index}}):[{input:demo?$('demoInput').value:$('stdin').value}];
   prepareResults(judge?tests:null);
   const currentWorker=new Worker('runner.js');
+  if(single)pendingAttempt={id:caseId(day,retryCase.index),original:retryCase.code,entry:{code,time:Date.now(),actual:null}};
   let saveError=false;
   function verdict(i,correct,actual,label){
     const test=tests[i],snapshot={lesson:day,title:problems[day][0],index:test.index,input:test.input,expected:test.expected,actual,code,label};
+    if(single)Object.assign(pendingAttempt.entry,{status:label??(correct?'通过':'答案错误'),actual});
     try{
       saveCaseVerdict(snapshot,correct,single || retryCase?.index===test.index);
       if(single){
@@ -450,12 +464,16 @@ function execute(judge, demo=false, single=false){
       caseCards[i].append(note);
     }
   }
-  worker=currentWorker;timer=setTimeout(()=>finish('加载或编译超时，请重试'),120000);
+  worker=currentWorker;timer=setTimeout(()=>finish('加载或编译超时，请重试','加载或编译超时'),120000);
   worker.onerror=e=>{if(worker===currentWorker)finish('工作线程错误：'+e.message,'运行异常');};
   worker.onmessage=({data})=>{
     if(worker!==currentWorker)return;
     if(data.done){
       if(judge && data.failedIndex!==undefined)verdict(data.failedIndex,false,data.actual,'运行失败');
+      if(single && data.passed===undefined){
+        pendingAttempt.entry.message=data.text;
+        pendingAttempt.entry.status=data.failedIndex===undefined?'编译失败':'运行失败';
+      }
       if(data.passed && !single){localStorage['passed'+day]='1';showProgress()}
       finish((single && data.passed?'此用例已通过，可以提交整题。':data.text)+(saveError?'\n错例保存失败，请检查浏览器存储。':''),'运行失败');
     }else if(data.phase==='result'){
@@ -468,7 +486,7 @@ function execute(judge, demo=false, single=false){
       timer=setTimeout(()=>{if(judge)verdict(data.i,false,null,'超时');finish('运行超过 5 秒','超时');},5000);
     }
   };
-  worker.postMessage({code,tests});
+  worker.postMessage({code,tests,captureOutput:single});
 }
 $('lesson').onchange=e=>{$('homeShowcase').hidden=true;finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
   const url=new URL(location.href);
