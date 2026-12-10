@@ -1,4 +1,13 @@
 const $=id=>document.getElementById(id);
+function setLessonText(element, value){
+  const parts=value.split(/(`[^`\n]+`)/g);
+  element.replaceChildren(...parts.map((part,index)=>{
+    if(index%2===0)return document.createTextNode(part);
+    const code=document.createElement('code');
+    code.textContent=part.slice(1,-1);
+    return code;
+  }));
+}
 const groups=['数组与引用','字符串与滑动窗口','容器选择','排序与二分','树与图','动态规划与综合训练'];
 const pages=[164,205,619,641,171,619];
 const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n';
@@ -140,20 +149,21 @@ function update(){
   $('lessonQuiz').href='quiz.html?lesson='+day;
   $('title').textContent=title;
   $('studyTitle').textContent=title;
-  [$('concept').textContent,$('walkthrough').textContent]=lessons[day];
+  setLessonText($('concept'),lessons[day][0]);
+  setLessonText($('walkthrough'),day>=platformStart?solutions[day].trace.join(' '):lessons[day][1]);
   showPractice(false);
   setOwnershipLesson(day);
   selectFilm(day);
   // Keep the animation deep link immediately before the active figure in both lesson layouts.
   const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
   animation.before($('visualStart'));
-  // Platform lessons supply consecutive states of the same sample trace.
-  $('reason').hidden=day>=platformStart;
-  if(day>=platformStart)$('walkthrough').textContent=solutions[day].trace.join(' ');
-  else $('reason').textContent=demos[day].reason;
+  setLessonText($('reason'),demos[day].reason||'');
+  $('reasonCard').hidden=!demos[day].reason;
+  setLessonText($('pitfall'),demos[day].pitfall||'');
+  $('pitfallCard').hidden=!demos[day].pitfall;
   $('traceReading').open=false;
   $('concurrencyNote').hidden=currentUnit[1][0]!==48;
-  $('demoGuide').textContent=demos[day].guide;
+  setLessonText($('demoGuide'),demos[day].guide);
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
@@ -168,13 +178,13 @@ function update(){
   $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
-  $('hint').textContent=demos[day].hint;
-  $('hintDetail').textContent=lessons[day][0];
+  setLessonText($('hint'),demos[day].hint);
+  setLessonText($('hintDetail'),lessons[day][0]);
   const solution=solutions[day];
-  $('solutionMethod').textContent=solution.method;
+  setLessonText($('solutionMethod'),solution.method);
   $('traceSteps').replaceChildren(...solution.trace.map(step=>{
     const item=document.createElement('li');
-    item.textContent=step;
+    setLessonText(item,step);
     return item;
   }));
   $('timeCost').textContent=solution.time;

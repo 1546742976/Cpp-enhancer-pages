@@ -29,7 +29,13 @@
     <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例实验</a><button type="button" id="jumpPractice">编程练习 →</button></nav>
     <article>
       <small id="topic"></small><a id="studyOrigin" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><h1 id="studyTitle"></h1>
-      <p id="concept"></p><p id="reason"></p>
+      <div class="explain-panel">
+        <p id="concept" class="explain-lead"></p>
+        <div class="explain-grid">
+          <section class="explain-card" id="reasonCard"><h3>为什么这样写</h3><p id="reason"></p></section>
+          <section class="explain-card explain-pitfall" id="pitfallCard" hidden><h3>常见踩坑</h3><p id="pitfall"></p></section>
+        </div>
+      </div>
       <h2 id="visualStart">推演与预测</h2>
 <figure id="lessonFilm" class="lesson-film" hidden aria-labelledby="filmTitle">
   <figcaption id="filmTitle">知识点动画</figcaption>

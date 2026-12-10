@@ -17,7 +17,7 @@ function makeCheckpoint({fields,frames}){
       if(correct===frames[i-1][lane])continue;
       const alternatives=[frames[i-1][lane],...history.filter(v=>v!==correct&&v!==frames[i-1][lane])].slice(0,2);
       alternatives.splice((i+lane)% (alternatives.length+1),0,correct);
-      return {step:i,label:fields[lane-1],correct,choices:alternatives};
+      return {step:i,label:fields[lane-1],before:frames[i-1][lane],correct,choices:alternatives};
     }
   }
 }
@@ -97,7 +97,7 @@ function advanceFilm(){
   if(checkpoint && filmStep+1===checkpoint.step){
     pauseFilm();
     asking=true;
-    filmEl('filmPrompt').textContent=film.frames[filmStep+1][0]+'。执行后，“'+checkpoint.label+'”是什么？';
+    filmEl('filmPrompt').textContent='下一步：'+film.cue+'。执行后，「'+checkpoint.label+'」会变成什么？';
     filmEl('filmQuestion').hidden=false;
     filmEl('filmNext').disabled=filmEl('filmPlay').disabled=true;
     filmEl('filmAnswers').replaceChildren(...checkpoint.choices.map(value=>{
@@ -106,7 +106,7 @@ function advanceFilm(){
       button.onclick=()=>{
         endQuestion();
         filmStep++;paintFrame(true);
-        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+checkpoint.label+'变为「'+checkpoint.correct+'」。';
+        filmEl('filmFeedback').textContent=(value===checkpoint.correct?'答对了。':'你选了「'+value+'」。')+'这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。';
         (filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext')).focus({preventScroll:true});
       };
       return button;

@@ -54,7 +54,7 @@ if(!exam){
 
 function answerText(q){
   const right=saved(q)===String(q.answer);
-  return (right?'答对了。':'答错了。正确选项是「'+q.choices[q.answer]+'」。')+' '+q.why;
+  return (right?'答对了！':'选「'+q.choices[q.answer]+'」才对。')+' '+q.why;
 }
 function redoLink(q){
   const link=document.createElement('a');

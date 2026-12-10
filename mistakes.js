@@ -106,7 +106,7 @@ bookEl('redoForm').onsubmit=e=>{
   if(!currentRedo||choice===null||bookEl('redoSubmit').disabled)return;
   recordChoice(currentRedo,choice);
   const right=Number(choice)===currentRedo.answer;
-  bookEl('redoFeedback').textContent=(right?'答对了，已归入“已掌握”。':'仍需复习。正确选项是「'+currentRedo.choices[currentRedo.answer]+'」。')+currentRedo.why;
+  bookEl('redoFeedback').textContent=(right?'答对了，这道题已归入“已掌握”。':'正确答案是「'+currentRedo.choices[currentRedo.answer]+'」。这道题仍需复习。')+' '+currentRedo.why;
   for(const input of bookEl('redoChoices').querySelectorAll('input'))input.disabled=true;
   bookEl('redoSubmit').disabled=true;
   updateCount(records());
