@@ -195,3 +195,21 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #examFocus{background:#edf5fc;border-color:#0071e3;color:#284963}
 .module-actions{border-color:var(--line)}#ownershipBooks dt{color:#38516b}
 .ownership-lab pre{color:#1d1d1f}.lesson-film #filmPlay:enabled,.ownership-lab #ownershipNext:enabled{color:white}
+
+.product-hero{--key-spread:38px;--key-rise:48px;overflow:clip}
+.ownership-feature{padding-block:clamp(44px,7vw,100px);background:radial-gradient(ellipse at 12% 90%,#efc0cf,transparent 54%),radial-gradient(ellipse at 86% 10%,#e5d9f5,transparent 58%),#fff0ed}
+.feature-copy{max-width:38rem;margin-inline:auto}
+.feature-copy a{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px}
+.feature-copy a:hover{text-decoration:underline}
+@media(prefers-reduced-motion:no-preference){
+  .keycap.letter{translate:calc(-1 * var(--key-spread) * var(--travel,0)) calc(-1 * var(--key-rise) * var(--travel,0));rotate:calc(-5deg * var(--travel,0))}
+  .keycap.plus{translate:calc(var(--key-spread) * var(--travel,0)) calc(var(--key-rise) * -.32 * var(--travel,0));rotate:calc(4deg * var(--travel,0))}
+  .key-studio::before{scale:calc(1 - .15 * var(--travel,0)) 1;opacity:calc(.24 - .10 * var(--travel,0))}
+  .feature-copy{transform:translateY(calc(25px * (1 - var(--reveal,1))));opacity:calc(.62 + .38 * var(--reveal,1))}
+  .feature-copy:focus-within{opacity:1;transform:none}
+}
+@media(max-width:700px){
+  .product-hero{--key-spread:13px;--key-rise:21px}
+  .ownership-feature{padding-inline:24px}
+  .feature-copy p{max-width:20em;margin-inline:auto;text-wrap:balance}
+}
