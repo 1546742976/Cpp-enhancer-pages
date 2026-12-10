@@ -26,6 +26,11 @@ const {items,exam}=test;
 const examKey='theory-v1-'+key;
 const answerKey=q=>'theory-v1-'+q.id;
 const saved=q=>localStorage.getItem(answerKey(q));
+// A previously submitted exam can gain a question. Keep the saved answers
+// and reopen the attempt until the learner submits the extended exam.
+if(exam && localStorage.getItem(examKey)==='submitted' && items.some(q=>saved(q)===null)){
+  localStorage.removeItem(examKey);
+}
 const graded=()=>exam && localStorage.getItem(examKey)==='submitted';
 const correctCount=()=>items.filter(q=>saved(q)===String(q.answer)).length;
 const answered=()=>items.filter(q=>saved(q)!==null).length;

@@ -6,8 +6,10 @@
     <p class="ownership-key"><span>━━ 持有</span><span>┄┄ 观察</span></p>
     <svg id="ownershipGraph" viewBox="0 0 410 162" role="img" aria-label="指针与对象的所有权关系"></svg>
     <div class="ownership-step" aria-live="polite" aria-atomic="true">
-      <small id="ownershipCount"></small><pre id="ownershipLine"></pre><p id="ownershipText"></p>
+      <small id="ownershipCount"></small><pre id="ownershipLine"></pre>
     </div>
-    <div class="ownership-controls"><button id="ownershipPrev" type="button">上一步</button><button id="ownershipPlay" type="button">播放动画</button><button id="ownershipNext" type="button">下一步</button></div>
+    <fieldset class="ownership-question"><legend id="ownershipPrompt"></legend><div id="ownershipChoices"></div></fieldset>
+    <p id="ownershipText" role="status"></p>
+    <div class="ownership-controls"><button id="ownershipPrev" type="button">上一步</button><button id="ownershipReplay" type="button" disabled>重播本步</button><button id="ownershipNext" type="button" disabled>预测下一步</button></div>
   </figure>
 </div><h3>动手实验</h3><p id="demoGuide"></p><label for="demoEditor">可编辑示例 · example.cpp</label><div id="demoEditor"></div><details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details><footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer><details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details><h3>实际输出</h3><pre id="demoOutput" role="status"></pre><button id="practice">进入对应练习 →</button></article></section><section id="workspace" hidden><nav><b>main.cpp</b><span>Clang · WebAssembly</span></nav><div id="editor"></div><footer><button id="run">▷ 编译运行</button><button id="submit">提交判题</button><button id="stop" hidden>停止</button></footer><article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article></section></main><script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="curriculum.js"></script><script src="ownership.js"></script><script src="app.js"></script></html>

@@ -94,7 +94,6 @@ $('track').onchange=()=>{
   updateNext();
 };
 function showPractice(active){
-  if(active) pauseOwnership();
   $('study').hidden=active;
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;

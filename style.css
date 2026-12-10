@@ -30,4 +30,15 @@
 .ownership-step{margin:.75rem 0}.ownership-step pre{margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #study .ownership-step p{margin:.5rem 0;line-height:1.65}
 .ownership-controls{display:flex;gap:8px;flex-wrap:wrap}.ownership-controls button{padding:8px 12px}
-#ownershipPlay{background:#246848}
+#ownershipChoices{display:grid;gap:6px}
+.ownership-question{border:0;margin:.85rem 0;padding:0;min-width:0}
+.ownership-question legend{padding:0;margin-bottom:.45rem;font-weight:600}
+#ownershipChoices button{text-align:left;border:1px solid #52585f;background:#292e34}
+#ownershipChoices button:disabled{opacity:.78}
+#ownershipChoices .answer-key{border-color:#70d7ad;color:#a0e4c9;opacity:1}
+#ownershipNext:enabled{background:#246848}
+@keyframes own-reveal{from{stroke-width:4}to{stroke-width:1}}
+@media(prefers-reduced-motion:no-preference){.own-reveal rect{animation:own-reveal .65s ease-out}}
+
+@keyframes own-edge-exit{to{opacity:0}}
+.own-edge-exit{animation:own-edge-exit .5s ease-out forwards}
