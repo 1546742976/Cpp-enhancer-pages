@@ -49,6 +49,10 @@ for(const [label,ids] of advancedUnits){
 const requested=new URLSearchParams(location.search).get('lesson');
 const savedLesson=requested ?? localStorage.getItem('lesson');
 day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
+const homeView=!location.search && !location.hash;
+$('homeShowcase').hidden=!homeView;
+$('homeLearn').href='./?lesson='+day;
+if(localStorage.getItem('lesson')!==null)$('homeLearn').textContent='继续学习';
 if(requested!==null)localStorage.lesson=day;
 if(matchMedia('(max-width:760px)').matches)$('coursePicker').open=false;
 function moduleExam(){
@@ -213,7 +217,7 @@ function update(){
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
   if(url.searchParams.get('lesson')!==String(day) && !url.searchParams.has('round'))url.searchParams.delete('retry');
-  url.searchParams.set('lesson',day);
+  if(!homeView || $('homeShowcase').hidden)url.searchParams.set('lesson',day);
   history.replaceState(null,'',url);
   document.title=title+' · C++ 训练站';
   updateNext();
@@ -300,7 +304,7 @@ function execute(judge, demo=false){
   };
   worker.postMessage({code:(demo?demoEditor:editor).getValue(),tests});
 }
-$('lesson').onchange=e=>{finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
+$('lesson').onchange=e=>{$('homeShowcase').hidden=true;finish('就绪');$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
   const url=new URL(location.href);
   url.searchParams.delete('round');url.searchParams.delete('retry');
   history.replaceState(null,'',url);update()};

@@ -156,3 +156,42 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #83
 #finishRound { background: transparent; border: 1px solid #586267; }
 #roundPosition, #roundProgress { color: #89d6b1; font-weight: 600; }
 #roundSummary { overflow-wrap: anywhere; }
+
+/* Shared light surfaces and navigation. Code editors keep their native theme. */
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;background:#f5f5f7;color:#1d1d1f;--blue:#0066cc;--line:#d9d9df}
+.site-header{background:#fff;border:0;min-height:48px;padding:0 max(18px,calc((100vw - 1000px)/2));justify-content:space-between;gap:24px;flex-wrap:nowrap}
+.site-header .brand{font:750 21px/1 Arial,sans-serif;letter-spacing:-1.9px;color:#202124}.site-header .brand span{display:inline;color:inherit;font-size:.7em;vertical-align:middle}
+.site-header nav{flex:1;justify-content:space-evenly}.site-header nav a,.site-header nav a[aria-current]{color:#353537;border:0;font-size:13px}.site-header nav a:hover,a:hover{color:var(--blue)}.site-header strong{white-space:nowrap;color:#54545a;font-size:12px}
+a,.quiz-link a,#coursePicker summary,.module-card summary,.help summary{color:var(--blue)}
+main,#workbench,#catalog,#notebook{max-width:1200px;margin-inline:auto;padding:clamp(14px,2vw,30px);gap:18px}
+main>aside,main>section,.module-card,.explain-card,#roundMenu{background:#fff;color:#1d1d1f;border:0;border-radius:18px}
+nav,footer{background:#fafafa}nav b{color:#1d1d1f;background:transparent;border:0}
+h1,h2,h3{letter-spacing:-.025em}.explain-lead,#moduleGoal,.module-card p,#quiz fieldset p{color:#353539}
+small,.catalog-top p,.module-card small,#moduleProgress,#notebook aside p,#redoSource,#roundOffer,.review-lessons span,.mistake-card details,.lesson-links a{color:#56565e}
+select,textarea,.catalog-tools input{background:white;color:#1d1d1f;border-color:#bcbcc3;border-radius:9px}
+pre{background:#f5f5f7;color:#29292e;border-color:var(--line)}
+#terminal,#demoOutput,#solutionCode{background:#1e1e1e;color:#e3e3e3}
+button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:hover:enabled{filter:brightness(.96)}
+#review,#practice,#submit,#demoRun,#quiz #check,#check,#next,#redoSubmit:enabled,#startRound:enabled,#roundNext:enabled,#retryRoundMisses,.action-link,#ownershipNext:enabled,#filmPlay:enabled{background:#0071e3;color:#fff}
+#roundMenu,.mistake-card,.module-card,.explain-card,.choices label,#moduleOverview,.lesson-links,.lesson-actions,.catalog-tools,.help,#finishRound{border-color:var(--line)}
+#walkthrough,.explain-card,.choices label,#roundMenu{background:#f5f5f7;color:#28282c}
+.explain-card h3,.explain-card.explain-pitfall h3,#traceSteps li::marker,#roundProgress,#roundPosition{color:#175a90}
+.choices label:has(:checked){background:#e8f3ff;border-color:#0071e3}
+.lesson-film,.ownership-lab{color:#eff2f5}.lesson-film button,.ownership-lab button{color:#1d1d1f}
+#filmAnswers button,#ownershipChoices button{color:#f5f5f7}figure #roundPosition{color:#a2d1ff}
+#notebook article{padding:clamp(20px,3vw,44px)}#moduleMeter{accent-color:#0071e3}
+.product-hero,.ownership-feature{margin:0;text-align:center;border-radius:0}.product-hero{background:#f5f5f7;padding:clamp(35px,4vw,66px) 14px 0}
+.product-hero h1,.ownership-feature h2{font-size:clamp(42px,4.3vw,68px);line-height:1.12;margin:0;font-weight:650;letter-spacing:-.055em}
+.product-hero p,.ownership-feature p{font-size:clamp(18px,2vw,30px);margin:8px 0 16px;line-height:1.4;letter-spacing:-.025em}
+.hero-actions{display:flex;gap:14px;justify-content:center}.hero-actions a{border:1px solid #0071e3;color:#0066cc;border-radius:999px;padding:8px 20px;text-decoration:none}.hero-actions a:first-child,.hero-actions a:hover{background:#0071e3;color:white}
+.key-studio{position:relative;isolation:isolate;width:min(510px,88vw);aspect-ratio:1.55;margin:30px auto 12px;container-type:inline-size}
+.key-studio:before{content:"";position:absolute;inset:78% 4% 3%;border-radius:50%;background:#6b586a;opacity:.24;filter:blur(14px)}
+.keycap{position:absolute;display:grid;place-items:start center;width:55%;height:69%;border-radius:21%;border:1px solid #86818a;box-shadow:inset 2px 2px 4px #ffffffac,inset -6px -7px 10px #0003,4px 15px 12px #21162520;transform:perspective(650px) rotateX(17deg) rotateY(-13deg) rotateZ(-11deg);background:linear-gradient(115deg,#eeced2,#b47c89 38%,#753e52 80%,#92596b)}
+.keycap i{font:600 22cqw/1 Arial,sans-serif;display:grid;place-items:center;box-sizing:border-box;margin-top:2%;width:94%;height:82%;border-radius:22%;color:#733f50;background:linear-gradient(155deg,#fff0ee,#e5b8c1 70%,#c48695);box-shadow:inset 2px 2px 4px #fff9,0 2px 4px #66434b60;text-shadow:0 1px 1px #fff}
+.letter{left:4%;top:6%}.plus{right:2%;bottom:4%;transform:perspective(650px) rotateX(20deg) rotateY(-12deg) rotateZ(8deg);background:linear-gradient(115deg,#abbccd,#8496b0 45%,#54647e 86%,#808fa5)}
+.plus i{font-size:17cqw;letter-spacing:-.09em;padding-right:.09em;color:#465773;background:linear-gradient(150deg,#f3f8ff,#c1d1e8 70%,#99abc6)}
+.ownership-feature{border-top:12px solid #fff;padding:42px 18px;background:linear-gradient(110deg,#f6c8cf,#fff0ee 47%,#ecdef7);color:#281c26}.ownership-feature h2{font-size:clamp(30px,3vw,48px)}.ownership-feature p{font-size:18px}.ownership-feature a{color:#005bb5;text-decoration:none}
+@media(max-width:700px){.site-header{gap:9px;padding:0 12px}.site-header nav{gap:8px}.site-header nav a{font-size:12px;white-space:nowrap}.site-header strong{display:none}.key-studio{margin-top:28px}.product-hero{padding-top:42px}.ownership-feature{padding:32px 16px}}
+#examFocus{background:#edf5fc;border-color:#0071e3;color:#284963}
+.module-actions{border-color:var(--line)}#ownershipBooks dt{color:#38516b}
+.ownership-lab pre{color:#1d1d1f}.lesson-film #filmPlay:enabled,.ownership-lab #ownershipNext:enabled{color:white}
