@@ -3,6 +3,7 @@ const groups=['数组与引用','字符串与滑动窗口','容器选择','排�
 const pages=[164,205,619,641,171,619];
 const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n';
 let day;
+let currentUnit;
 let editor, demoEditor, worker, timer;
 let outputPanel = "terminal";
 function volumeNumber(i){
@@ -11,6 +12,11 @@ function volumeNumber(i){
 function showProgress(){
   const passed=problems.filter((_,i)=>localStorage['passed'+i]==='1').length;
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
+  const ids=currentUnit[1];
+  const complete=ids.filter(id=>localStorage['passed'+id]==='1').length;
+  $('moduleProgress').textContent='本模块已通过 '+complete+' / '+ids.length+' 道编程练习';
+  $('moduleMeter').max=ids.length;
+  $('moduleMeter').value=complete;
 }
 // Lesson values are permanent IDs used by drafts, notes and judging progress.
 const menu=$('lesson');
@@ -34,14 +40,10 @@ for(const [label,ids] of advancedUnits){
 const requested=new URLSearchParams(location.search).get('lesson');
 const savedLesson=requested ?? localStorage.getItem('lesson');
 day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
-if(requested!==null){
-  localStorage.lesson=day;
-  const url=new URL(location.href);
-  url.searchParams.delete('lesson');
-  history.replaceState(null,'',url);
-}
+if(requested!==null)localStorage.lesson=day;
+if(matchMedia('(max-width:760px)').matches)$('coursePicker').open=false;
 function moduleExam(){
-  const [,ids]=courseUnits.find(([,ids])=>ids.includes(day));
+  const [,ids]=currentUnit;
   return ids.at(-1)===day ? 'quiz.html?exam='+ids[0] : '';
 }
 function updateNext(){
@@ -57,7 +59,7 @@ $('nextLesson').onclick=()=>{
   const exam=moduleExam();
   if(exam){location.href=exam;return;}
   const next=nextLesson();
-  if(next){menu.value=next.value; menu.dispatchEvent(new Event('change'));}
+  if(next){menu.value=next.value; menu.dispatchEvent(new Event('change'));$('studyTitle').scrollIntoView({block:'start'});}
 };
 // IDs are the displayed exercise numbers within each collection.
 const tracks=[
@@ -95,6 +97,8 @@ $('track').onchange=()=>{
 };
 function showPractice(active){
   if(active) pauseFilm();
+  $('workbench').classList.toggle('practicing',active);
+  $('moduleOverview').hidden=active;
   $('study').hidden=active;
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;
@@ -102,8 +106,13 @@ function showPractice(active){
   if(worker) finish('已停止');
   if(active) requestAnimationFrame(()=>editor?.layout());
 }
-$('practice').onclick=()=>showPractice(true);
-$('review').onclick=()=>showPractice(false);
+function enterPractice(){
+  showPractice(true);
+  $('title').scrollIntoView({block:'start'});
+}
+$('practice').onclick=enterPractice;
+$('jumpPractice').onclick=enterPractice;
+$('review').onclick=()=>{showPractice(false);$('studyTitle').scrollIntoView({block:'start'});};
 function currentDemo(){
   const saved=localStorage.getItem('demo'+day);
   const annotated=demos[day].code;
@@ -114,7 +123,18 @@ function currentDemo(){
 function update(){
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
-  $('unit').textContent=menu.selectedOptions[0].parentElement.label;
+  currentUnit=courseUnits.find(([,ids])=>ids.includes(day));
+  const [label,ids]=currentUnit;
+  const [goal,review]=moduleGuides[ids[0]];
+  $('unit').textContent=courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
+  $('moduleName').textContent=moduleTitle(label);
+  $('moduleGoal').textContent=goal;
+  $('moduleTest').href='quiz.html?exam='+ids[0];
+  $('reviewPrompt').textContent=review;
+  const url=new URL(location.href);
+  url.searchParams.set('lesson',day);
+  history.replaceState(null,'',url);
+  document.title=title+' · C++ 训练站';
   updateNext();
   $('lessonQuiz').hidden=!courseUnits.slice(0,4).some(([,ids])=>ids.includes(day));
   $('lessonQuiz').href='quiz.html?lesson='+day;
@@ -124,7 +144,12 @@ function update(){
   showPractice(false);
   setOwnershipLesson(day);
   selectFilm(day);
-  $('reason').textContent=demos[day].reason;
+  // Platform lessons supply consecutive states of the same sample trace.
+  $('reason').hidden=day>=platformStart;
+  if(day>=platformStart)$('walkthrough').textContent=solutions[day].trace.join(' ');
+  else $('reason').textContent=demos[day].reason;
+  $('traceReading').open=false;
+  $('concurrencyNote').hidden=currentUnit[1][0]!==48;
   $('demoGuide').textContent=demos[day].guide;
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
@@ -133,8 +158,10 @@ function update(){
   demoEditor?.setValue(currentDemo());
   const v=day-originalCount;
   const external=platformLessons[day-platformStart];
-  $('originLink').hidden=!external;
-  if(external) $('originLink').href=external.url;
+  for(const anchor of [$('originLink'),$('studyOrigin')]){
+    anchor.hidden=!external;
+    if(external)anchor.href=external.url;
+  }
   $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;

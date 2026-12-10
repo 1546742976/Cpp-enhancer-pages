@@ -42,6 +42,10 @@ el('kind').textContent=exam?'模块综合测试':'单项选择';
 el('heading').textContent=test.title;
 el('instruction').textContent=exam?'完成全部 '+items.length+' 题后交卷，查看总分和逐题解析。':'每题选一项，提交后查看解析。';
 el('picker').hidden=exam;
+if(exam){
+  el('examFocus').hidden=false;
+  el('examFocus').textContent=moduleGuides[Number(key.split('=')[1])][0];
+}
 if(test.lesson!==null) el('back').href='./?lesson='+test.lesson;
 if(!exam){
   items.forEach((q,i)=>el('question').add(new Option(q.title ?? '第 '+(i+1)+' 题',i)));

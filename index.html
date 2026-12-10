@@ -1,4 +1,37 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C++ 练习工作台</title><link rel="stylesheet" href="style.css"><header><b>〈/〉</b> C++ 训练站 <span>学习计划 / 语法复习 → 算法学习</span><strong id="progress"></strong></header><main><aside><p class="quiz-link"><a href="quiz.html">选择题与模块综合测试 →</a></p><label for="track">学习专题</label><select id="track"><option value="">全部课程 · 按学习顺序</option></select><label for="lesson">课程顺序</label><select id="lesson"></select><p id="unit"></p><p class="quiz-link"><a id="lessonQuiz" hidden>本课自测 · 2 道选择题 →</a></p><button id="nextLesson">下一课 →</button> <a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><small id="topic"></small><h1 id="title"></h1><button id="review" hidden>← 回看知识点</button><div id="exercise" hidden><p id="statement"></p><h3>样例输入</h3><pre id="example"></pre><h3>样例输出</h3><pre id="expected"></pre><details class="help"><summary>解题提示</summary><p id="hint"></p><details><summary>再看一个提示</summary><p id="hintDetail"></p></details></details><details class="help"><summary>参考题解</summary><p id="solutionMethod"></p><h3>样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details><h3>今日安排</h3><p id="reading"></p><label for="note">复盘笔记</label><textarea id="note" placeholder="时间复杂度、空间复杂度和一个边界用例"></textarea></div></aside><section id="study"><nav><b>知识点学习</b><span>第一步 / 理解方法</span></nav><article><h2 id="studyTitle"></h2><p id="concept"></p><p id="reason"></p><h3>推演示例</h3><p id="walkthrough"></p><figure id="lessonFilm" class="lesson-film" hidden aria-labelledby="filmTitle">
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css">
+</head>
+<body class="workbench-page">
+<header class="site-header"><a class="brand" href="courses.html">〈/〉 C++ 训练站</a><nav aria-label="主导航"><a href="courses.html">课程地图</a><a href="./" aria-current="page">学习工作台</a><a href="quiz.html">测验</a></nav><strong id="progress"></strong></header>
+<main id="workbench">
+  <aside class="course-rail">
+    <details id="coursePicker" open><summary>课程导航</summary>
+      <label for="track">筛选专题</label><select id="track"><option value="">全部课程 · 按学习顺序</option></select>
+      <label for="lesson">选择课程</label><select id="lesson"></select>
+    </details>
+    <div id="moduleOverview"><small id="unit"></small><h2 id="moduleName"></h2><p id="moduleGoal"></p>
+      <p id="moduleProgress"></p><progress id="moduleMeter" aria-label="模块编程练习进度"></progress>
+      <a id="moduleTest">模块综合测试 →</a></div>
+    <div id="exercise" hidden>
+      <h1 id="title"></h1><a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a>
+      <a class="mobile-jump" href="#workspace">跳到代码编辑器 ↓</a><h2>题目要求</h2><p id="statement"></p>
+      <div class="sample-pair"><div><h3>样例输入</h3><pre id="example"></pre></div><div><h3>样例输出</h3><pre id="expected"></pre></div></div>
+      <details class="help"><summary>解题提示</summary><p id="hint"></p><details><summary>回顾相关原理</summary><p id="hintDetail"></p></details></details>
+      <details class="help"><summary>参考题解</summary><p id="solutionMethod"></p><h3>样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details>
+      <details class="help"><summary>复盘与延伸阅读</summary><p id="reading"></p><p id="reviewPrompt"></p><label for="note">我的笔记</label><textarea id="note" placeholder="记下关键步骤或一个容易出错的输入"></textarea></details>
+    </div>
+    <div class="rail-actions"><button id="review" hidden>← 回看知识点</button><button id="nextLesson">下一课 →</button></div>
+  </aside>
+  <section id="study">
+    <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例实验</a><button type="button" id="jumpPractice">编程练习 →</button></nav>
+    <article>
+      <small id="topic"></small><a id="studyOrigin" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><h1 id="studyTitle"></h1>
+      <p id="concept"></p><p id="reason"></p>
+      <h2 id="visualStart">推演与预测</h2>
+<figure id="lessonFilm" class="lesson-film" hidden aria-labelledby="filmTitle">
   <figcaption id="filmTitle">知识点动画</figcaption>
   <svg id="filmGraph" viewBox="0 0 360 108" role="img" hidden></svg>
   <small id="filmPosition"></small><p id="filmOperation"></p>
@@ -20,4 +53,24 @@
     <p id="ownershipText" role="status"></p>
     <div class="ownership-controls"><button id="ownershipPrev" type="button">上一步</button><button id="ownershipReplay" type="button" disabled>重播本步</button><button id="ownershipNext" type="button" disabled>预测下一步</button></div>
   </figure>
-</div><h3>动手实验</h3><p id="demoGuide"></p><label for="demoEditor">可编辑示例 · example.cpp</label><div id="demoEditor"></div><details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details><footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer><details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details><h3>实际输出</h3><pre id="demoOutput" role="status"></pre><button id="practice">进入对应练习 →</button></article></section><section id="workspace" hidden><nav><b>main.cpp</b><span>Clang · WebAssembly</span></nav><div id="editor"></div><footer><button id="run">▷ 编译运行</button><button id="submit">提交判题</button><button id="stop" hidden>停止</button></footer><article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article></section></main><script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="curriculum.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script></html>
+</div>
+      <details class="trace-reading" id="traceReading"><summary>对照文字推演</summary><p id="walkthrough"></p></details>
+      <h2 id="labStart">动手实验</h2><p id="demoGuide"></p>
+      <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
+      <label for="demoEditor">example.cpp · 可编辑</label><div id="demoEditor"></div>
+      <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
+      <footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer>
+      <details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details>
+      <h3>实际输出</h3><pre id="demoOutput" role="status"></pre>
+      <div class="lesson-actions"><a id="lessonQuiz" hidden>本课自测 · 2 道选择题</a><button id="practice">进入对应练习 →</button></div>
+    </article>
+  </section>
+  <section id="workspace" hidden>
+    <nav><b>main.cpp</b><span>Clang · WebAssembly</span><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
+    <footer><button id="run">▷ 编译运行</button><button id="submit">提交判题</button><button id="stop" hidden>停止</button></footer>
+    <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article>
+  </section>
+</main>
+<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="curriculum.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
+</body>
+</html>
