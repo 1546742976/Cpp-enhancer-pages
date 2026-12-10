@@ -7,3 +7,5 @@
 .help{margin:12px 0;border-top:1px solid #37393d;padding-top:10px}.help summary{cursor:pointer;color:#e9bd72}.help details{padding-left:12px}#solutionCode{white-space:pre;overflow:auto;max-height:55vh;tab-size:4}
 
 #traceSteps{padding-inline-start:1.6rem}#traceSteps li{margin-block:.55rem}#traceSteps li::marker{color:#e9bd72}
+
+.quiz-link{margin:0 0 18px}.quiz-link a{color:#ffbf68}#quiz fieldset{border:0;padding:0;margin:0 0 18px}#quiz legend{line-height:1.8;margin-bottom:12px}#choices label{display:flex;align-items:baseline;gap:.65rem;padding:10px 14px;margin:7px 0;border:1px solid #404144;border-radius:6px;cursor:pointer;font-weight:400}#choices label:has(:checked){border-color:#5c9cc5;background:#27303a}#check{background:#22744b}#feedback{line-height:1.85}
