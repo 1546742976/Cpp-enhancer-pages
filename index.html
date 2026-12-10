@@ -31,12 +31,16 @@
       <p id="moduleProgress"></p><progress id="moduleMeter" aria-label="模块编程练习进度"></progress>
       <a id="moduleTest">模块综合测试 →</a></div>
     <div id="exercise" hidden>
+      <section class="exercise-card question-brief" aria-labelledby="title">
       <h1 id="title"></h1><a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a>
-      <a class="mobile-jump" href="#workspace">跳到代码编辑器 ↓</a><h2>题目要求</h2><p id="statement"></p>
+      <p id="statement"></p><a class="mobile-jump" href="#workspace">写代码 ↓</a>
+      </section>
+      <section class="exercise-card" aria-labelledby="sampleTitle"><h2 id="sampleTitle">输入输出样例</h2>
       <div class="sample-pair"><div><h3>样例输入</h3><pre id="example"></pre></div><div><h3>样例输出</h3><pre id="expected"></pre></div></div>
-      <details class="help"><summary>解题提示</summary><p id="hint"></p><details><summary>回顾相关原理</summary><p id="hintDetail"></p></details></details>
-      <details class="help"><summary>参考题解</summary><p id="solutionMethod"></p><h3>样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details>
-      <details class="help"><summary>复盘与延伸阅读</summary><p id="reading"></p><p id="reviewPrompt"></p><label for="note">我的笔记</label><textarea id="note" placeholder="记下关键步骤或一个容易出错的输入"></textarea></details>
+      </section>
+      <details class="exercise-card exercise-disclosure"><summary>解题提示</summary><p id="hint"></p><details><summary>回顾相关原理</summary><p id="hintDetail"></p></details></details>
+      <details class="exercise-card exercise-disclosure"><summary>参考题解</summary><p id="solutionMethod"></p><h3>样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details>
+      <details class="exercise-notes"><summary>复盘与延伸阅读</summary><p id="reading"></p><p id="reviewPrompt"></p><label for="note">我的笔记</label><textarea id="note" placeholder="记下关键步骤或一个容易出错的输入"></textarea></details>
     </div>
     <div class="rail-actions"><button id="review" hidden>← 回看知识点</button><button id="nextLesson">下一课 →</button></div>
   </aside>
@@ -102,7 +106,8 @@
   </section>
   <section id="workspace" hidden>
     <nav><b>main.cpp</b><span>Clang · WebAssembly</span><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
-    <footer><button id="run">▷ 编译运行</button><button id="submit">提交判题</button><button id="stop" hidden>停止</button></footer>
+    <div id="cppKeys" aria-label="常用 C++ 符号" role="group" hidden></div>
+    <footer><button id="run" disabled>▷ 编译运行</button><button id="submit" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
     <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article>
   </section>
 </main>

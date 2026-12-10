@@ -253,14 +253,14 @@ function loadAnimationReview(url,animation){
 let studyCardObserver;
 function revealStudyCards(){
   studyCardObserver?.disconnect();
-  const cards=document.querySelectorAll('.study-card');
+  const cards=document.querySelectorAll('.study-card,.exercise-card');
   const enabled='IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(enabled){
     studyCardObserver=new IntersectionObserver(entries=>{
       let order=0;
       for(const entry of entries){
         if(!entry.isIntersecting)continue;
-        entry.target.style.setProperty('--card-delay',order++*65+'ms');
+        entry.target.style.setProperty('--card-delay',Math.min(order++,3)*65+'ms');
         entry.target.classList.add('card-visible');
         studyCardObserver.unobserve(entry.target);
       }
@@ -354,7 +354,7 @@ function finish(text){
   $(outputPanel).textContent=text;
   $('stop').hidden=$('demoStop').hidden=true;
   $('demoRun').disabled=!demoEditor;
-  $('run').disabled=$('submit').disabled=false;
+  $('run').disabled=$('submit').disabled=!editor;
 }
 function execute(judge, demo=false){
   if(!editor||worker)return;
@@ -393,15 +393,29 @@ window.addEventListener('pageshow',event=>{
   if(event.persisted && new URLSearchParams(location.search).has('round'))update();
 });
 update();
+if(location.hash==='#exercise')enterPractice();
 require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{
-  editor=monaco.editor.create($('editor'),{value:localStorage.getItem('code'+day)??starter,language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:15,scrollBeyondLastLine:false});
+  editor=monaco.editor.create($('editor'),{value:localStorage.getItem('code'+day)??starter,language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:16,wordWrap:'on',ariaLabel:'C++ 练习代码编辑器',scrollBeyondLastLine:false});
   demoEditor=monaco.editor.create($('demoEditor'),{
     value:currentDemo(),
     language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
     fontSize:15,scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
   });
-  $('demoRun').disabled=false;
+  $('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
+  const keys=$('cppKeys');
+  for(const symbol of ['{','}','(',')','[',']',';','#']){
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=symbol;
+    button.onpointerdown=e=>e.preventDefault();
+    button.onclick=()=>{
+      editor.focus();
+      editor.trigger('cppKeys','type',{text:symbol});
+    };
+    keys.append(button);
+  }
+  keys.hidden=false;
   demoEditor.onDidChangeModelContent(()=>localStorage.setItem('demo'+day,demoEditor.getValue()));
   demoEditor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false,true));
   editor.onDidChangeModelContent(()=>localStorage.setItem('code'+day,editor.getValue()));

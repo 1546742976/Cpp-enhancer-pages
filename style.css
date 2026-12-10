@@ -334,3 +334,32 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #bookFilters[hidden]+section{grid-column:1/-1;width:min(100%,800px);margin-inline:auto}
 @media(prefers-reduced-motion:no-preference){.book-enter{animation:catalog-enter .45s ease-out var(--entry-delay,0ms) backwards}.book-enter:focus-within{animation:none}}
 @media(max-width:760px){.book-grid{grid-template-columns:1fr}#bookFilters p{margin:0;font-size:.9rem}#bookFilters select{margin-bottom:10px}#bookStatus{margin-bottom:12px}#notebook :is(#startRound,#retryRoundMisses,#redoSubmit,#roundNext){width:100%}#redoChoices label{min-height:48px;align-items:center}}
+
+/* The reading column uses the same surfaces as the lesson; the IDE stays dark. */
+#workbench.practicing .course-rail{padding:0;overflow:visible;background:transparent}
+.practicing #coursePicker,.practicing .rail-actions{padding:14px 18px;background:#fff;border-radius:16px}
+#exercise{display:grid;gap:14px;margin-top:14px}
+.exercise-card{min-width:0;margin:0;padding:clamp(18px,2.2vw,30px);background:white;border-radius:20px;box-shadow:0 3px 18px #18263c09}
+.question-brief{background:linear-gradient(140deg,#fff 48%,#ecf3fc)}
+#title{margin:0;line-height:1.22;font-size:clamp(26px,3vw,40px);letter-spacing:-.04em}
+#exercise #statement{line-height:1.8;white-space:pre-line}
+#exercise h2,.exercise-disclosure>summary{font-size:1.2rem;letter-spacing:-.025em;margin:0;font-weight:650}
+.exercise-disclosure{padding-block:5px}
+.exercise-disclosure summary,.exercise-notes summary{cursor:pointer;padding-block:13px}
+.exercise-disclosure[open]{padding-bottom:18px}
+#exercise .sample-pair pre{min-height:48px;border:none;margin-bottom:0}
+#exercise .mobile-jump,#workspace .mobile-jump{align-content:center;min-height:44px}
+.exercise-notes{padding-inline:16px}
+#workspace #cppKeys{display:none}
+#workspace #terminal{min-height:64px;background:#181818;color:#dedede}
+@media(prefers-reduced-motion:no-preference){
+  .exercise-card.card-visible{animation:catalog-enter .46s ease-out var(--card-delay,0ms) backwards}
+  .exercise-card:focus-within{animation:none}
+}
+@media(max-width:760px){
+  #workspace #cppKeys:not([hidden]){display:grid;grid-template-columns:repeat(8,minmax(0,1fr));padding:2px 4px;gap:1px;background:#252526}
+  #cppKeys button{padding:0;min-height:44px;border-radius:4px;color:#f2f2f2;background:#323235;font:16px monospace}
+  #workspace footer{display:flex}#workspace footer button{flex:1}
+  #workspace #stdin{font-size:16px}#workspace article{padding:14px}
+}
+@media(max-width:390px){#exercise .sample-pair{grid-template-columns:1fr;gap:0}}
