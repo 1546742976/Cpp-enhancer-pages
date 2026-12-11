@@ -273,7 +273,54 @@
     byId('restore-preview').hidden=true;
     byId('preview-groups').replaceChildren();
   }
-  function showPreview(name,archive,existing){
+  async function localPreviewBaselines(local,archive,existing){
+    const goals=new Set(archive.records.filter(r=>!existing.has(r.uid)).map(r=>r.goal));
+    const latest=new Map();
+    for(const row of local){
+      if(!goals.has(row.goal))continue;
+      const prior=latest.get(row.goal);
+      if(!prior || row.date>prior.date || (row.date===prior.date && row.id>prior.id)){
+        latest.set(row.goal,row);
+      }
+    }
+    const baselines=new Map();
+    for(const [goal,row] of latest){
+      const baseline={row,stats:null};
+      try {
+        const run=row.run || readLocalTrace(await row.file.text(),goal.split(',').map(Number)).run;
+        validateMapFrames(run);
+        baseline.stats=runComparison(run,metric);
+      } catch { /* Preserve the newest record's identity if its CSV cannot be read. */ }
+      baselines.set(goal,baseline);
+    }
+    return baselines;
+  }
+  function comparisonTable(stats,baseline){
+    const table=document.createElement('table');table.className='preview-comparison';
+    table.setAttribute('aria-label','本次备份与同一目标的本地最近记录对比');
+    const head=table.createTHead().insertRow();
+    for(const text of ['指标','本地最近','备份记录','变化']){
+      const th=document.createElement('th');th.scope='col';th.textContent=text;head.append(th);
+    }
+    const body=table.createTBody();
+    for(const [key,label,digits,unit,lower,higher] of [
+      ['duration_s','导航耗时',2,'s','快','慢'],
+      ['end_error_m','终点误差',3,'m','减少','增加']
+    ]){
+      const tr=body.insertRow(),th=document.createElement('th');th.scope='row';th.textContent=label;tr.append(th);
+      const local=baseline?.stats?.[key],value=stats[key].toFixed(digits);
+      tr.insertCell().textContent=local===undefined?'—':local.toFixed(digits)+' '+unit;
+      tr.insertCell().textContent=value+' '+unit;
+      const change=tr.insertCell();
+      if(local===undefined){change.textContent='—';continue;}
+      const delta=stats[key]-local;
+      const magnitude=Math.abs(delta).toFixed(digits);
+      change.textContent=Number(magnitude)===0?'持平':(delta<0?lower:higher)+' '+magnitude+' '+unit;
+      change.className=delta<0?'delta-down':delta>0?'delta-up':'';
+    }
+    return table;
+  }
+  function showPreview(name,archive,existing,baselines){
     const groups=new Map(),selected=new Set();
     for(const record of archive.records){
       if(!groups.has(record.goal))groups.set(record.goal,[]);
@@ -296,7 +343,7 @@
       const box=document.createElement('div');box.className='preview-group';
       const group=checkbox('目标 ('+goal+') · '+rows.length+' 次导航');
       const summary=document.createElement('p'),list=document.createElement('ul');
-      const available=[];
+      const available=[],baseline=baselines.get(goal);
       let seconds=0,errors=0;
       function updateGroup(){
         const checked=available.filter(item=>item.input.checked).length;
@@ -317,7 +364,12 @@
           updateGroup();
         };
         detail.textContent=new Date(row.date).toLocaleString('zh-CN')+' · '+stats.status+' · 耗时 '+stats.duration_s.toFixed(2)+' s · 终点误差 '+stats.end_error_m.toFixed(3)+' m';
-        li.append(item.label,detail);list.append(li);
+        li.append(item.label,detail);
+        if(!already){
+          detail.textContent=new Date(row.date).toLocaleString('zh-CN')+' · '+stats.status;
+          li.append(comparisonTable(stats,baseline));
+        }
+        list.append(li);
       }
       group.input.onchange=()=>{
         for(const item of available){
@@ -327,7 +379,15 @@
         updateGroup();
       };
       summary.textContent='总耗时 '+seconds.toFixed(2)+' s · 平均终点误差 '+(errors/rows.length).toFixed(3)+' m · 新增 '+available.length+' 条 · 已存在 '+(rows.length-available.length)+' 条';
-      box.append(group.label,summary,list);byId('preview-groups').append(box);
+      box.append(group.label,summary);
+      if(available.length){
+        const note=document.createElement('p');note.className='preview-baseline';
+        note.textContent=baseline?'本地最近导入：'+baseline.row.file.name+' · '+
+          new Date(baseline.row.date).toLocaleString('zh-CN')+' · '+(baseline.stats?.status || 'CSV 无法读取'):
+          '此红点暂无本地导航记录，可先恢复所需记录。';
+        box.append(note);
+      }
+      box.append(list);byId('preview-groups').append(box);
       updateGroup();
     }
     byId('restore-preview').hidden=false;
@@ -339,16 +399,10 @@
       closePreview();
       if(!historyDB)throw new Error('浏览器本地存储不可用，请允许存储后重试。');
       const archive=await restoreHistoryBackup(file,free,validateMapFrames,metric);
-      const existing=new Set();
-      await traceTransaction(historyDB,'readonly',store=>{
-        const request=store.index('uid').openKeyCursor();
-        request.onsuccess=()=>{
-          const cursor=request.result;
-          if(cursor){existing.add(cursor.key);cursor.continue();}
-        };
-        return request;
-      });
-      showPreview(file.name,archive,existing);
+      const local=await traceTransaction(historyDB,'readonly',store=>store.getAll());
+      const existing=new Set(local.map(row=>row.uid));
+      const baselines=await localPreviewBaselines(local.concat(records.filter(r=>r.temporary)),archive,existing);
+      showPreview(file.name,archive,existing,baselines);
       return '备份已校验。核对预览后，点击「恢复所选记录」。';
     });
   };
