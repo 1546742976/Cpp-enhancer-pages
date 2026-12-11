@@ -42,7 +42,7 @@ const levels=['入门','入门','基础','基础','进阶','进阶','进阶','�
 for(const [label,ids] of advancedUnits){
   appendUnit(label,ids.map((id,index)=>{
     const lesson=platformLessons[id-platformStart];
-    const prefix=id>=classicStart?levels[index]+' · '+lesson.source+' ':'';
+    const prefix=id>=classicStart?(levels[index]??'综合')+' · '+lesson.source+' ':'';
     return new Option(prefix+lesson.id+' · '+problems[id][0],id);
   }));
 }
