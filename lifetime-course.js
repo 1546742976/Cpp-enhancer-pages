@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–132 after the engineering collection.
+// Append permanent lesson IDs 117–134 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -823,6 +823,175 @@ int main() {
     std::cout << taken << " " << rejected << " " << pending << " " << exited[0] + exited[1];
 }`,trace:['PCPAB：第一单入队，C 停收，第二次 P 被拒。','A 领取最后一单。B 看到关闭且队列为空，退出；A 暂未再次检查。输出 1 1 0 1。'],
   time:'O(m)，每个调度事件处理一次。',space:'O(m)，存储输入；状态计数占常数空间。'
+});
+
+const boundedTicketNative = `#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+
+class TicketOrders {
+    static constexpr int capacity = 2;
+    std::queue<int> orders;
+    std::mutex gate;
+    std::condition_variable space, data;
+    bool closed = false;
+    // 实验用观察点，让主线程确认两个接单者都已走到等待处
+    std::condition_variable observed;
+    int waiting = 0;
+public:
+    void awaitBoth() {
+        std::unique_lock<std::mutex> lock(gate);
+        observed.wait(lock, [&] { return waiting == 2; });
+    }
+    bool submit(int id) {
+        std::unique_lock<std::mutex> lock(gate);
+        if (!closed && orders.size() == capacity) {
+            ++waiting;
+            observed.notify_one();
+            space.wait(lock, [&] { return closed || orders.size() < capacity; });
+            --waiting;
+        }
+        if (closed) return false; // 即使已有空位，停收后也要拒绝
+        orders.push(id);
+        lock.unlock();
+        data.notify_one(); // 有订单，通知一个窗口
+        return true;
+    }
+    bool take(int& id) {
+        std::unique_lock<std::mutex> lock(gate);
+        data.wait(lock, [&] { return closed || !orders.empty(); });
+        if (orders.empty()) return false; // 已停收且无余单
+        id = orders.front();
+        orders.pop();
+        lock.unlock();
+        space.notify_one(); // 每腾出一格，通知一个接单者
+        return true;
+    }
+    void close() {
+        { std::lock_guard<std::mutex> lock(gate); closed = true; }
+        space.notify_all(); // 让等待空位的线程返回失败
+        data.notify_all();  // 让窗口取余单或退出
+    }
+};
+
+int main() {
+    TicketOrders q;
+    q.submit(101);
+    q.submit(102);
+    bool p = false, r = false;
+    std::thread first([&] { p = q.submit(103); });
+    std::thread second([&] { r = q.submit(104); });
+    q.awaitBoth(); // 两张新单均在等空位，无须猜测 sleep 时长
+`;
+const boundedWindow = `    int count = 0, sum = 0;
+    std::thread window([&] {
+        int id;
+        while (q.take(id)) { ++count; sum += id; } // 锁外处理
+    });
+`;
+const boundedReport = `    window.join();
+    std::cout << p + r << " " << count << " " << sum << '\\n';
+}`;
+lifetimeCourse.push({
+  title:'有界订单队列 · 两个接单者争一个空位',topic:'有界队列与生产者等待',
+  concept:'上一课只让售票窗口等订单。现在待领区只有两格，接单线程 P、Q 也可能等待。容量只计算队列里的订单，窗口一取走队首就腾出一格，出票可以在锁外继续。满时让上游暂停提交，这种机制叫背压。',
+  reason:'用一把互斥锁保护队列和关闭标志。窗口在 data 上等有单，接单者在 space 上等空位。wait 等待时释放锁，窗口才有机会执行 pop。每次取单后调用 space.notify_one()。被唤醒的接单者要重新拿锁，确认仍开放且有空位，再把原订单放进队尾。',
+  pitfall:'notify_one 不保证先等先醒。动画给出一次具体调度，Q 可以先于 P 入队。FIFO 约束已入队的顺序，等待提交的 103 还没排进队列。',
+  guide:'网页用 T 表示窗口取走一单，P、Q 表示接单者获得锁并检查。交换最后两个字母，观察谁抢到空位。本地实验用两个线程分别提交 103 和 104，输出成功追加数、处理数、订单编号和。观察点只用于复现实验。',
+  native:boundedTicketNative+boundedWindow+`    first.join();
+    second.join(); // 窗口正在消费，生产者都能等到空位
+    q.close();     // 所有生产者提交完，窗口处理剩余订单
+`+boundedReport,nativeExpected:'2 4 410',
+  code:replayHeader+`
+int main() {
+    int used = 2;
+    for (char e : std::string("PQTQP")) {
+        if (e == 'T') { if (used) --used; }
+        else if (used == 2) std::cout << e << ":WAIT ";
+        else { ++used; std::cout << e << ":IN "; } // 获锁后仍有空位
+    }
+}`,expected:'P:WAIT Q:WAIT Q:IN P:WAIT',
+  task:'输入容量 k（1 至 20）和长度 1 至 100 的 PQT 串。初始队列已满。T 在非空时取一单；P、Q 表示对应接单者持锁检查，满则继续等原订单，有空位则放一单并结束本次提交。成功后的下一次检查代表新单。输出 P、Q 各自成功数、遇满次数之和及最终队长。',
+  tests:['2 PQTQP|0 1 3 2','1 TTPQ|1 0 1 1','2 TTQP|1 1 0 2','3 PQQ|0 0 3 3','1 TPTP|2 0 0 1','3 TTTT|0 0 0 0','2 PQTPQ|1 0 3 2'],
+  hint:'每个字母只处理一次。T 放出空位，实际入队要等下一次 P 或 Q 获锁检查。',
+  solution:replayHeader+`
+int main() {
+    int capacity;
+    std::string events;
+    std::cin >> capacity >> events;
+    int used = capacity, p = 0, q = 0, waits = 0;
+    for (char e : events) {
+        if (e == 'T') {
+            if (used > 0) --used; // 取单立即释放容量
+        } else if (used == capacity) ++waits;
+        else {
+            ++used;
+            if (e == 'P') ++p; else ++q;
+        }
+    }
+    std::cout << p << " " << q << " " << waits << " " << used;
+}`, trace:['2 PQTQP：P、Q 各遇满一次，T 把队长从 2 降为 1。','Q 获锁后补满，P 再检查仍满。输出 0 1 3 2。'],
+  time:'O(m)，逐个重放 m 次检查。',space:'O(m)，存储事件串，计数只用常数空间。'
+},{
+  title:'有界订单队列 · 停收时唤醒两端',topic:'双向唤醒与排空退出',
+  concept:'队列满时 P 和 Q 都在等空位。若此时停收，它们即使醒来也不能再入队。close 持锁设置 closed，解锁后分别向 space 和 data 广播，让等待空位和等待订单的线程都重新检查条件。',
+  reason:'接单者等 closed || size < capacity，醒来先检查 closed。售票窗口等 closed || !empty，醒来先看还有没有单。这样 103、104 会被拒绝，已经入队的 101、102 仍按顺序取走。窗口处理完手上的订单，再次发现已关闭且空才退出。',
+  pitfall:'只通知窗口会漏掉等待空位的线程。立即停收时先 close，再 join；若先等接单者退出而队列一直满，主线程可能一直阻塞。最后等所有窗口结束，才可销毁队列。',
+  guide:'本地实验沿用前一课的初始状态，确认两位接单者都阻塞后先停收，再启动窗口。对照成功追加数、处理数和编号和。网页里把 C 移到第一次 T 之后，试试停收前补进一单。',
+  native:boundedTicketNative+`    q.close(); // 满队列上停收，两个接单者都应被唤醒
+    first.join();
+    second.join(); // 此时没有窗口释放空位，仍应顺利返回
+`+boundedWindow+boundedReport,nativeExpected:'0 2 203',
+  code:replayHeader+`
+int main() {
+    int used = 2, pending = 2; // 两张已接单，两位接单者各等一张
+    bool closed = false;
+    for (char e : std::string("CTTT")) {
+        if (e == 'C') {
+            closed = true;
+            std::cout << "REJECT " << pending << " ";
+            pending = 0;
+        } else if (used > 0) {
+            --used;
+            std::cout << "TAKE ";
+            if (!closed && pending) { --pending; ++used; } // 假设立即补位
+        } else if (closed) { std::cout << "EXIT"; break; }
+    }
+}`,expected:'REJECT 2 TAKE TAKE EXIT',
+  task:'输入容量 k（1 至 20）、初始等待接单者数 w（0 至 20）和长度 1 至 100、恰含一个 C 的 CT 串。初始队列满，每位等待者仅提交一单。T 表示一个窗口检查，非空取一单；若仍开放且有人等待，假设一位接单者立即补位。C 停收并拒绝全部等待提交。窗口在 T 发现已关闭且空时退出，忽略后续事件。输出补位数、拒绝数、已取数、余单数、退出标记（1 或 0）。',
+  tests:['2 2 CTTT|0 2 2 0 1','2 2 TCTT|1 1 3 0 0','1 2 TTCTT|2 0 3 0 1','2 0 C|0 0 0 2 0','3 2 CT|0 2 1 2 0','1 0 TTCTTT|0 0 1 0 1','2 3 TC|1 2 1 2 0'],
+  hint:'C 只清除尚未入队的请求。最后一次取单和下一次发现队列已空是两个事件。',
+  solution:replayHeader+`
+int main() {
+    int used, waiting;
+    std::string events;
+    std::cin >> used >> waiting >> events;
+    int added = 0, rejected = 0, taken = 0;
+    bool closed = false, exited = false;
+    for (char e : events) {
+        if (e == 'C') {
+            closed = true;
+            rejected = waiting; // 已接的 used 张继续保留
+            waiting = 0;
+        } else if (used > 0) {
+            --used;
+            ++taken;
+            if (!closed && waiting > 0) {
+                --waiting;
+                ++used;
+                ++added;
+            }
+        } else if (closed) {
+            exited = true;
+            break;
+        }
+    }
+    std::cout << added << " " << rejected << " " << taken << " "
+              << used << " " << exited;
+}`,trace:['2 2 CTTT：停收拒绝两张未入队的订单，队长仍为 2。','前两个 T 依次取走 101 和 102，第三个 T 看到关闭且空，输出 0 2 2 0 1。'],
+  time:'O(m)，每个事件至多处理一次。',space:'O(m)，保存调度串，状态占常数空间。'
 });
 
 for(const item of lifetimeCourse){
