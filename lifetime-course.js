@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–122 after the engineering collection.
+// Append permanent lesson IDs 117–125 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -78,6 +78,7 @@ struct Ticket {
     std::unique_ptr<TicketInfo> info;
     explicit Ticket(int n) : info(std::make_unique<TicketInfo>(n)) {}
     Ticket(const Ticket&) = delete;       // 一张凭证只能由一方持有
+    Ticket& operator=(Ticket&&) noexcept = default; // 已构造的持有人也可以接手票面
     Ticket(Ticket&&) noexcept = default;  // 逐成员移动，unique_ptr 交接所有权
 };
 `;
@@ -274,9 +275,108 @@ int main() {
     trace:['输入 7 1 0，票面从 a 交给 b，块内没有提前释放，借用仍能读出 7。','块结束时 b 析构并销毁票面，外层 a 为空；第二次检查输出 DEAD。']
   }
 ];
+const vectorTicket = movableTicket + `
+#include <vector>
+
+// 预留一个空位，再依次构造座号 1 到 n 的持有人。
+std::vector<Ticket> makeRow(int n) {
+    std::vector<Ticket> row;
+    row.reserve(n + 1);
+    for (int seat = 1; seat <= n; ++seat) row.emplace_back(seat);
+    return row;
+}
+`;
+
+function vectorLab(operation, sample) {
+  const program = vectorTicket + operation;
+  return {
+    code: program + '\nint main() {\n    inspect(' + sample + '); // 修改参数，验证另一组预测\n}\n',
+    solution: program + `
+int main() {
+    int n, k, j;
+    std::cin >> n >> k >> j;
+    inspect(n, k, j);
+}
+`
+  };
+}
+
+lifetimeCourse.push({
+  title:'vector 扩容 · 持有人搬家，票面留在哪里',topic:'vector 扩容与重新分配',
+  concept:'size() 是已构造的 Ticket 数量，capacity() 是当前存储最多容纳的数量。reserve 请求超过当前容量时会重新分配存储，元素个数保持不变。这里 Ticket 禁止拷贝，移动构造把每个 unique_ptr 交给新存储中的 Ticket。',
+  reason:'把第 j 个元素画成两层：迭代器、Ticket* 和 Ticket& 指向连续存储中的持有人；info.get() 指向单独分配的票面。扩容后，旧持有人寿命结束，三个元素句柄以及旧 end() 全部失效。票面仍由新的 Ticket 持有，借用票面的指针仍可读。',
+  pitfall:'capacity 的增长倍数由实现决定。用 capacity()+1 可以在小样例里确定触发扩容；请求当前容量则可以观察零移动的对照组。',
+  guide:'先预测 inspect(3, 1, 1) 的三个输出，再把第二个参数改为 0。检查代码通过哪一条分支读取旧的 Ticket 引用。',
+  ...vectorLab(`
+void inspect(int n, int grow, int j) {
+    auto row = makeRow(n);
+    Ticket& old = row[j];               // 借用 vector 内部的持有人
+    TicketInfo* paper = old.info.get(); // 单独借用动态票面
+    auto cap = row.capacity();
+    row.reserve(cap + grow);
+    bool moved = row.capacity() != cap;
+    // 扩容分支只读取仍存活的票面；旧引用不再使用。
+    std::cout << (moved ? n : 0) << " " << (moved ? "INVALID" : "VALID")
+              << " " << (moved ? paper->seat : old.info->seat);
+}
+`, '3, 1, 1'), expected:'3 INVALID 2',
+  task:'输入 n k j（1≤n≤100，k 为 0 或 1，0≤j<n）。按座号 1 至 n 建立 Ticket 队列，保存下标 j 的元素引用和票面指针，执行 reserve(当前容量+k)。输出迁入新存储的已有 Ticket 数、旧元素引用的状态 VALID 或 INVALID、原票面的座号，以空格分隔。',
+  tests:['3 1 1|3 INVALID 2','3 0 1|0 VALID 2','1 1 0|1 INVALID 1','1 0 0|0 VALID 1','100 1 99|100 INVALID 100'],
+  hint:'比较操作前后的容量。通过仍有所有者的票面指针读座号，无需检查旧元素地址。',
+  trace:['输入 3 1 1 时，下标 1 的 Ticket 持有座号 2。','请求容量比旧容量多 1，三个持有人都迁入新存储，旧引用失效。','独占指针转移后，paper 仍指向座号 2，输出 3 INVALID 2。'],
+  time:'O(n)，建立队列和迁移元素均至多遍历一次。',space:'O(n)，包含队列、票面和扩容时的新存储。'
+},{
+  title:'vector 插入 · 从哪个位置开始失效',topic:'vector 插入与后缀右移',
+  concept:'为 n+1 个元素预留空间后，在下标 k 插入新票。原下标小于 k 的持有人保持原位，原下标从 k 开始的票面依次改由右侧一格的 Ticket 持有。尾部新槽可移动构造，已构造的槽位可移动赋值。',
+  reason:'未重新分配时，插入点之前的迭代器、指针和引用仍有效；插入点及之后的这些句柄和旧 end() 都失效。insert 返回指向新票的迭代器。若容量不足触发扩容，上一课的全体失效规则优先。',
+  pitfall:'尾插且容量足够时，所有旧元素都在插入点之前，但旧 end() 仍要重新取得。',
+  guide:'先在中间插入，再改成头插和尾插。对同一张旧票，分别预测元素指针的有效性、票面右移的距离。',
+  ...vectorLab(`
+void inspect(int n, int k, int j) {
+    auto row = makeRow(n); // 还有一个空位，插入不会扩容
+    Ticket* old = &row[j];
+    auto paper = old->info.get();
+    auto added = row.insert(row.begin() + k, Ticket(101));
+    int index = j < k ? j : j + 1;
+    // 插入点及之后，用新下标取持有人；原动态票面保持存活。
+    bool same = row[index].info.get() == paper;
+    std::cout << added->info->seat << " " << index << " "
+              << (j < k ? "VALID" : "INVALID") << " " << same;
+}
+`, '3, 1, 2'),expected:'101 3 INVALID 1',
+  task:'输入 n k j（1≤n≤100，0≤k≤n，0≤j<n）。队列按座号 1 至 n 排列，预留至少 n+1 个位置。在下标 k 插入座号 101。输出 insert 返回的座号、原下标 j 的票面现下标、原元素指针状态 VALID 或 INVALID、新持有人是否拥有原票面（1 或 0）。',
+  tests:['3 1 2|101 3 INVALID 1','3 1 1|101 2 INVALID 1','3 1 0|101 0 VALID 1','3 3 2|101 2 VALID 1','1 0 0|101 1 INVALID 1'],
+  hint:'只有 j≥k 的票面右移。比较新持有人的 info.get() 与操作前保存的票面地址。',
+  trace:['输入 3 1 2，借用的是座号 3。','插入后队列为 1、101、2、3；旧下标 2 失效，座号 3 来到下标 3。','insert 返回的票为 101，票面地址相同，输出 101 3 INVALID 1。'],
+  time:'O(n)，插入时有 n−k 张旧票右移。',space:'O(n)，含队列和票面，操作使用常数辅助空间。'
+},{
+  title:'vector 删除 · 谁左移，哪张票面析构',topic:'vector 删除与句柄失效',
+  concept:'erase 删除下标 k 的票。后面的 Ticket 逐个向前移动赋值，最后一个槽位析构。被删座号的动态票面随独占所有权释放；其余票面随持有人交接而继续存活。',
+  reason:'删除点之前的元素句柄有效。删除点及之后的旧迭代器、引用和旧 end() 失效。原始元素指针也不能用来追踪这一段的旧票：中间槽位可能已经换票，原末尾槽位的对象寿命已经结束。erase 的返回值是下一个元素的新迭代器，删除末票时等于新的 end()。',
+  pitfall:'先判断观察的票是否被删，再决定能否读取票面。已释放的票面指针不能用来检查原座号。',
+  guide:'把观察下标分别设为删除点之前、正好等于删除点、删除点之后。再删除末票，观察返回迭代器的变化。',
+  ...vectorLab(`
+void inspect(int n, int k, int j) {
+    auto row = makeRow(n);
+    auto paper = row[j].info.get(); // 借用观察票；删除它就不能再读取
+    auto next = row.erase(row.begin() + k);
+    if (next == row.end()) std::cout << "END";
+    else std::cout << next->info->seat;
+    std::cout << " " << (j < k ? "VALID" : "INVALID") << " ";
+    if (j == k) std::cout << "DEAD";  // 此分支不访问悬空指针
+    else std::cout << paper->seat;   // 存活票面的座号未改变
+}
+`, '3, 1, 2'),expected:'3 INVALID 3',
+  task:'输入 n k j（1≤n≤100，0≤k,j<n）。队列按座号 1 至 n 排列。保存原下标 j 的票面指针并删除下标 k 的元素。输出返回迭代器指向的座号（新尾后位置输出 END）、原下标 j 的旧迭代器状态 VALID 或 INVALID、原票面座号（已销毁输出 DEAD）。',
+  tests:['3 1 2|3 INVALID 3','3 1 1|3 INVALID DEAD','3 1 0|3 VALID 1','1 0 0|END INVALID DEAD','3 2 0|END VALID 1','4 0 3|2 INVALID 4'],
+  hint:'用 erase 返回值和新的 end() 比较。旧迭代器是否有效看 j<k，原票面是否存活看 j 是否等于 k。',
+  trace:['输入 3 1 2，观察的是末票 3，删除的是票 2。','票 3 左移，erase 返回的新迭代器指向票 3，旧末元素迭代器失效。','座号 3 的票面还有所有者，输出 3 INVALID 3。'],
+  time:'O(n)，删除时有 n−k−1 次后继元素移动赋值。',space:'O(n)，含队列和票面，操作使用常数辅助空间。'
+});
+
 for(const item of lifetimeCourse){
   problems.push([item.title,item.task,...item.tests]);
   lessons.push([item.concept,item.trace.join(' ')]);
   demos.push({...item});
-  solutions.push({method:item.hint,code:item.solution,trace:item.trace,time:'O(1)，构造和释放操作次数有固定上限。',space:'O(1)，同时存活的对象数有固定上限。'});
+  solutions.push({method:item.hint,code:item.solution,trace:item.trace,time:item.time || 'O(1)，构造和释放操作次数有固定上限。',space:item.space || 'O(1)，同时存活的对象数有固定上限。'});
 }
