@@ -17,10 +17,13 @@ for(const [label,ids] of courseUnits){
 }
 addSet(el('set'),'classic=1','经典理论自测',legacyQuestions,null);
 const params=new URLSearchParams(location.search);
+const savedLesson=localStorage.getItem('lesson');
+const savedUnit=courseUnits.find(([,ids])=>ids.includes(Number(savedLesson??-1)));
+const savedKey=sets.has('lesson='+savedLesson)?'lesson='+savedLesson:'exam='+savedUnit?.[1][0];
 const key=[...sets.keys()].find(key=>{
   const [name,value]=key.split('=');
   return params.get(name)===value;
-}) ?? sets.keys().next().value;
+}) ?? (sets.has(savedKey)?savedKey:sets.keys().next().value);
 const test=sets.get(key);
 const {items,exam}=test;
 const examKey='theory-v1-'+key;
@@ -39,8 +42,13 @@ for(const option of [...el('set').options]){
 }
 for(const group of el('set').querySelectorAll('optgroup'))if(!group.children.length)group.remove();
 const firstKey=wantExam=>[...sets].find(([,entry])=>entry.exam===wantExam)[0];
-el('topicMode').href='?'+(exam?firstKey(false):key);
-el('examMode').href='?'+(exam?key:firstKey(true));
+const unitIds=courseUnits.find(([,ids])=>ids.includes(test.lesson))?.[1]??[];
+const originLesson=Number(params.get('from')??savedLesson??-1);
+const returnId=exam && unitIds.includes(originLesson)?originLesson:test.lesson;
+const topicId=sets.has('lesson='+returnId)?returnId:unitIds.find(id=>sets.has('lesson='+id));
+el('topicMode').href='?'+(exam?(topicId===undefined?firstKey(false):'lesson='+topicId):key);
+el('examMode').href=exam?'?'+key+'&from='+returnId:
+  unitIds.length?'?exam='+unitIds[0]+'&from='+test.lesson:'?'+firstKey(true);
 el(exam?'examMode':'topicMode').setAttribute('aria-current','page');
 el('setLabel').textContent=exam?'选择模块':'选择知识点';
 el('set').value=key;
@@ -51,7 +59,7 @@ if(exam){
   el('examFocus').hidden=false;
   el('examFocus').textContent=moduleGuides[Number(key.split('=')[1])][0];
 }
-if(test.lesson!==null)el('back').href='lesson.html?lesson='+test.lesson;
+if(returnId!==null)el('back').href='lesson.html?lesson='+returnId;
 el('question').add(new Option('选择题号',''));
 items.forEach((q,i)=>el('question').add(new Option(q.title??'第 '+(i+1)+' 题',i)));
 el('question').onchange=e=>{

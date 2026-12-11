@@ -35,18 +35,18 @@ function appendUnit(label,options){
   group.append(...options);
   menu.append(group);
 }
-for(const [label,ids] of units){
-  appendUnit(label,ids.map(id=>new Option((miniExercises.has(id)?'随堂小练 · ':'')+problems[id][0],id)));
-}
 const levels=['入门','入门','基础','基础','进阶','进阶','进阶','综合','综合'];
-for(const [label,ids] of advancedUnits){
+for(const [label,ids] of courseUnits){
   appendUnit(label,ids.map((id,index)=>{
     const lesson=platformLessons[id-platformStart];
-    const prefix=id>=classicStart?(levels[index]??'综合')+' · '+lesson.source+' ':'';
-    return new Option(prefix+lesson.id+' · '+problems[id][0],id);
+    let prefix=miniExercises.has(id)?'随堂小练 · ':'';
+    if(lesson && id<engineeringStart){
+      prefix=id>=classicStart?(levels[index]??'综合')+' · '+lesson.source+' ':'';
+      prefix+=lesson.id+' · ';
+    }
+    return new Option(prefix+problems[id][0],id);
   }));
 }
-appendUnit(engineeringUnit[0],engineeringUnit[1].map(id=>new Option(problems[id][0],id)));
 const requested=new URLSearchParams(location.search).get('lesson');
 const savedLesson=requested ?? localStorage.getItem('lesson');
 day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
@@ -67,7 +67,30 @@ function showCaseReview(){
   $('caseNext').href='mistakes.html?round='+encodeURIComponent(round?.token??'');
   $('caseNext').onclick=()=>nextRoundQuestion(round.token,id);
 }
-if(requested!==null)localStorage.lesson=day;
+// Reviewing a saved mistake should not replace the learner's main course.
+function rememberLesson(){
+  const query=new URLSearchParams(location.search);
+  if(retryCase || query.has('retry') || query.has('round'))return;
+  localStorage.lesson=day;
+  localStorage.setItem('lessonSection',location.hash);
+}
+function setLessonSection(hash){
+  const url=new URL(location.href);
+  url.hash=hash;
+  history.replaceState(null,'',url);
+  rememberLesson();
+}
+if(requested===null && !location.hash && savedLesson===String(day)){
+  const section=localStorage.getItem('lessonSection');
+  if(['#exercise','#workspace','#visualStart','#labStart','#studyTitle'].includes(section)){
+    setLessonSection(section);
+  }
+}
+window.addEventListener('hashchange',()=>{
+  const practice=['#exercise','#workspace'].includes(location.hash);
+  if(!retryCase && practice===$('workspace').hidden)showPractice(practice);
+  rememberLesson();
+});
 if(matchMedia('(max-width:760px)').matches)$('coursePicker').open=false;
 function updateTicketDirectory(id){
   const section=ticketSection(id);
@@ -127,13 +150,17 @@ const tracks=[
   ['经典进阶 · 由易到难',[],[]],
   ['贪心、回溯与并查集 · 由易到难',[],[]],
   ['贪心',[],[]],['回溯',[],[]],['并查集',[],[]],
-  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]],['智能指针与所有权',[],[...Object.keys(ownershipLessons),...lifetimeCourse.map((_,index)=>lifetimeStart+index)].map(id=>Number(id)-originalCount+1)]
+  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]],['智能指针与所有权',[],[...Object.keys(ownershipLessons),...lifetimeCourse.map((_,index)=>lifetimeStart+index).filter(id=>!lifetimeCourse[id-lifetimeStart].native)].map(id=>Number(id)-originalCount+1)]
 ];
+courseStages.forEach((stage,i)=>$('track').add(new Option(stage.name,'stage-'+i)));
 tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
 $('track').onchange=()=>{
   const selected=$('track').value;
   const ids=new Set();
-  if(selected!==''){
+  if(selected.startsWith('stage-')){
+    const stage=courseStages[Number(selected.slice(6))];
+    for(const [,lessons] of stage.units)for(const id of lessons)ids.add(id);
+  }else if(selected!==''){
     const [,base,extra]=tracks[Number(selected)];
     const selectedTopics=[['连续段扫描'],['有序集合','二分查找'],[],['频数统计','字符集合'],['图搜索','图搜索与动态规划'],['前缀最小值','动态规划','图搜索与动态规划'],platformLessons.slice(0,classicStart-platformStart).map(p=>p.topic),platformLessons.slice(classicStart-platformStart,strategyStart-platformStart).map(p=>p.topic),['贪心','回溯','并查集'],['贪心'],['回溯'],['并查集'],['最短路','最小生成树','拓扑排序'],['最短路'],['最小生成树'],['拓扑排序'],[]][Number(selected)];
     platformLessons.forEach((p,i)=>{if(selectedTopics.includes(p.topic))ids.add(platformStart+i)});
@@ -161,12 +188,13 @@ function showPractice(active){
   if(active) requestAnimationFrame(()=>editor?.layout());
 }
 function enterPractice(){
+  setLessonSection('#exercise');
   showPractice(true);
   $('title').scrollIntoView({block:'start'});
 }
 $('practice').onclick=enterPractice;
 $('jumpPractice').onclick=enterPractice;
-$('review').onclick=()=>{showPractice(false);$('studyTitle').scrollIntoView({block:'start'});};
+$('review').onclick=()=>{setLessonSection('#studyTitle');showPractice(false);$('studyTitle').scrollIntoView({block:'start'});};
 function currentDemo(){
   const saved=localStorage.getItem('demo'+day);
   const annotated=demos[day].code;
@@ -276,7 +304,7 @@ function update(){
   $('unit').textContent=courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
   $('moduleName').textContent=moduleTitle(label);
   $('moduleGoal').textContent=goal;
-  $('moduleTest').href='quiz.html?exam='+ids[0];
+  $('moduleTest').href='quiz.html?exam='+ids[0]+'&from='+day;
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
   if(url.searchParams.get('lesson')!==String(day) && !url.searchParams.has('round'))url.searchParams.delete('retry');
@@ -284,8 +312,10 @@ function update(){
   history.replaceState(null,'',url);
   document.title=title+' · C++ 训练站';
   updateNext();
-  $('lessonQuiz').hidden=!courseUnits.slice(0,4).some(([,ids])=>ids.includes(day));
-  $('lessonQuiz').href='quiz.html?lesson='+day;
+  const topicQuiz=topicSets.get(day);
+  $('lessonQuiz').hidden=false;
+  $('lessonQuiz').textContent=topicQuiz?'本课自测 · '+topicQuiz.items.length+' 道选择题':'模块综合测试';
+  $('lessonQuiz').href=topicQuiz?'quiz.html?lesson='+day:$('moduleTest').href;
   $('title').textContent=title;
   $('studyTitle').textContent=title;
   $('practiceBrief').textContent=statement;
@@ -339,13 +369,17 @@ function update(){
   $('threadSource').textContent=lifetime?.native || '';
   $('threadExpected').textContent=lifetime?.nativeExpected || '';
   for(const anchor of [$('originLink'),$('studyOrigin')]){
-    anchor.hidden=!external;
+    anchor.hidden=!external && day!==capstoneId;
+    if(day===capstoneId){
+      anchor.href='projects/map_target_nav/index.html';
+      anchor.textContent='打开导航仿真实验 ↗';
+    }
     if(external){
       anchor.href=external.url;
       anchor.textContent=lab?'阅读官方文档 ↗':'查看平台原题 ↗';
     }
   }
-  $('topic').textContent=lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
+  $('topic').textContent=day===capstoneId?'综合 · 导航任务':lifetime?.native?'多线程 · '+lifetime.topic:lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   setLessonText($('hint'),demos[day].hint);
@@ -364,8 +398,10 @@ function update(){
   $('traceInput').textContent=input||'（空行）';
   $('traceOutput').textContent=expected;
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
-  $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
+  $('stdin').value=localStorage.getItem(inputKey())??input;$('note').value=localStorage['note'+day]||'';
   $('reading').textContent=lifetime?'沿 Ticket 主线复盘。在每个作用域边界标出仍存活的持有人、票面对象和可以安全读取的引用。':lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  if(day===capstoneId)$('reading').textContent=moduleGuides[day][0];
+  if(lifetime?.native)$('reading').textContent='记录每个线程读写的共享状态、持有的锁和退出条件。对照本地实验，区分调度顺序可能改变的输出与每次都应满足的条件。';
   if(ownershipLessons[day]){
     const [intro,volumeOne]=ownershipLessons[day].books;
     $('reading').textContent='复盘时对照《C++20实践入门》'+intro[0]+'，以及《卷一》'+volumeOne[0]+'。标出哪一行改变了所有权，哪一行触发了析构。';
@@ -494,10 +530,21 @@ function execute(judge, demo=false, single=false){
   };
   worker.postMessage({code,tests,captureOutput:single});
 }
-$('lesson').onchange=e=>{finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);localStorage.lesson=day;
+$('lesson').onchange=e=>{finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);
   const url=new URL(location.href);
   retryCase=null;url.searchParams.delete('case');url.searchParams.delete('round');url.searchParams.delete('retry');
-  history.replaceState(null,'',url);update()};
+  url.hash='studyTitle';
+  history.replaceState(null,'',url);
+  rememberLesson();
+  update();
+};
+function inputKey(){return retryCase?'stdin-'+caseId(day,retryCase.index):'stdin'+day;}
+$('stdin').oninput=e=>localStorage.setItem(inputKey(),e.target.value);
+$('restoreInput').onclick=()=>{
+  localStorage.removeItem(inputKey());
+  $('stdin').value=problems[day][2].split('|')[0];
+  $('stdin').focus();
+};
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
 $('demoStop').onclick=()=>finish('已停止');
@@ -512,11 +559,18 @@ $('note').oninput=e=>localStorage['note'+day]=e.target.value;
 $('rerunCase').onclick=()=>execute(true,false,true);
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);$('stop').onclick=()=>finish('已停止');
 window.addEventListener('pageshow',event=>{
-  if(event.persisted && new URLSearchParams(location.search).has('round'))update();
+  if(!event.persisted)return;
+  if(new URLSearchParams(location.search).has('round'))update();
+  else showProgress();
 });
 update();
 if(retryCase)showPractice(true);
 else if(location.hash==='#exercise')enterPractice();
+else if(location.hash==='#workspace'){
+  showPractice(true);
+  requestAnimationFrame(()=>$('workspace').scrollIntoView());
+}
+rememberLesson();
 require.config({paths:{vs:new URL('vendor/vs',location.href).href}});
 require(['vs/editor/editor.main'],()=>{
   editor=monaco.editor.create($('editor'),{value:practiceCode(),language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},fontSize:16,wordWrap:'on',ariaLabel:'C++ 练习代码编辑器',scrollBeyondLastLine:false});

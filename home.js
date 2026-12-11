@@ -4,7 +4,11 @@ const legacyCourse=new URLSearchParams(location.search).has('lesson') ||
 if(legacyCourse){
   location.replace('lesson.html'+location.search+location.hash);
 }else{
-  if(localStorage.getItem('lesson')!==null)document.getElementById('homeLearn').textContent='继续学习';
+  window.addEventListener('pageshow',()=>{
+    const saved=localStorage.getItem('lesson');
+    const practice=['#exercise','#workspace'].includes(localStorage.getItem('lessonSection'));
+    document.getElementById('homeLearn').textContent=saved===null?'开始学习':practice?'继续练习':'继续学习';
+  });
   enableShowcaseMotion(document.getElementById('homeShowcase'));
 }
 

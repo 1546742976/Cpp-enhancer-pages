@@ -15,7 +15,7 @@
   </section>
   <section class="syntax-feature" aria-labelledby="syntaxTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="syntaxTitle">语法专题</h2><a href="courses.html">全部课程 ›</a></div>
+      <div class="syntax-heading"><h2 id="syntaxTitle">C++ 语法</h2><a href="courses.html#stage-1">全部课程 ›</a></div>
       <div class="syntax-grid">
       <a class="syntax-tile pointer" href="lesson.html?lesson=117#studyTitle">
         <span class="syntax-mark" aria-hidden="true">~Ticket()</span>
@@ -45,6 +45,13 @@
         <span class="syntax-mark" aria-hidden="true">[*this]</span>
         <h3>Lambda 捕获<span aria-hidden="true"> ↗</span></h3><p>对照 this 与 *this，观察成员更新前后的读数。</p>
       </a>
+      </div>
+    </div>
+  </section>
+  <section class="syntax-feature" aria-labelledby="threadsTitle">
+    <div class="syntax-wrap">
+      <div class="syntax-heading"><h2 id="threadsTitle">多线程</h2><a href="courses.html#stage-2">查看模块 ›</a></div>
+      <div class="syntax-grid">
       <a class="syntax-tile reference" href="lesson.html?lesson=126#studyTitle">
         <span class="syntax-mark" aria-hidden="true">join()</span>
         <h3>多线程与同步<span aria-hidden="true"> ↗</span></h3><p>从两个售票窗口出发，学习线程、锁、原子操作与死锁。</p>
@@ -53,23 +60,27 @@
         <span class="syntax-mark" aria-hidden="true">wait_for</span>
         <h3>线程安全队列<span aria-hidden="true"> ↗</span></h3><p>跟踪订单从入队到出票，理解容量限制、超时与停收。</p>
       </a>
+      <a class="syntax-tile overload" href="lesson.html?lesson=135#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">50 ms</span>
+        <h3>超时与退出 ↗</h3><p>比较相对等待和绝对截止点，判断唤醒后能否继续。</p>
+      </a>
       </div>
     </div>
   </section>
   <section class="syntax-feature" aria-labelledby="engineeringTitle"><div class="syntax-wrap">
-    <div class="syntax-heading"><h2 id="engineeringTitle">工程实践</h2><a href="courses.html#stage-4">查看模块 ›</a></div>
+    <div class="syntax-heading"><h2 id="engineeringTitle">各种库</h2><a href="courses.html#stage-3">查看模块 ›</a></div>
     <div class="syntax-grid">
       <a class="syntax-tile reference" href="lesson.html?lesson=112#studyTitle"><span class="syntax-mark" aria-hidden="true">target</span><h3>CMake ↗</h3><p>从目标与依赖开始，构建第一个多文件程序。</p></a>
       <a class="syntax-tile overload" href="lesson.html?lesson=113#studyTitle"><span class="syntax-mark" aria-hidden="true">cv::Mat</span><h3>OpenCV ↗</h3><p>读懂灰度像素，用阈值生成掩膜。</p></a>
       <a class="syntax-tile template" href="lesson.html?lesson=114#studyTitle"><span class="syntax-mark" aria-hidden="true">R × p</span><h3>Eigen ↗</h3><p>把二维旋转写成矩阵与向量的乘法。</p></a>
       <a class="syntax-tile pointer" href="lesson.html?lesson=115#studyTitle"><span class="syntax-mark" aria-hidden="true">topic</span><h3>ROS 2 ↗</h3><p>通过话题发送和接收有类型的消息。</p></a>
       <a class="syntax-tile object" href="lesson.html?lesson=116#studyTitle"><span class="syntax-mark" aria-hidden="true">action</span><h3>Nav2 ↗</h3><p>在仿真中观察目标、反馈与最终状态。</p></a>
-      <a class="syntax-tile ownership" href="projects/map_target_nav/index.html"><span class="syntax-mark" aria-hidden="true">map</span><h3>地图目标导航 ↗</h3><p>综合项目：从红点像素到机器人的导航终点。</p></a>
+
     </div></div>
   </section>
   <section class="syntax-feature" aria-labelledby="algorithmTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="algorithmTitle">算法专题</h2><a href="courses.html">全部课程 ›</a></div>
+      <div class="syntax-heading"><h2 id="algorithmTitle">算法</h2><a href="courses.html#stage-4">全部课程 ›</a></div>
       <div class="syntax-grid">
         <a class="syntax-tile reference" href="lesson.html?lesson=76#studyTitle">
           <span class="syntax-mark" aria-hidden="true">[lo, hi)</span>
@@ -218,6 +229,14 @@
       </div>
     </div>
   </section>
+  <section class="syntax-feature" aria-labelledby="projectTitle"><div class="syntax-wrap">
+    <div class="syntax-heading"><h2 id="projectTitle">综合</h2><a href="courses.html#stage-5">查看模块 ›</a></div>
+    <div class="syntax-grid">
+      <a class="syntax-tile reference" href="lesson.html?lesson=137#studyTitle"><span class="syntax-mark" aria-hidden="true">BFS</span><h3>网格路径规划 ↗</h3><p>转换红点坐标，在障碍地图中计算最少步数。</p></a>
+      <a class="syntax-tile object" href="projects/map_target_nav/index.html"><span class="syntax-mark" aria-hidden="true">map</span><h3>地图目标导航 ↗</h3><p>从红点像素到机器人的导航终点。</p></a>
+      <a class="syntax-tile template" href="quiz.html?exam=137"><span class="syntax-mark" aria-hidden="true">✓</span><h3>综合测试 ↗</h3><p>核对任务寿命、地图坐标、搜索结果与导航反馈。</p></a>
+    </div>
+  </div></section>
 </div>
 <script src="home.js"></script>
 </body>

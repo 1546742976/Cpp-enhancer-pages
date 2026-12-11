@@ -15,26 +15,22 @@ const savedCourse=savedLessonId!==null && /^\d+$/.test(savedLessonId) && problem
 const passed=id=>localStorage.getItem('passed'+id)==='1';
 const resume=savedCourse??courseUnits[0][1][0];
 get('resumeCourse').textContent=(savedCourse===null?'开始学习 · ':'继续学习 · ')+problems[resume][0];
-get('resumeCourse').href='lesson.html?lesson='+resume;
+get('resumeCourse').href='lesson.html';
+window.addEventListener('pageshow',event=>{
+  if(event.persisted)location.reload();
+});
 get('catalogSummary').textContent=courseUnits.length+' 个模块 · '+problems.length+' 节课 · 已通过 '+problems.filter((_,id)=>passed(id)).length+' 道编程练习';
-for(const [title,symbol,stages] of [
-  ['语法复习','{ }',courseStages.slice(0,1)],
-  ['算法学习','O(n)',courseStages.slice(1,3)],
-  ['工程实践','C++',courseStages.slice(3)]
-]){
+for(const [index,{name:title,symbol,units:modules}] of courseStages.entries()){
   const panel=element('div','');
   panel.className='path-card';
   const mark=element('span',symbol);
   mark.className='path-mark';
   mark.setAttribute('aria-hidden','true');
-  const modules=stages.flatMap(stage=>stage.units);
+
   const count=modules.reduce((total,[,ids])=>total+ids.length,0);
   const actions=element('div','');
   actions.className='path-actions';
-  for(const stage of stages){
-    const anchor=link(stages.length===1?'查看'+stage.name+'模块':stage.name,'#stage-'+(courseStages.indexOf(stage)+1));
-    actions.append(anchor);
-  }
+  actions.append(link('查看课程','#stage-'+(index+1)));
   panel.append(mark,element('h2',title),element('p',modules.length+' 个模块 · '+count+' 节课'),actions);
   get('stageLinks').append(panel);
 }
@@ -65,8 +61,9 @@ for(const [stageIndex,stage] of courseStages.entries()){
       item.append(entry);
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
-      const tags=[stageIndex===0?'语法复习':stageIndex===3?'工程实践':'算法学习',stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
+      const tags=[stage.name,label,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
       const ticket=lifetimeCourse[id-lifetimeStart];
+      if(id===capstoneId)tags.push('OpenCV Eigen ROS 2 Nav2 综合项目 BFS');
       if(ticket)tags.push('Ticket',ticketSection(id).title,ticket.topic,ticket.reason,ticket.native);
       const pointers=demos[id].code.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|make_shared|make_unique)\b/g);
       if(pointers)tags.push('智能指针',...pointers);
@@ -82,8 +79,9 @@ for(const [stageIndex,stage] of courseStages.entries()){
   section.append(cards);get('catalogStages').append(section);
 }
 let searching=false;
-get('courseSearch').oninput=e=>{
-  const query=e.target.value.trim().toLowerCase();
+const searchBox=get('courseSearch');
+function filterCourses(){
+  const query=searchBox.value.trim().toLowerCase();
   const terms=query.split(/\s+/);
   let total=0;
   for(const mod of catalogEntries){
@@ -107,7 +105,17 @@ get('courseSearch').oninput=e=>{
   get('stageLinks').hidden=searching;
   get('resultsCount').hidden=!searching;
   get('resultsCount').textContent=total?'找到 '+total+' 节课':'没有匹配的课程。可以试试“引用”“二分”或平台题号。';
+}
+searchBox.oninput=()=>{
+  const url=new URL(location.href);
+  const query=searchBox.value.trim();
+  if(query)url.searchParams.set('q',query);
+  else url.searchParams.delete('q');
+  history.replaceState(null,'',url);
+  filterCourses();
 };
+searchBox.value=new URLSearchParams(location.search).get('q')??'';
+filterCourses();
 
 // Animate on first entry. Static cards stay accessible before the observer runs.
 if('IntersectionObserver' in window){

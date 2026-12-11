@@ -404,3 +404,15 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #ticketGroups a:hover,#ticketGroups [aria-current]{background:#eaf2ff;color:#045cb9}
 #ticketGroups [aria-current]{font-weight:600}
 #ticketSummary{color:#0066cc;line-height:1.5;padding:8px 0}
+
+.path-card:nth-child(3){background:linear-gradient(120deg,#e3f6e9,#cde7d8);color:#244e3a}
+.path-card:nth-child(4){background:linear-gradient(120deg,#efeafa,#dcd4ed);color:#40345b}
+.path-card:nth-child(5){background:linear-gradient(120deg,#fff1df,#f3deca);color:#66411d}
+.module-grid>.module-card:only-child{grid-column:1/-1}
+@media(min-width:921px){
+  .path-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .path-card{grid-column:span 2}
+  .path-card:nth-child(n+4){grid-column:span 3}
+  .module-card:only-child ol{columns:2;column-gap:36px}
+  .module-card li{break-inside:avoid}
+}
