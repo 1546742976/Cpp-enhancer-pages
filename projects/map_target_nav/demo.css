@@ -9,3 +9,5 @@
 
 .demo-legend .preview-key:before{height:0;width:1.3em;border-top:2px dashed #007c7a;border-radius:0;vertical-align:middle}
 .local-tools{border-top:1px solid #d6d9dc;margin:1em 0;padding:1em 0}.local-tools summary{cursor:pointer;padding:.8em 0}.local-tools input{max-width:100%;min-height:44px}.local-tools input::file-selector-button{min-height:44px}.local-tools pre{max-height:20em}
+
+#history-list{display:grid;gap:10px;margin:12px 0}.history-entry{padding:12px 14px;border:1px solid #d8dce0;border-inline-start:5px solid var(--trace-color);border-radius:12px;min-width:0;overflow-wrap:anywhere}.history-entry strong,.history-entry small{display:block}.history-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.history-actions label,.history-actions a{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0}.history-entry input{min-height:auto}.history-entry p{font-variant-numeric:tabular-nums}

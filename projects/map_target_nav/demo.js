@@ -16,9 +16,21 @@
   let animation = 0, playing = false;
   const metric = ([u,v]) => [origin[0]+(u+.5)*resolution, origin[1]+(height-v-.5)*resolution];
   const pixel = (x,y) => [(x-origin[0])/resolution-.5, height-.5-(y-origin[1])/resolution];
-  const imports = new Map();
+  const records=[];
+  let historyDB=null, activeRecord=null, selectionVersion=0;
+  let overlays=new Set(), goalRecords=[];
+  const swatches=['#973d91','#cc6016','#308044','#7754bb','#92651a'];
+  function colorOf(entry) {
+    if(entry===activeRecord)return '#2975be';
+    const index=goalRecords.indexOf(entry);
+    return swatches[index] || 'hsl('+Math.round(index*137.5%360)+' 58% 37%)';
+  }
+  const historyReady=openTraceHistory().then(async db=>{
+    const saved=await traceTransaction(db,'readonly',store=>store.getAll());
+    records.push(...saved);historyDB=db;
+  }).catch(()=>{/* Imports can still be compared during this session. */});
   let pendingImport = null, importVersion = 0;
-  const chosenRun = () => imports.get(point.join(',')) || runs.find(r => r.pixel[0] === point[0] && r.pixel[1] === point[1]);
+  const chosenRun = () => activeRecord?.run || runs.find(r => r.pixel[0] === point[0] && r.pixel[1] === point[1]);
   const free = (u,v) => u>=0 && v>=0 && u<width && v<height && cells[(v*width+u)*4]>220;
   const screen = ([u,v]) => [(u-view.u+.5)*scale,(v-view.v+.5)*scale];
 
@@ -98,6 +110,12 @@
     const positions=frames.map(f=>pixel(f[1],f[2]));
     path(positions,'#2975be',false);
     if(positions.length)dot(positions.at(-1),7,'#2975be');
+    for(const entry of overlays) {
+      if(entry===activeRecord || !entry.run)continue;
+      const coords=entry.track ??= entry.run.frames.map(f=>pixel(f[1],f[2]));
+      path(coords,colorOf(entry),true);
+      dot(coords.at(-1),4,colorOf(entry));
+    }
     const last=frames.at(-1);
     const state=progress===1?run.status:(t>=run.accepted?'已接受':'等待接受');
     values.textContent=t.toFixed(2)+' / '+run.end.toFixed(2)+' s · '+state+(last?
@@ -113,14 +131,14 @@
       '点击地图的白色区域，或选一个实测目标。键盘方向键可逐格移动。',
       '按颜色阈值筛出标记。左上角放大图中白格为前景，质心取这些像素坐标的平均值。',
       '翻转图像行号，再加半格取中心。每格 0.05 米，原点 (−10, −10) 米，地图旋转角为零。',
-      chosenRun()?(imports.has(point.join(','))?'本地 CSV':'内置实测')+' · 拖动时间轴，比较栅格预览和 Nav2 实际轨迹。':'浏览器用点模型查找四邻域路径。复制下方命令运行本地仿真，导入 CSV 即可叠加实际轨迹。'
+      chosenRun()?(activeRecord?'本地 CSV':'内置实测')+' · 拖动时间轴，比较栅格预览和 Nav2 实际轨迹。':'浏览器用点模型查找四邻域路径。复制下方命令运行本地仿真，导入 CSV 即可叠加实际轨迹。'
     ][n];
     byId('replay-controls').hidden=!(n===3 && chosenRun());
     byId('step-next').hidden=n===3;
     if(n===3) plan=previewPath();
     draw();
   }
-  function choose(u,v) {
+  async function choose(u,v,historyView=false) {
     if(!cells)return;
     if(!free(u,v)) {byId('map-message').textContent='请选择白色空闲区；深色为障碍，灰色为未知。';return;}
     byId('map-message').textContent='';point=[u,v];recognize();
@@ -132,7 +150,27 @@
     byId('copy-goal').disabled=false;
     byId('goal-command').textContent=localGoalCommand(u,v);
     const index=runs.findIndex(r=>r.pixel[0]===u && r.pixel[1]===v);select.value=index<0?'custom':String(index);
+    activeRecord=null;overlays=new Set();goalRecords=[];
+    const version=++selectionVersion;
     setStage(0);
+    renderHistory();
+    await historyReady;
+    if(version!==selectionVersion)return;
+    goalRecords=records.filter(r=>r.goal===point.join(',')).sort((a,b)=>b.date-a.date || b.id-a.id);
+    // Only expand the selected goal's CSV files into feedback frames.
+    const group=goalRecords, selectedPixel=point.slice();
+    try {
+      await Promise.all(group.map(async entry=>{
+        if(!entry.run)entry.run=readLocalTrace(await entry.file.text(),selectedPixel).run;
+      }));
+    } catch {
+      if(version===selectionVersion)byId('trace-notice').textContent='有记录无法读取，可下载原始 CSV 检查。';
+    }
+    if(version!==selectionVersion)return;
+    activeRecord=group.find(entry=>entry.run) || null;
+    overlays=new Set(group.filter(e=>e.run).slice(0,2));
+    renderHistory();
+    if(historyView || stage===3)showComparison();
   }
   byId('copy-goal').onclick=async()=>{
     try {
@@ -145,12 +183,71 @@
       byId('trace-notice').textContent='请使用系统复制操作复制已选中的命令。';
     }
   };
-  function showImported(run) {
-    imports.set(point.join(','),run);
-    pendingImport=null;byId('confirm-trace').hidden=true;
+  function showComparison(){
     setStage(3);progress=1;slider.value=1000;draw();
+  }
+  function renderHistory(){
+    const goal=point.join(',');
+    const targets=byId('history-target');
+    targets.replaceChildren();
+    for(const key of new Set([goal,...records.map(r=>r.goal)])){
+      const option=document.createElement('option');
+      option.value=key;option.textContent='目标 ('+key+')';targets.append(option);
+    }
+    const list=byId('history-list');list.replaceChildren();
+    byId('history-state').textContent=goalRecords.length?'共 '+goalRecords.length+' 次导入':'这个目标还没有导入记录。';
+    for(const [i,entry] of goalRecords.entries()){
+      const card=document.createElement('div');card.className='history-entry';
+      card.style.setProperty('--trace-color',colorOf(entry));
+      const title=document.createElement('strong');
+      title.textContent='第 '+(goalRecords.length-i)+' 次 · '+entry.file.name;
+      const date=document.createElement('small');
+      date.textContent=new Date(entry.date).toLocaleString('zh-CN')+(entry.temporary?' · 仅本次会话':'');
+      card.append(title,date);
+      const run=entry.run;
+      const actions=document.createElement('div');actions.className='history-actions';
+      if(run){
+        const last=run.frames.at(-1),[gx,gy]=metric(run.pixel);
+        const info=document.createElement('p');
+        info.textContent=run.status+' · 耗时 '+(run.end-run.accepted).toFixed(2)+' s · 终点误差 '+Math.hypot(last[1]-gx,last[2]-gy).toFixed(3)+' m';
+        card.append(info);
+        const label=document.createElement('label'), check=document.createElement('input');
+        check.type='checkbox';check.checked=overlays.has(entry) || entry===activeRecord;
+        check.disabled=entry===activeRecord;
+        check.onchange=()=>{
+          if(check.checked)overlays.add(entry);else overlays.delete(entry);
+          if(stage!==3)showComparison();else draw();
+        };
+        label.append(check,entry===activeRecord?'当前轨迹':'叠加轨迹');
+        const button=document.createElement('button');
+        button.textContent=entry===activeRecord?'查看回放':'设为当前回放';
+        button.onclick=()=>{activeRecord=entry;overlays.add(entry);showComparison();renderHistory();};
+        actions.append(label,button);
+      }
+      const download=document.createElement('button');download.textContent='下载 CSV';
+      download.onclick=()=>{
+        const url=URL.createObjectURL(entry.file),a=document.createElement('a');
+        a.href=url;a.download=entry.file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      };
+      actions.append(download);card.append(actions);list.append(card);
+    }
+  }
+  byId('history-target').onchange=e=>choose(...e.target.value.split(',').map(Number),true);
+  async function showImported({run,file}) {
+    const entry={goal:run.pixel.join(','),date:Date.now(),file};
+    pendingImport=null;byId('confirm-trace').hidden=true;
+    await historyReady;
+    try {
+      entry.id=await traceTransaction(historyDB,'readwrite',store=>store.add(entry));
+    } catch {entry.temporary=true;}
+    entry.run=run;records.push(entry);
+    if(point.join(',')!==entry.goal){renderHistory();return;}
+    ++selectionVersion;
+    goalRecords=[entry,...goalRecords.filter(r=>r!==entry)];
+    overlays.add(entry);activeRecord=entry;
+    showComparison();renderHistory();
     byId('trace-notice').textContent='已导入 '+run.frames.length+' 帧 · '+run.status+
-      (plan.length?'。可播放或拖动回放。':'。反馈起点与目标之间没有可用的栅格预览。');
+      (entry.temporary?'。浏览器存储不可用，本次记录仅供当前会话对比。':'。已保存到该目标的验证历史。');
   }
   byId('confirm-trace').onclick=()=>{if(pendingImport)showImported(pendingImport);};
   byId('trace-file').onchange=async e=>{
@@ -167,9 +264,9 @@
         const [u,v]=pixel(f[1],f[2]).map(Math.round);
         return u<0 || v<0 || u>=width || v>=height;
       }))throw new Error('反馈位置超出此地图范围，请检查地图和坐标系。');
-      if(tagged)showImported(run);
+      if(tagged)await showImported({run,file});
       else {
-        pendingImport=run;
+        pendingImport={run,file};
         byId('trace-notice').textContent='旧版 CSV 只有轨迹。请核对地图和原始目标，再关联到当前红点。';
         byId('confirm-trace').textContent='关联到目标 ('+point.join(', ')+')';
         byId('confirm-trace').hidden=false;
