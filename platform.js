@@ -607,3 +607,72 @@ for (int i = 1; i <= n; ++i) {
 }
 cout << dp[n][m];`,
 ['目标前缀依次为空串、c、cu、cut，初始行是 [0,1,2,3]。','加入源字符 c，得到 [1,0,1,2]。加入 a 时，ca 变成 cu 只需替换末字符，这一行是 [2,1,1,2]。','最后两个 t 相同，右下角沿用左上格的 1，答案为 1 次替换。'],'O(nm+n+m)。','O((n+1)(m+1))。',['vector','algorithm','string']);
+
+addPractice('LeetCode','1143','https://leetcode.com/problems/longest-common-subsequence/','最长公共子序列','动态规划',
+'输入两行小写字母串，每行最多 500 个字符，允许空串。输出两串的最长公共子序列长度。可以跳过字符，但须保持原顺序。',
+['abcde\nace|3','abc\ndef|0','ba\nab|1','aa\na|1','\nabc|0','abc\n|0'],
+{
+  concept:'让 dp[i][j] 表示两个前缀 a[0..i) 和 b[0..j) 的最长公共子序列长度。任一前缀为空时，答案都是 0。',
+  reason:'末字符相同，可以接到两个较短前缀的公共子序列后面，取左上格加 1。末字符不同，至少有一边的末字符要跳过，取上格和左格中的较大值。',
+  pitfall:'公共子序列允许间隔。遇到不同字符时保留之前找到的长度；把当前格清零会漏掉跨过这些字符的答案。',
+  method:'从短前缀推向长前缀，按行填表。从第 1 行、第 1 列开始比较对应的末字符，最后读取右下角。'
+},'把源串中的 b 改成 c，观察它何时能与目标串中的 c 匹配。',
+`string a = "ab", b = "ac";
+vector<vector<int>> dp(3, vector<int>(3));
+for (int i = 1; i <= 2; ++i) {
+    for (int j = 1; j <= 2; ++j) {
+        // 末字符匹配时，沿左上角多接一个字符。
+        if (a[i-1] == b[j-1]) dp[i][j] = dp[i-1][j-1] + 1;
+        else dp[i][j] = max(dp[i-1][j], dp[i][j-1]);
+    }
+}
+cout << dp[2][2];`,'1','两个末字符不同，分别舍弃哪一边能得到两个更小的子问题？',
+`string a, b;
+getline(cin, a);
+getline(cin, b);
+int n = a.size(), m = b.size();
+vector<vector<int>> dp(n + 1, vector<int>(m + 1));
+for (int i = 1; i <= n; ++i) {
+    for (int j = 1; j <= m; ++j) {
+        // 空前缀所在的行和列已初始化为 0。
+        if (a[i-1] == b[j-1]) dp[i][j] = dp[i-1][j-1] + 1;
+        else dp[i][j] = max(dp[i-1][j], dp[i][j-1]);
+    }
+}
+cout << dp[n][m];`,
+['按空串、a、ac、ace 排列各列。读完源串的 a 后，该行是 [0,1,1,1]，读入 b 后不变。','读到 c 时，匹配列 ac 的末字符，左上格 1 加 1 得 2，该行变成 [0,1,2,2]。','跳过 d 后读到 e，右下格从左上格 2 得到 3，对应子序列 ace。'],'O(nm+n+m)。','O((n+1)(m+1))。',['algorithm','string','vector']);
+
+addPractice('LeetCode','1547','https://leetcode.com/problems/minimum-cost-to-cut-a-stick/','切棍子的最小成本','区间动态规划',
+'第一行输入木棍长度 L（1 至 1000000），第二行给出最多 100 个互不相同的整数切点，均在 0 与 L 之间。切点可乱序，也可为空。每次切割花费等于当前这一段的长度，输出完成全部切割的最小总成本。',
+['6\n2 4|10','7\n5 1 4 3|16','10\n|0','10\n9|10','9\n1 8|17'],
+{
+  concept:'先将切点与两端点一起排序。dp[l][r] 表示完成端点 p[l] 与 p[r] 之间所有切割的最小成本。相邻端点之间没有切点，成本为 0。',
+  reason:'枚举这段的第一刀 k。此刀花费 p[r] − p[l]，随后左右两段互不影响，可以分别取最优解。把第一刀的成本和两段的最优成本相加，在所有 k 中选最小值。',
+  pitfall:'成本取实际木棍长度 p[r] − p[l]，而非数组下标差 r − l。按端点间距从小到大填表，才能先得到两个子区间的答案。',
+  method:'排序并补齐端点，初始化无切点区间，按跨度枚举区间，再枚举首刀。完整区间的状态就是答案。'
+},'假设第一刀切在 2 或 4，比较两种方案。把棍长从 6 改成 7 再运行。',
+`int length = 6;
+// 第一刀均花费整棍长度，第二刀只需支付剩余待切段的长度。
+int cutAtTwo = length + (length - 2);
+int cutAtFour = length + 4;
+cout << min(cutAtTwo, cutAtFour);`,'10','如果已经确定了第一刀的位置，左右两段的切割顺序会影响彼此的成本吗？',
+`int length, cut;
+cin >> length;
+vector<int> p{0, length};
+while (cin >> cut) p.push_back(cut);
+sort(p.begin(), p.end());
+int n = p.size();
+vector<vector<int>> dp(n, vector<int>(n));
+for (int gap = 2; gap < n; ++gap) {
+    for (int l = 0; l + gap < n; ++l) {
+        int r = l + gap;
+        dp[l][r] = numeric_limits<int>::max();
+        for (int k = l + 1; k < r; ++k) {
+            // 支付第一刀，然后独立解决左右两个更短的区间。
+            int cost = p[r] - p[l] + dp[l][k] + dp[k][r];
+            dp[l][r] = min(dp[l][r], cost);
+        }
+    }
+}
+cout << dp[0][n-1];`,
+['端点为 [0,2,4,6]。相邻端点间都不用切，成本为 0。','区间 [0,4] 只有切点 2，成本为 4；区间 [2,6] 只有切点 4，成本也为 4。','整棍先切 2 的成本为 6+0+4，先切 4 为 6+4+0，最小值为 10。'],'O(k³)，k 为含两端点的位置数。','O(k²)。',['algorithm','limits','vector']);
