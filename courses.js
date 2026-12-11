@@ -19,7 +19,8 @@ get('resumeCourse').href='lesson.html?lesson='+resume;
 get('catalogSummary').textContent=courseUnits.length+' 个模块 · '+problems.length+' 节课 · 已通过 '+problems.filter((_,id)=>passed(id)).length+' 道编程练习';
 for(const [title,symbol,stages] of [
   ['语法复习','{ }',courseStages.slice(0,1)],
-  ['算法学习','O(n)',courseStages.slice(1)]
+  ['算法学习','O(n)',courseStages.slice(1,3)],
+  ['工程实践','C++',courseStages.slice(3)]
 ]){
   const panel=element('div','');
   panel.className='path-card';
@@ -31,7 +32,7 @@ for(const [title,symbol,stages] of [
   const actions=element('div','');
   actions.className='path-actions';
   for(const stage of stages){
-    const anchor=link(stages.length===1?'查看语法模块':stage.name,'#stage-'+(courseStages.indexOf(stage)+1));
+    const anchor=link(stages.length===1?'查看'+stage.name+'模块':stage.name,'#stage-'+(courseStages.indexOf(stage)+1));
     actions.append(anchor);
   }
   panel.append(mark,element('h2',title),element('p',modules.length+' 个模块 · '+count+' 节课'),actions);
@@ -64,7 +65,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
       item.append(entry);
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
-      const tags=[stageIndex===0?'语法复习':'算法学习',stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
+      const tags=[stageIndex===0?'语法复习':stageIndex===3?'工程实践':'算法学习',stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
       const pointers=demos[id].code.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|make_shared|make_unique)\b/g);
       if(pointers)tags.push('智能指针',...pointers);
       if(external)tags.push(external.source+' '+external.id);

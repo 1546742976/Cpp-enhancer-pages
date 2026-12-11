@@ -393,3 +393,7 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 .case-history .attempt-row .diff-add,.case-history .attempt-row .diff-remove{margin:2px 0;padding:6px 10px;border-radius:6px}
 .case-history .attempt-row .diff-add{color:#145432;background:#eaf6ee}
 .case-history .attempt-row .diff-remove{color:#812e2f;background:#fcefee}
+
+#syntaxSource,#nativeLab{margin:16px 0;padding:16px;background:#f5f5f7;color:#1d1d1f;border-radius:14px}
+#nativeLab summary{cursor:pointer;font-weight:650;min-height:44px}
+#nativeLab pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;color:#202124;padding:12px;border-radius:10px}

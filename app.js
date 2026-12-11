@@ -46,6 +46,7 @@ for(const [label,ids] of advancedUnits){
     return new Option(prefix+lesson.id+' · '+problems[id][0],id);
   }));
 }
+appendUnit(engineeringUnit[0],engineeringUnit[1].map(id=>new Option(problems[id][0],id)));
 const requested=new URLSearchParams(location.search).get('lesson');
 const savedLesson=requested ?? localStorage.getItem('lesson');
 day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLesson)] ? Number(savedLesson) : Number(menu.options[0].value);
@@ -262,6 +263,25 @@ function update(){
   $('studyTitle').textContent=title;
   $('practiceBrief').textContent=statement;
   revealStudyCards();
+  const rule=syntaxRules.find(([ids])=>ids.includes(day));
+  $('syntaxSource').hidden=!rule;
+  if(rule){
+    $('ruleNote').textContent=rule[3];
+    $('ruleLink').textContent='阅读 '+rule[1]+' 原文 ↗';
+    $('ruleLink').href='https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#'+rule[2];
+  }
+  const lab=engineeringLabs[day-engineeringStart];
+  $('nativeLab').hidden=!lab;
+  $('nativeLab').open=Boolean(lab);
+  $('nativeFiles').replaceChildren();
+  if(lab){
+    $('nativeIntro').textContent=lab.native;
+    for(const [name,code] of lab.files){
+      const label=document.createElement('h4'),block=document.createElement('pre');
+      label.textContent=name;block.textContent=code;
+      $('nativeFiles').append(label,block);
+    }
+  }
   setLessonText($('concept'),lessons[day][0]);
   setLessonText($('walkthrough'),day>=platformStart?solutions[day].trace.join(' '):lessons[day][1]);
   showPractice(false);
@@ -287,7 +307,10 @@ function update(){
   const external=platformLessons[day-platformStart];
   for(const anchor of [$('originLink'),$('studyOrigin')]){
     anchor.hidden=!external;
-    if(external)anchor.href=external.url;
+    if(external){
+      anchor.href=external.url;
+      anchor.textContent=lab?'阅读官方文档 ↗':'查看平台原题 ↗';
+    }
   }
   $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
@@ -309,7 +332,7 @@ function update(){
   $('traceOutput').textContent=expected;
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
-  $('reading').textContent=external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  $('reading').textContent=lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
   if(ownershipLessons[day]){
     const [intro,volumeOne]=ownershipLessons[day].books;
     $('reading').textContent='复盘时对照《C++20实践入门》'+intro[0]+'，以及《卷一》'+volumeOne[0]+'。标出哪一行改变了所有权，哪一行触发了析构。';

@@ -16,10 +16,12 @@ const advancedUnits=[
   ['算法进阶 · 贪心、回溯与并查集 · 由易到难',[84,85,86,87,88,89,90,91,92]],
   ['算法进阶 · 最短路、最小生成树与拓扑排序 · 由易到难',[93,94,95,96,97,98,99,100,101]]
 ];
-const courseUnits=[...units,...advancedUnits];
+const engineeringUnit=["工程实践 · 构建、视觉与机器人",[112,113,114,115,116]];
+const courseUnits=[...units,...advancedUnits,engineeringUnit];
 
 // Each module is identified by its first permanent lesson ID.
 const moduleGuides={
+  112:["用 CMake 构建程序，处理图像与坐标，再观察 ROS 2 消息和 Nav2 导航反馈。","追踪一个输入从本地库、消息到导航反馈的表示与生命周期。"],
   32:['从实参类型出发，判断重载选择、模板推导和引用绑定。','把一个按值形参改成引用，预测调用后哪一个变量会变。'],
   30:['跟踪构造、复制、移动和析构，画出每条强引用与弱引用。','释放最后一个外部指针后，哪个对象仍然存活？用所有权关系解释。'],
   37:['比较捕获方式，观察容器容量、键顺序和迭代器失效的位置。','删除两个相邻元素时，下一轮迭代应从哪里开始？'],
@@ -37,6 +39,7 @@ const moduleGuides={
 const courseStages=[
   {name:'语法复习',units:units.slice(0,4)},
   {name:'算法基础',units:units.slice(4)},
-  {name:'算法进阶',units:advancedUnits}
+  {name:'算法进阶',units:advancedUnits},
+  {name:'工程实践',units:[engineeringUnit]}
 ];
 function moduleTitle(label){return label.split(' · ')[1];}
