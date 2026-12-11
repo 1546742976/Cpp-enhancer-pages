@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–128 after the engineering collection.
+// Append permanent lesson IDs 117–130 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -523,6 +523,147 @@ int main() {
     std::cout << taken << " " << waited << " " << stock;
 }`,trace:['WPW：第一次检查票池为空，累计空等一次。','P 放票后库存为 1；下一次 W 取票，最终输出 1 1 0。'],
   time:'O(m)，m 为事件数。',space:'O(m)，存储输入事件。'
+});
+
+lifetimeCourse.push({
+  title:'atomic · 最后一张票能卖两次吗',topic:'原子计数与条件扣票',
+  concept:'窗口 A、B 共用 std::atomic<int> 余票。load、fetch_sub 各自都是原子操作，但 load 返回的只是当时的库存。两个窗口可以都读到 1，再各自扣 1；即使使用默认的顺序一致内存序，也能得到销量 2、库存 −1。',
+  reason:'compare_exchange_weak（CAS）把“仍等于我观察到的值”和“写入新值”合成一次操作。若 expected 为 1，只有一个窗口能把余票从 1 改为 0。比较失败时 expected 会获得当前读数，重新检查是否还有票；弱 CAS 也可能偶发失败，因此要循环。成功的那一次更新才算售出。',
+  pitfall:'fetch_sub 返回扣减前的值，但扣减已经发生。盲目扣减可能让库存变负。若一次售票还要同时修改票号表和账本，单个原子计数器无法保证多个对象一起更新。',
+  guide:'浏览器重放两个窗口都先查票的顺序。将初始余票改成 2，比较“先查再扣”和“按当前库存条件扣票”的最终销量。本地实验每行依次打印策略、销量和余票。',
+  code:replayHeader+`
+int main() {
+    int stock = 1;
+    bool a = stock > 0, b = stock > 0; // 两个独立 load 都读到同一份余票
+    int split = stock;
+    if (a) --split;
+    if (b) --split;
+    int guarded = stock;
+    for (int window = 0; window < 2; ++window)
+        if (guarded > 0) --guarded; // 一个步骤代表一次成功的条件提交
+    std::cout << stock - split << " " << stock - guarded;
+}`,expected:'2 1',
+  native:`#include <atomic>
+#include <iostream>
+#include <thread>
+
+void run(bool useCAS) {
+    std::atomic<int> left{1}, ready{0}, sold{0};
+    auto window = [&] {
+        int seen = left.load();
+        ++ready; // 两个窗口先读完，再让它们竞争最后一张票
+        while (ready.load() != 2) std::this_thread::yield();
+        if (!useCAS) {
+            if (seen > 0) { left.fetch_sub(1); ++sold; }
+            return;
+        }
+        while (seen > 0) {
+            if (left.compare_exchange_weak(seen, seen - 1)) {
+                ++sold; // 只有成功提交的窗口计入销量
+                return;
+            }
+            // 比较失败时 seen 已更新；再次检查余票是否大于零
+        }
+    };
+    std::thread a(window), b(window);
+    a.join();
+    b.join();
+    std::cout << (useCAS ? "CAS " : "SPLIT ") << sold.load()
+              << " " << left.load() << '\\n';
+}
+int main() { run(false); run(true); }`,nativeExpected:'SPLIT 2 -1\nCAS 1 0',
+  task:'输入初始票数 n（0 至 100）和四字符事件串。A、B 表示对应窗口读库存，a、b 表示该窗口尝试购买一次。每个字符出现一次且各自先读后买。重放两种策略：按读到的库存决定是否直接扣减；使用 CAS，失败时更新读数，有余票就重试到成功。输出前一种的销量、余票，再输出后一种的销量、余票。',
+  tests:['1 ABab|2 -1 1 0','1 BAba|2 -1 1 0','1 AaBb|1 0 1 0','1 BbAa|1 0 1 0','0 ABba|0 0 0 0','2 ABab|2 0 2 0','7 BAab|2 5 2 5'],
+  hint:'给两个窗口各存一个独立的读数。窗口提交后，直接扣减依赖旧读数；CAS 循环结束时的销量取决于当前库存。回放中每次提交执行到结束再处理下一事件。',
+  solution:replayHeader+`
+int main() {
+    int n;
+    std::string events;
+    std::cin >> n >> events;
+    int split = n, safe = n, seen[2]{};
+    for (char e : events) {
+        int id = (e == 'A' || e == 'a') ? 0 : 1;
+        if (e == 'A' || e == 'B') seen[id] = split;
+        else {
+            if (seen[id] > 0) --split; // 分离操作依据旧快照
+            if (safe > 0) --safe;     // 重放 CAS 重试后的条件提交
+        }
+    }
+    std::cout << n - split << " " << split << " " << n - safe << " " << safe;
+}`,trace:['1 ABab：A 和 B 都读到 1。a 成功后两种策略的库存均为 0。','b 按快照仍然扣减，库存为 −1；CAS 遇到 0 放弃。最终输出 2 -1 1 0。'],
+  time:'O(1)，四个事件。',space:'O(1)，两个窗口的快照。'
+},{
+  title:'死锁 · 售票锁和账本锁先拿哪一把',topic:'循环等待与多锁获取',
+  concept:'一笔售票要同时改库存 S 和账本 L。若 A 持有 S 等 L，而 B 持有 L 等 S，两个线程都等对方先释放，形成循环等待。反序获取使这种交错成为可能；若 A 已经完成交易再轮到 B，两者仍能完成。',
+  reason:'约定所有路径都先拿 S 再拿 L，拿不到 S 的窗口手里没有 L，持有 S 的窗口就能继续。另一种写法是 C++17 的 std::scoped_lock guard(stock, ledger)：一次交给标准库协调两把锁，在离开作用域时释放。调用前不能已持有其中一把普通 mutex。',
+  pitfall:'lock_guard 能在退出作用域时解锁，但线程若阻塞在第二次 lock，就无法走到作用域末尾。等待一把锁也不等于死锁，先检查持锁者能否继续。',
+  guide:'浏览器把两条交易的锁顺序写成字符串。将 B 的 LS 改成 SL，比较两个窗口尝试获取第一把锁后的局面。本地实验的第一个数是反序交错中有几个窗口拿不到第二把锁，第二个数是改用 scoped_lock 后完成了几笔交易。',
+  code:replayHeader+`
+int main() {
+    std::string a = "SL", b = "LS";
+    // A 先取得第一把锁，B 随后尝试自己的第一把锁
+    if (a[0] == b[0]) std::cout << "B WAITS"; // B 空手等待，A 可以继续
+    else std::cout << "A HOLDS " << a[0] << " B HOLDS " << b[0];
+}`,expected:'A HOLDS S B HOLDS L',
+  native:`#include <atomic>
+#include <iostream>
+#include <mutex>
+#include <thread>
+
+int main() {
+    std::mutex stock, ledger;
+    std::atomic<int> holding{0}, tried{0}, blocked{0};
+    auto probe = [&](std::mutex& first, std::mutex& second) {
+        std::lock_guard<std::mutex> own(first);
+        ++holding;
+        while (holding.load() != 2) std::this_thread::yield();
+        // 两人都持有第一把锁。非阻塞探测让实验能打印结果并退出。
+        if (!second.try_lock()) ++blocked;
+        else second.unlock();
+        ++tried;
+        while (tried.load() != 2) std::this_thread::yield();
+    };
+    std::thread a([&] { probe(stock, ledger); });
+    std::thread b([&] { probe(ledger, stock); });
+    a.join();
+    b.join();
+    int sales = 0;
+    auto sell = [&](std::mutex& first, std::mutex& second) {
+        std::scoped_lock guard(first, second); // 成组获取，避免相互抱锁等待
+        ++sales;
+    };
+    std::thread c([&] { sell(stock, ledger); });
+    std::thread d([&] { sell(ledger, stock); });
+    c.join();
+    d.join();
+    std::cout << blocked.load() << " " << sales << '\\n';
+}`,nativeExpected:'2 2',
+  task:'输入窗口 A、B 的锁顺序（各为 SL 或 LS）及长度 1 至 100 的 AB 调度串。每个字符让该窗口尝试获取下一把锁；失败则持有原锁等待下次调度，取得第二把锁则立即完成并释放两锁，已完成窗口忽略调度。输出完成数以及状态：双方均完成为 DONE；双方均已尝试并正互等对方持有的锁为 DEADLOCK；其余为 PENDING。',
+  tests:['SL LS ABAB|0 DEADLOCK','LS SL BABA|0 DEADLOCK','SL LS AABB|2 DONE','SL SL ABABBB|2 DONE','SL LS AB|0 PENDING','LS LS BA|0 PENDING','SL LS AA|1 PENDING','SL LS BBBBAA|2 DONE'],
+  hint:'为两把锁记录持有者，为每个窗口记录已获得的锁数和是否正在等待。单方阻塞时，另一方仍可能取得第二把锁。',
+  solution:replayHeader+`
+int main() {
+    std::string order[2], events;
+    std::cin >> order[0] >> order[1] >> events;
+    int step[2]{}, owner[2]{-1, -1}, finished = 0;
+    bool waiting[2]{};
+    for (char e : events) {
+        int w = e - 'A';
+        if (step[w] == 2) continue;
+        int lock = order[w][step[w]] == 'S' ? 0 : 1;
+        if (owner[lock] != -1) { waiting[w] = true; continue; }
+        waiting[w] = false;
+        owner[lock] = w;
+        if (++step[w] == 2) {
+            owner[0] = owner[1] = -1; // 一笔交易完成，一并释放
+            waiting[1-w] = false;     // 对方若曾阻塞，下次调度可重试
+            ++finished;
+        }
+    }
+    bool cycle = waiting[0] && waiting[1];
+    std::cout << finished << " " << (finished == 2 ? "DONE" : cycle ? "DEADLOCK" : "PENDING");
+}`,trace:['SL LS ABAB：A 先拿 S，B 先拿 L。此时两人还没请求第二把锁。','第三步 A 等 L，第四步 B 等 S；两个等待首尾相接，无人能释放，输出 0 DEADLOCK。'],
+  time:'O(m)，逐个处理 m 次调度。',space:'O(m)，保存调度串，锁状态占常数空间。'
 });
 
 for(const item of lifetimeCourse){
