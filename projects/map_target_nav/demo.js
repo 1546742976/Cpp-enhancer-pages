@@ -244,13 +244,14 @@
       }))throw new Error('反馈位置超出此地图范围，请检查地图和坐标系。');
   }
 
+  let restorePlan=null;
   async function backupAction(action){
     if(backupBusy)return;
-    backupBusy=true;renderHistory();
+    backupBusy=true;byId('restore-preview').disabled=true;renderHistory();
     const status=byId('backup-status');status.textContent='正在处理备份…';
     try {await historyReady;status.textContent=await action();}
     catch(error){status.textContent='备份操作未完成：'+error.message;}
-    finally{backupBusy=false;byId('backup-file').value='';renderHistory();}
+    finally{backupBusy=false;byId('restore-preview').disabled=false;byId('backup-file').value='';renderHistory();}
   }
 
   function exportHistory(all){
@@ -267,12 +268,98 @@
   }
   byId('backup-goal').onclick=()=>exportHistory(false);
   byId('backup-all').onclick=()=>exportHistory(true);
+  function closePreview(){
+    restorePlan=null;
+    byId('restore-preview').hidden=true;
+    byId('preview-groups').replaceChildren();
+  }
+  function showPreview(name,archive,existing){
+    const groups=new Map(),selected=new Set();
+    for(const record of archive.records){
+      if(!groups.has(record.goal))groups.set(record.goal,[]);
+      groups.get(record.goal).push(record);
+      if(!existing.has(record.uid))selected.add(record.uid);
+    }
+    restorePlan={archive,selected};
+    const count=archive.records.length;
+    byId('preview-summary').textContent=name+' · '+groups.size+' 个目标 · '+count+' 次导航 · 新增 '+selected.size+' 条 · 已存在 '+(count-selected.size)+' 条';
+    function updateCount(){
+      byId('preview-count').textContent='已勾选 '+selected.size+' 条新增记录';
+      byId('restore-confirm').disabled=selected.size===0;
+    }
+    function checkbox(text){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='checkbox';label.append(input,document.createTextNode(text));
+      return {label,input};
+    }
+    for(const [goal,rows] of groups){
+      const box=document.createElement('div');box.className='preview-group';
+      const group=checkbox('目标 ('+goal+') · '+rows.length+' 次导航');
+      const summary=document.createElement('p'),list=document.createElement('ul');
+      const available=[];
+      let seconds=0,errors=0;
+      function updateGroup(){
+        const checked=available.filter(item=>item.input.checked).length;
+        group.input.disabled=!available.length;
+        group.input.checked=checked>0 && checked===available.length;
+        group.input.indeterminate=checked>0 && checked<available.length;
+        updateCount();
+      }
+      for(const row of rows){
+        const stats=archive.comparisons.get(row.uid),already=existing.has(row.uid);
+        seconds+=stats.duration_s;errors+=stats.end_error_m;
+        const li=document.createElement('li'),detail=document.createElement('small');
+        const item=checkbox((already?'已存在':'新增')+' · '+row.file.name);
+        item.input.checked=!already;item.input.disabled=already;
+        if(!already)available.push({input:item.input,uid:row.uid});
+        item.input.onchange=()=>{
+          if(item.input.checked)selected.add(row.uid);else selected.delete(row.uid);
+          updateGroup();
+        };
+        detail.textContent=new Date(row.date).toLocaleString('zh-CN')+' · '+stats.status+' · 耗时 '+stats.duration_s.toFixed(2)+' s · 终点误差 '+stats.end_error_m.toFixed(3)+' m';
+        li.append(item.label,detail);list.append(li);
+      }
+      group.input.onchange=()=>{
+        for(const item of available){
+          item.input.checked=group.input.checked;
+          if(item.input.checked)selected.add(item.uid);else selected.delete(item.uid);
+        }
+        updateGroup();
+      };
+      summary.textContent='总耗时 '+seconds.toFixed(2)+' s · 平均终点误差 '+(errors/rows.length).toFixed(3)+' m · 新增 '+available.length+' 条 · 已存在 '+(rows.length-available.length)+' 条';
+      box.append(group.label,summary,list);byId('preview-groups').append(box);
+      updateGroup();
+    }
+    byId('restore-preview').hidden=false;
+  }
+  byId('restore-cancel').onclick=()=>{closePreview();byId('backup-status').textContent='已取消恢复。';};
   byId('backup-file').onchange=e=>{
     const file=e.target.files[0];if(!file)return;
     backupAction(async()=>{
+      closePreview();
       if(!historyDB)throw new Error('浏览器本地存储不可用，请允许存储后重试。');
-      const {records:batch,view}=await restoreHistoryBackup(file,free,validateMapFrames);
+      const archive=await restoreHistoryBackup(file,free,validateMapFrames,metric);
+      const existing=new Set();
+      await traceTransaction(historyDB,'readonly',store=>{
+        const request=store.index('uid').openKeyCursor();
+        request.onsuccess=()=>{
+          const cursor=request.result;
+          if(cursor){existing.add(cursor.key);cursor.continue();}
+        };
+        return request;
+      });
+      showPreview(file.name,archive,existing);
+      return '备份已校验。核对预览后，点击「恢复所选记录」。';
+    });
+  };
+  byId('restore-confirm').onclick=()=>{
+    if(!restorePlan?.selected.size)return;
+    backupAction(async()=>{
+      const {archive,selected}=restorePlan;
+      const batch=archive.records.filter(record=>selected.has(record.uid));
+      const view=archive.view;
       const added=await mergeTraceHistory(historyDB,batch);
+      closePreview();
       const saved=await traceTransaction(historyDB,'readonly',store=>store.getAll());
       const known=new Map(records.map(r=>[r.uid,r]));
       for(const entry of saved){

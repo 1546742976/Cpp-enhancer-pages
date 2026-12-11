@@ -62,7 +62,7 @@ async function makeHistoryBackup(records,view,metric){
   return archiveFiles(files);
 }
 
-async function restoreHistoryBackup(blob,validGoal,validRun){
+async function restoreHistoryBackup(blob,validGoal,validRun,metric){
   const files=await unpackHistory(blob);
   async function json(path){
     const part=files.get(path);
@@ -72,7 +72,7 @@ async function restoreHistoryBackup(blob,validGoal,validRun){
   const manifest=await json('manifest.json');
   if(manifest.format!=='map-target-nav-history'||manifest.version!==1||manifest.map!=='turtlebot3_world'||
      !Array.isArray(manifest.goals)||!manifest.goals.length)throw new Error('备份版本或地图不匹配。');
-  const records=[],seen=new Set();
+  const records=[],seen=new Set(),comparisons=new Map();
   for(const dir of manifest.goals){
     const match=/^goal-(\d+)-(\d+)$/.exec(dir);
     if(!match)throw new Error('目标目录无效。');
@@ -88,9 +88,10 @@ async function restoreHistoryBackup(blob,validGoal,validRun){
       if(!raw||raw.size>4*1024*1024||await csvHash(raw)!==row.sha256)throw new Error('原始 CSV 缺失或校验失败：'+row.name);
       const run=readLocalTrace(await raw.text(),point).run;
       validRun(run);
+      comparisons.set(row.uid,runComparison(run,metric));
       records.push({uid:row.uid,goal:point.join(','),date:row.imported,
         file:new File([raw],row.name,{type:'text/csv',lastModified:row.modified})});
     }
   }
-  return {records,view:manifest.view};
+  return {records,comparisons,view:manifest.view};
 }
