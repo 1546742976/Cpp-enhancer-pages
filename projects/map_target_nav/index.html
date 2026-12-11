@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>地图目标导航 · C++ 工程实践</title>
+<link rel="stylesheet" href="../../style.css">
+<style>
+body{background:#f5f5f7;color:#1d1d1f}
+main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
+.project header,.project section{background:white;border-radius:22px;padding:clamp(20px,5vw,44px);margin:16px 0}
+.project h1{font-size:clamp(32px,6vw,56px);letter-spacing:-.04em;line-height:1.12;margin:.4em 0}
+.project h2{font-size:clamp(22px,4vw,32px);line-height:1.3;margin:0 0 .5em}
+.project p{line-height:1.75}.project a{color:#0066cc}
+.project pre{background:#16191e;color:#f4f5f7;padding:16px;border-radius:12px;overflow-x:auto;line-height:1.6;font:14px/1.65 monospace}
+.project nav a{display:inline-block;padding:.5em .8em .5em 0}
+</style>
+</head>
+<body><main class="project">
+<nav aria-label="课程导航"><a href="../../index.html">首页</a><a href="../../courses.html#stage-4">工程实践课程</a></nav>
+<header><h1>让机器人走到地图上的红点</h1>
+<p>在 TurtleBot 3 的仿真地图副本上标一个目的地。OpenCV 找出红色连通域的质心，Eigen 将像素换算成地图上的米，ROS 2 节点随即把这个位置发给 Nav2。移动标记后，下一次运行会导航到新的位置。</p></header>
+<section><h2>准备环境与源码</h2>
+<p>使用 Ubuntu 24.04、Bash 和 ROS 2 Jazzy。首次安装 ROS 2 时，先完成<a href="../../lesson.html?lesson=115#nativeLab">软件源配置</a>。以下命令在新工作区下载本课的四份源码并构建节点。</p>
+<pre>sudo apt-get update
+sudo apt-get install -y build-essential cmake curl libopencv-dev python3-opencv libeigen3-dev \
+  python3-colcon-common-extensions ros-jazzy-ros-base ros-jazzy-nav2-bringup \
+  ros-jazzy-nav2-loopback-sim ros-jazzy-nav2-minimal-tb3-sim
+
+mkdir -p ~/map_target_ws/src/map_target_nav/src
+cd ~/map_target_ws/src/map_target_nav
+base=https://1546742976.github.io/Cpp-enhancer-pages/projects/map_target_nav
+for file in package.xml CMakeLists.txt src/navigate.cpp mark_map.py; do
+  curl -fSL "$base/$file" -o "$file" || break
+done
+cd ~/map_target_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select map_target_nav</pre>
+<nav aria-label="项目源码"><a href="CMakeLists.txt">CMake 配置</a><a href="package.xml">ROS 包清单</a><a href="src/navigate.cpp">C++ 导航节点</a><a href="mark_map.py">地图标注脚本</a></nav></section>
+<section><h2>终端 A · 启动仿真</h2>
+<pre>source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=46 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 launch nav2_bringup tb3_loopback_simulation.launch.py use_rviz:=False</pre>
+<p>等到出现 <code>Loopback simulator initialized</code>，保持终端 A 运行。Nav2 加载原始灰度地图，之后生成的彩色图片只供视觉节点读取。</p></section>
+<section><h2>终端 B · 标注目标并导航</h2>
+<pre>cd ~/map_target_ws
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+export ROS_DOMAIN_ID=46 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped \
+  "{header: {frame_id: map}, pose: {pose: {position: {x: -0.5, y: 2.0}, orientation: {w: 1.0}}}}"
+ros2 lifecycle get /bt_navigator</pre>
+<p>终端 A 应显示 <code>Received initial pose!</code>。如果还没收到，重新发布起点。等生命周期查询返回 <code>active [3]</code>，再运行下面的命令。</p>
+<pre>map="$(ros2 pkg prefix --share nav2_bringup)/maps/tb3_sandbox.pgm"
+python3 src/map_target_nav/mark_map.py "$map" target.png --pixel 210 143
+ros2 run map_target_nav navigate target.png --ros-args -p use_sim_time:=true</pre>
+<p>导航节点只接收图片路径，从图中独立计算质心。它通过 <code>/map</code> 读取尺寸、分辨率和原点，并在发送目标前检查质心所在的格子是否空闲。标注图需与原地图同尺寸、同方向且未经裁剪。</p></section>
+<section><h2>核对坐标与动作结果</h2>
+<p>地图高 384 格，分辨率 0.05 米，原点为 (−10, −10)，朝向角为零。图像第 143 行对应地图第 240 行。取格子中心，得到 x = −10 + (210 + 0.5) × 0.05 = 0.525 米，y = −10 + (240 + 0.5) × 0.05 = 2.025 米。代码还用 Eigen 处理地图原点带旋转的情况。</p>
+<pre id="run1">pixel=(210.000, 143.000) map=(0.525, 2.025) m
+goal accepted
+distance_remaining=1.096 m
+result=SUCCEEDED error_code=0</pre>
+<p>反馈距离来自规划路径，每次采样可能不同。验收时核对识别位置、发送的地图坐标，以及最终动作状态和错误码。</p>
+<h3>移动标记，再跑一次</h3>
+<pre>python3 src/map_target_nav/mark_map.py "$map" moved.png --pixel 195 143
+ros2 run map_target_nav navigate moved.png --ros-args -p use_sim_time:=true</pre>
+<pre id="run2">pixel=(195.000, 143.000) map=(-0.225, 2.025) m
+goal accepted
+distance_remaining=0.606 m
+result=SUCCEEDED error_code=0</pre>
+<p>红点向左移动 15 个像素，地图目标的 x 坐标随之减少 0.75 米。也可以把原始灰度图直接传给节点，观察它在发送目标前报告 <code>expected exactly one red component</code>。实验结束后在终端 A 按 Ctrl+C。</p></section>
+</main></body></html>
