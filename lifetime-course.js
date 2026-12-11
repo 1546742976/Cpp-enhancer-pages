@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–119 after the engineering collection.
+// Append permanent lesson IDs 117–122 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -57,6 +57,29 @@ int main() {
     b.reset(); // 最后一个强所有者释放，触发 ~Ticket()
     std::cout << slots << " " << watch.expired();
 }
+`;
+
+// A ticket's descriptive data can be copied independently of its owner.
+const ticketInfo=`#include <iostream>
+
+struct TicketInfo {
+    int seat;
+    static int copies;
+    explicit TicketInfo(int n) : seat(n) {}
+    TicketInfo(const TicketInfo& from) : seat(from.seat) { ++copies; } // 新对象，同一初始座号
+};
+int TicketInfo::copies = 0;
+`;
+const movableTicket=ticketInfo+`
+#include <memory>
+#include <utility>
+
+struct Ticket {
+    std::unique_ptr<TicketInfo> info;
+    explicit Ticket(int n) : info(std::make_unique<TicketInfo>(n)) {}
+    Ticket(const Ticket&) = delete;       // 一张凭证只能由一方持有
+    Ticket(Ticket&&) noexcept = default;  // 逐成员移动，unique_ptr 交接所有权
+};
 `;
 
 const lifetimeCourse=[
@@ -135,6 +158,120 @@ int main() {
 }
 `,
     trace:['输入 1，owner 与 hold 指向同一张 Ticket，强计数为 2。','owner 清空后仍有 hold，空闲数是 0，watch.expired() 为 0。','hold 清空后强计数归零，Ticket 析构并把空闲数加回 1。']
+  },{
+    title:'拷贝 · 座号副本还是原对象',topic:'拷贝构造与引用传参',
+    concept:'上一课的 Ticket 独占凭证。这次先取出可复制的票面资料 TicketInfo，记录一个座号。用已有左值初始化一个新的 TicketInfo，拷贝构造函数就用原座号初始化新对象。复制资料不会多发一张凭证。',
+    reason:'按值传入已有左值时，形参本身是新对象；绑定引用只给原对象另一个名字。观察 copies 和原座号：副本改座不影响原件，通过可写引用改座则会改变原件。',
+    pitfall:'TicketInfo b = a 是初始化；已有 b 之后执行 b = a 是赋值。这里的计数器只统计拷贝构造。本课使用具名左值，避免把临时对象的拷贝消除混入观察。',
+    guide:'先预测两次 +1 分别改了谁，再把 bumpCopy 的参数改为 TicketInfo&。重新运行，观察原座号和 copies。',
+    code:ticketInfo+`
+void bumpCopy(TicketInfo t) { ++t.seat; } // 传入具名左值，构造局部副本
+int main() {
+    TicketInfo a(7);
+    TicketInfo& alias = a; // 绑定引用，拷贝次数仍为 0
+    bumpCopy(a);           // 副本变为 8，函数结束后副本销毁
+    std::cout << a.seat << " ";
+    ++alias.seat;          // 直接修改原对象
+    std::cout << a.seat << " " << TicketInfo::copies;
+}
+`,expected:'7 8 1',
+    task:'输入初始座号 n（1 至 100）及模式 k。k=0 时把原票面按值传给函数，k=1 时按可写引用传入。函数把座号加 1 并打印修改后的值。返回后打印原件座号、拷贝构造次数。三个整数用空格分隔。',
+    tests:['7 0|8 7 1','7 1|8 8 0','1 0|2 1 1','100 1|101 101 0'],
+    hint:'分别实现按值与按引用的入口。执行相同的自增语句时，决定原件是否改变的是参数类型。',
+    solution:ticketInfo+`
+void changeCopy(TicketInfo t) { std::cout << ++t.seat << " "; }
+void changeOriginal(TicketInfo& t) { std::cout << ++t.seat << " "; }
+int main() {
+    int n, k;
+    std::cin >> n >> k;
+    TicketInfo a(n);
+    if (k == 0) changeCopy(a); // 左值初始化形参，copies 加 1
+    else changeOriginal(a);    // 引用直接绑定到 a
+    std::cout << a.seat << " " << TicketInfo::copies;
+}
+`,
+    trace:['输入 7 0，形参从 a 拷贝构造，copies 变为 1。','形参的座号加到 8 并输出；返回后原件仍为 7，最终输出 8 7 1。']
+  },{
+    title:'移动 · 把票面交给新持有人',topic:'移动构造与所有权转移',
+    concept:'沿用凭证的独占规则，本课把具体资源换成动态分配的票面资料。Ticket 用 unique_ptr 独占上一课的 TicketInfo。构造 Ticket b(std::move(a)) 时，新建了一个持有人 b。移动构造逐个移动成员，票面仍在原地址，a.info 变空。',
+    reason:'std::move(a) 是值类别转换。只有接收方实际执行移动操作，才会发生这个类规定的交接。a 仍活到作用域结束；空 unique_ptr 的析构不会销毁已交给 b 的票面。',
+    pitfall:'移动后的具体状态由类型决定。本例可以断言 a.info 为空，因为这里移动的是 unique_ptr。其他类型不能一概断言为空。',
+    guide:'先看单独的 std::move 后 a 是否持有，再比较移动构造前后的票面地址和拷贝次数。',
+    code:movableTicket+`
+int main() {
+    Ticket a(7);
+    auto* original = a.info.get();       // 借地址，当前由 a 持有
+    (void)std::move(a);                  // 只做转换，没有接收者
+    std::cout << bool(a.info) << " ";
+    Ticket b(std::move(a));              // 到这一行才转移所有权
+    std::cout << bool(a.info) << " " << (b.info.get() == original)
+              << " " << TicketInfo::copies;
+}
+`,expected:'1 0 1 0',
+    task:'输入座号 n（1 至 100）与 k（0 或 1）。创建 Ticket a；k=0 时只求值 std::move(a)，k=1 时从 a 移动构造 b。在各自的分支内输出：a 是否仍持有票面、当前持有人的座号、票面拷贝构造次数。布尔值用 0 或 1。',
+    tests:['7 1|0 7 0','7 0|1 7 0','1 1|0 1 0','100 0|1 100 0'],
+    hint:'交接后从 b 读取座号。在 b 生命周期内打印，避免从已变空的 a.info 读取。',
+    solution:movableTicket+`
+int main() {
+    int n, k;
+    std::cin >> n >> k;
+    Ticket a(n);
+    if (k == 1) {
+        Ticket b(std::move(a)); // b 接手原来的票面
+        std::cout << bool(a.info) << " " << b.info->seat;
+    } else {
+        (void)std::move(a);     // a 仍拥有票面
+        std::cout << bool(a.info) << " " << a.info->seat;
+    }
+    std::cout << " " << TicketInfo::copies;
+}
+`,
+    trace:['输入 7 1，先在动态存储区构造座号 7 的票面。','构造 b 时转移指针；a.info 为空，b 读出 7，票面的拷贝次数一直为 0。']
+  },{
+    title:'引用失效 · 持有人和票面谁还活着',topic:'借用引用与悬空',
+    concept:'同时跟踪两个引用：holder 绑定外层持有人 a，paper 绑定动态票面。把 a 移给内层 b 后，a 仍活着，holder 仍有效；票面也仍活着，paper 仍可读。两个引用都不会自动改绑。',
+    reason:'内层结束时 b 析构，其 unique_ptr 销毁票面。从这一刻起 paper 悬空。holder 绑定的是外层 a，仍可安全查询 holder.info 是否为空。判断引用有效性时，先写出被引用的那个对象，再定位它的寿命终点。例如 vector 扩容并重新分配存储时，指向旧元素的引用也会失效；引用变量本身还在作用域里，并不能保证元素还在原处。',
+    pitfall:'普通引用没有 expired()，无法靠读取旧地址或检查旧值是否变化来验证寿命。示例只在票面仍有所有者时读取 paper；销毁后通过控制流说明失效，不访问它。',
+    guide:'先预测内层块里哪些引用能读，再观察退出块后检查的是哪个对象。注释掉 reset，让 b 在块末尾自动释放，对照 paper 失效的两种时刻。',
+    code:movableTicket+`
+int main() {
+    Ticket a(7);
+    Ticket& holder = a;          // 借用外层持有人
+    TicketInfo& paper = *a.info; // 借用票面，不延长其寿命
+    {
+        Ticket b(std::move(a));
+        std::cout << bool(holder.info) << " " << paper.seat << " ";
+        b.info.reset();          // 票面此时析构，paper 从此悬空
+    }
+    std::cout << bool(holder.info); // a 仍在作用域；这里没有读取 paper
+}
+`,expected:'0 7 0',
+    task:'输入座号 n（1 至 100）、移动开关 m、提前释放开关 r（均为 0 或 1）。先借用 a 的票面。m=1 时在内层块移动构造 b，否则由 a 持有。若 r=1，在块内 reset 当前持有人的指针。分别在块内操作后和块结束后输出借用状态：票面仍存活则输出座号，否则输出 DEAD。判断依据是当前所有权，禁止读取已失效的引用。',
+    tests:['7 1 0|7 DEAD','7 0 0|7 7','7 1 1|DEAD DEAD','7 0 1|DEAD DEAD','100 0 0|100 100'],
+    hint:'每个检查点都知道唯一所有者是谁。先检查该指针，再决定是否可以通过 paper 读座号；第二个检查点只可能剩下 a。',
+    solution:movableTicket+`
+int main() {
+    int n, m, r;
+    std::cin >> n >> m >> r;
+    Ticket a(n);
+    TicketInfo& paper = *a.info;
+    auto report = [&](const Ticket& owner) {
+        if (owner.info) std::cout << paper.seat; // 仅在同一张票面仍受管时借用
+        else std::cout << "DEAD";
+    };
+    if (m == 1) {
+        Ticket b(std::move(a));
+        if (r == 1) b.info.reset();
+        report(b);
+    } else {
+        if (r == 1) a.info.reset();
+        report(a);
+    }
+    std::cout << " ";
+    report(a); // 内层 b 若曾持有票面，退出分支时已完成释放
+}
+`,
+    trace:['输入 7 1 0，票面从 a 交给 b，块内没有提前释放，借用仍能读出 7。','块结束时 b 析构并销毁票面，外层 a 为空；第二次检查输出 DEAD。']
   }
 ];
 for(const item of lifetimeCourse){
