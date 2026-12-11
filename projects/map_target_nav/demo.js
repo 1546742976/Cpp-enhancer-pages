@@ -17,7 +17,7 @@
   const metric = ([u,v]) => [origin[0]+(u+.5)*resolution, origin[1]+(height-v-.5)*resolution];
   const pixel = (x,y) => [(x-origin[0])/resolution-.5, height-.5-(y-origin[1])/resolution];
   const records=[];
-  let historyDB=null, activeRecord=null, selectionVersion=0;
+  let backupBusy=false, historyDB=null, activeRecord=null, selectionVersion=0;
   let overlays=new Set(), goalRecords=[];
   const swatches=['#973d91','#cc6016','#308044','#7754bb','#92651a'];
   function colorOf(entry) {
@@ -25,9 +25,11 @@
     const index=goalRecords.indexOf(entry);
     return swatches[index] || 'hsl('+Math.round(index*137.5%360)+' 58% 37%)';
   }
-  const historyReady=openTraceHistory().then(async db=>{
+  const historyReady=openTraceHistory(()=>{
+    byId('backup-status').textContent='请关闭其他打开此项目的旧版标签页，以完成已有历史升级。';
+  }).then(async db=>{
     const saved=await traceTransaction(db,'readonly',store=>store.getAll());
-    records.push(...saved);historyDB=db;
+    records.push(...saved);historyDB=db;byId('backup-status').textContent='';
   }).catch(()=>{/* Imports can still be compared during this session. */});
   let pendingImport = null, importVersion = 0;
   const chosenRun = () => activeRecord?.run || runs.find(r => r.pixel[0] === point[0] && r.pixel[1] === point[1]);
@@ -188,6 +190,9 @@
   }
   function renderHistory(){
     const goal=point.join(',');
+    byId('backup-goal').disabled=backupBusy || !records.some(r=>r.goal===goal);
+    byId('backup-all').disabled=backupBusy || !records.length;
+    byId('backup-file').disabled=backupBusy || !cells;
     const targets=byId('history-target');
     targets.replaceChildren();
     for(const key of new Set([goal,...records.map(r=>r.goal)])){
@@ -207,9 +212,9 @@
       const run=entry.run;
       const actions=document.createElement('div');actions.className='history-actions';
       if(run){
-        const last=run.frames.at(-1),[gx,gy]=metric(run.pixel);
+        const stats=runComparison(run,metric);
         const info=document.createElement('p');
-        info.textContent=run.status+' · 耗时 '+(run.end-run.accepted).toFixed(2)+' s · 终点误差 '+Math.hypot(last[1]-gx,last[2]-gy).toFixed(3)+' m';
+        info.textContent=run.status+' · 耗时 '+stats.duration_s.toFixed(2)+' s · 终点误差 '+stats.end_error_m.toFixed(3)+' m';
         card.append(info);
         const label=document.createElement('label'), check=document.createElement('input');
         check.type='checkbox';check.checked=overlays.has(entry) || entry===activeRecord;
@@ -232,9 +237,66 @@
       actions.append(download);card.append(actions);list.append(card);
     }
   }
+  function validateMapFrames(run){
+    if(run.frames.some(f=>{
+        const [u,v]=pixel(f[1],f[2]).map(Math.round);
+        return u<0 || v<0 || u>=width || v>=height;
+      }))throw new Error('反馈位置超出此地图范围，请检查地图和坐标系。');
+  }
+
+  async function backupAction(action){
+    if(backupBusy)return;
+    backupBusy=true;renderHistory();
+    const status=byId('backup-status');status.textContent='正在处理备份…';
+    try {await historyReady;status.textContent=await action();}
+    catch(error){status.textContent='备份操作未完成：'+error.message;}
+    finally{backupBusy=false;byId('backup-file').value='';renderHistory();}
+  }
+
+  function exportHistory(all){
+    return backupAction(async()=>{
+      const goal=point.join(',');
+      const batch=records.filter(r=>all || r.goal===goal);
+      const view={goal,active:activeRecord?.uid,overlays:[...overlays].map(r=>r.uid)};
+      const blob=await makeHistoryBackup(batch,view,metric);
+      const url=URL.createObjectURL(blob),link=document.createElement('a');
+      link.href=url;link.download='nav2-'+(all?'all':goal.replace(',','-'))+'-'+Date.now()+'.tar';
+      link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      return '已打包 '+batch.length+' 条记录。';
+    });
+  }
+  byId('backup-goal').onclick=()=>exportHistory(false);
+  byId('backup-all').onclick=()=>exportHistory(true);
+  byId('backup-file').onchange=e=>{
+    const file=e.target.files[0];if(!file)return;
+    backupAction(async()=>{
+      if(!historyDB)throw new Error('浏览器本地存储不可用，请允许存储后重试。');
+      const {records:batch,view}=await restoreHistoryBackup(file,free,validateMapFrames);
+      const added=await mergeTraceHistory(historyDB,batch);
+      const saved=await traceTransaction(historyDB,'readonly',store=>store.getAll());
+      const known=new Map(records.map(r=>[r.uid,r]));
+      for(const entry of saved){
+        const old=known.get(entry.uid);
+        if(!old)records.push(entry);
+        else if(old.temporary){old.id=entry.id;delete old.temporary;}
+      }
+      const target=batch.find(r=>r.goal===view?.goal)?.goal || batch[0].goal;
+      await choose(...target.split(',').map(Number),true);
+      if(view?.goal===target && target===point.join(',')){
+        activeRecord=goalRecords.find(r=>r.uid===view.active) || activeRecord;
+        if(Array.isArray(view.overlays) && view.active){
+          const ids=new Set(view.overlays);
+          overlays=new Set(goalRecords.filter(r=>r.run && ids.has(r.uid)));
+          if(activeRecord)overlays.add(activeRecord);
+        }
+        showComparison();renderHistory();
+      }
+      return '已恢复 '+added.length+' 条，跳过已有 '+(batch.length-added.length)+' 条。';
+    });
+  };
   byId('history-target').onchange=e=>choose(...e.target.value.split(',').map(Number),true);
   async function showImported({run,file}) {
-    const entry={goal:run.pixel.join(','),date:Date.now(),file};
+    const entry={uid:crypto.randomUUID(),goal:run.pixel.join(','),date:Date.now(),file};
     pendingImport=null;byId('confirm-trace').hidden=true;
     await historyReady;
     try {
@@ -260,10 +322,7 @@
       const csv=await file.text();
       if(version!==importVersion)return;
       const {run,tagged}=readLocalTrace(csv,point);
-      if(run.frames.some(f=>{
-        const [u,v]=pixel(f[1],f[2]).map(Math.round);
-        return u<0 || v<0 || u>=width || v>=height;
-      }))throw new Error('反馈位置超出此地图范围，请检查地图和坐标系。');
+      validateMapFrames(run);
       if(tagged)await showImported({run,file});
       else {
         pendingImport={run,file};

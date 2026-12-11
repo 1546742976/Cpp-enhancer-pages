@@ -40,6 +40,9 @@ main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
 <small>文件在当前浏览器内读取。导入后，可拖动时间轴比较从同一起点出发的青色预览虚线与蓝色反馈轨迹。</small></div>
 <div class="demo-controls local-tools" id="history-panel"><h3>仿真验证历史</h3>
 <label for="history-target">按目标查看</label><select id="history-target"></select>
+<div class="history-actions"><button type="button" id="backup-goal">导出当前目标</button><button type="button" id="backup-all">导出全部目标</button></div>
+<label for="backup-file">从另一台设备恢复历史（.tar）</label><input type="file" id="backup-file" accept=".tar,application/x-tar">
+<small>备份按目标包含原始 CSV 和对比结果。可直接选择整个包恢复；已有记录会自动跳过。</small><p id="backup-status" role="status"></p>
 <p id="history-state" role="status"></p><div id="history-list"></div>
 <small>蓝线随当前回放更新，勾选的对照轨迹完整显示。耗时从动作被接受算到终态；终点误差取最后一帧定位与红点中心的直线距离。原始 CSV 保存在此浏览器。</small></div>
 <small>地图取自 Nav2 Humble 的 <a href="https://github.com/ros-navigation/navigation2/tree/humble/nav2_bringup/maps">turtlebot3_world</a>。网页按项目公式演算；实测轨迹来自 Ubuntu 22.04 上 NavigateToPose 回调的 current_pose。时间轴约每 0.1 个仿真秒取一帧，并保留首尾反馈。实测 B 从实测 A 抵达的位置继续导航。</small></section>
@@ -98,4 +101,4 @@ goal accepted
 distance_remaining=0.335 m
 result=SUCCEEDED</pre>
 <p>红点向左移动 15 个像素，地图目标的 x 坐标随之减少 0.75 米。也可以把原始灰度图直接传给节点，观察它在发送目标前报告 <code>expected exactly one red component</code>。实验结束后在终端 A 按 Ctrl+C。</p></section>
-</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="demo.js"></script></body></html>
+</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="history-backup.js"></script><script src="demo.js"></script></body></html>
