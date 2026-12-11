@@ -778,3 +778,123 @@ for (int mask = 0; mask < states; ++mask) {
 }
 cout << dp.back();`,
 ['n=2 时空集合 00 有一个前缀，位置 1 可放 1 或 2，状态 01 与 10 各有一种方案。','从 01 加入 2，从 10 加入 1，均满足位置 2 的整除条件。两条路径汇入 11，方案数为 2。'],'O(n·2ⁿ)。','O(2ⁿ)。',['vector']);
+
+addPractice('LeetCode','600','https://leetcode.com/problems/non-negative-integers-without-consecutive-ones/','不含连续 1 的非负整数','数位动态规划',
+'输入整数 N（0 至 1000000000），输出闭区间 [0,N] 中二进制表示不含连续两个 1 的整数个数，计入 0。',
+['5|5','0|1','3|3','7|5','8|6','10|8'],
+{
+  concept:'从最高位向右构造数字。每一位只需记住两件事：前缀是否仍与上界相等，以及上一位是不是 1。dp[tight][last] 统计到当前位为止的合法前缀数。',
+  reason:'前缀仍贴着上界时，本位不能超过 N 的对应位。前缀已经更小时，本位可自由选 0 或 1。若上一位是 1，本位只能选 0。把旧状态的方案数加到新状态，最后对四个状态求和。',
+  pitfall:'固定长度并补前导 0，可以让每个整数恰好出现一次。初始只有一个空前缀，它紧贴上界，上一位按 0 处理。',
+  method:'逐位建立一张清零的新表，分别尝试允许的数位，再用新表替换旧表。'
+},'假设当前前缀已经小于上界。把上一位从 1 改为 0，观察下一位的选择数。',
+`int last = 1, choices = 0;
+for (int bit = 0; bit <= 1; ++bit) {
+    if (last && bit) continue; // 排除连续两个 1。
+    ++choices;
+}
+cout << choices;`,'1','只记录上一位，能区分可以自由选数位和仍受上界限制的前缀吗？',
+`int n;
+cin >> n;
+int high = 0;
+while ((n >> high) > 1) ++high;
+int dp[2][2] = {};
+dp[1][0] = 1; // 空前缀与上界相同。
+for (int i = high; i >= 0; --i) {
+    int limit = (n >> i) & 1;
+    int next[2][2] = {};
+    for (int tight = 0; tight <= 1; ++tight) {
+        for (int last = 0; last <= 1; ++last) {
+            for (int bit = 0; bit <= (tight ? limit : 1); ++bit) {
+                if (last && bit) continue;
+                next[tight && bit == limit][bit] += dp[tight][last];
+            }
+        }
+    }
+    for (int t = 0; t <= 1; ++t)
+        for (int b = 0; b <= 1; ++b) dp[t][b] = next[t][b];
+}
+cout << dp[0][0] + dp[0][1] + dp[1][0] + dp[1][1];`,
+['N=5 的二进制为 101。首位可选 0 或 1，只有 1 仍贴着上界。','处理第二位后，合法前缀为 00、01、10。前缀 10 仍与上界相等。','最后一位得到 000、001、010、100、101，对应 0、1、2、4、5，共 5 个。'],'O(B)，B 为二进制位数。','O(1)。');
+
+addPractice('LeetCode','834','https://leetcode.com/problems/sum-of-distances-in-tree/','树中距离之和','换根动态规划',
+'输入节点数 n（1 至 20000），随后 n−1 行输入无向树的边，编号 0 至 n−1，每条边长度为 1。按节点编号输出从各节点到全树所有节点的距离之和。',
+['4\n0 1\n1 2\n1 3|5 3 5 5','1|0','2\n1 0|1 1','4\n0 1\n1 2\n2 3|6 4 4 6','3\n2 0\n2 1|3 3 2'],
+{
+  concept:'先选 0 为根，求各点深度和每棵子树的大小。所有深度相加，就是根 0 到全树的距离和。',
+  reason:'把根从父节点 u 移到孩子 v，原来 v 子树中的 size[v] 个点各近一步，其余 n−size[v] 个点各远一步。因此 ans[v]=ans[u]+n−2×size[v]。沿每条边都这样传一次，就得到所有答案。',
+  pitfall:'size[v] 包含 v 本身，并且始终按最初以 0 为根的树计算。先自底向上求大小，再自顶向下传答案，不能颠倒这两个顺序。',
+  method:'记录一次从根向外的遍历顺序和父节点。逆序将子树大小累加给父节点，然后按正序用换根公式计算距离和。'
+},'试着把子树大小改为 1，比较根移入大子树和小子树时距离和的变化。',
+`int n = 4, size = 3, fromParent = 5;
+// 子树内每个点近一步，子树外每个点远一步。
+cout << fromParent - size + (n - size);`,'3','跨过父子之间的一条边时，哪些点会变近？哪些会变远？',
+`int n;
+cin >> n;
+vector<vector<int>> adj(n);
+for (int i = 1; i < n; ++i) {
+    int a, b;
+    cin >> a >> b;
+    adj[a].push_back(b);
+    adj[b].push_back(a);
+}
+vector<int> parent(n, -1), depth(n), size(n, 1), order{0};
+vector<long long> ans(n);
+for (int i = 0; i < n; ++i) {
+    int u = order[i];
+    ans[0] += depth[u];
+    for (int v : adj[u]) {
+        if (v == parent[u]) continue;
+        parent[v] = u;
+        depth[v] = depth[u] + 1;
+        order.push_back(v);
+    }
+}
+for (int i = n-1; i > 0; --i) {
+    int v = order[i];
+    size[parent[v]] += size[v]; // 先处理孩子。
+}
+for (int i = 1; i < n; ++i) {
+    int v = order[i];
+    ans[v] = ans[parent[v]] + n - 2 * size[v];
+}
+for (long long value : ans) cout << value << ' ';`,
+['以 0 为根，深度为 0、1、2、2，故 ans[0]=5。节点 1 的子树包含 1、2、3，大小为 3。','从 0 移到 1：三个点近一步，一个点远一步，ans[1]=5−3+1=3。','从 1 移到任一叶子：一个点近一步，三个点远一步，两片叶子的距离和都是 5。'],'O(n)。','O(n)。',['vector']);
+
+addPractice('LeetCode','688','https://leetcode.com/problems/knight-probability-in-chessboard/','骑士留在棋盘上的概率','概率动态规划',
+'输入棋盘边长 n（1 至 25）、步数 k（0 至 20）和起点行列 r c（从 0 开始）。骑士每步等概率选择八种马步之一，出界即离开。输出走完 k 步仍在棋盘上的概率，固定保留六位小数。',
+['3 2 0 0|0.062500','1 0 0 0|1.000000','1 1 0 0|0.000000','8 1 3 3|1.000000','3 1 0 0|0.250000'],
+{
+  concept:'用当前层 prob[r][c] 保存已经走过指定步数、仍在棋盘内且恰好位于该格的概率。开始时只有起点的概率为 1。',
+  reason:'从一格出发，八种方向各分到当前概率的八分之一。落点在棋盘内，就把这份概率累加到下一层的落点；出界的概率不再参与后续转移。最后一层所有格子的概率总和就是答案。',
+  pitfall:'即使角落只有两步能留在棋盘内，每步仍各占八分之一。每轮都要清空下一层，避免把不同步数的概率混在一起。',
+  method:'用两张棋盘逐层转移。步数为 0 时直接合计初始层，概率为 1；其余情况只对最终结果做输出格式化。'
+},'把角落的合法方向数从 2 改为 8，观察走一步后的留存概率。',
+`int legalMoves = 2;
+double probability = 1.0;
+// 八个方向始终等可能，包括会出界的方向。
+cout << fixed << setprecision(6) << probability * legalMoves / 8;`,'0.250000','为什么从角落出发时不能把起点概率平分给仅有的两个合法落点？',
+`int n, steps, r, c;
+cin >> n >> steps >> r >> c;
+vector<vector<double>> prob(n, vector<double>(n));
+prob[r][c] = 1;
+int dr[] = {1,1,-1,-1,2,2,-2,-2};
+int dc[] = {2,-2,2,-2,1,-1,1,-1};
+for (int step = 0; step < steps; ++step) {
+    vector<vector<double>> next(n, vector<double>(n));
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) {
+            for (int d = 0; d < 8; ++d) {
+                int y = i + dr[d], x = j + dc[d];
+                if (y >= 0 && y < n && x >= 0 && x < n)
+                    next[y][x] += prob[i][j] / 8; // 汇总所有到达途径。
+            }
+        }
+    }
+    prob.swap(next);
+}
+double total = 0;
+for (const auto &row : prob)
+    for (double value : row) total += value;
+cout << fixed << setprecision(6) << total;`,
+['3×3 棋盘从 (0,0) 出发，第一步的合法落点为 (1,2) 和 (2,1)，各有 1/8，总和为 1/4。','第二步从两个落点各有两个方向留在棋盘内，四条路径各占 1/64，合计 4/64=0.062500。'],'O((k+1)n²)，每格只枚举八种方向。','O(n²)。',['vector','iomanip']);
