@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–125 after the engineering collection.
+// Append permanent lesson IDs 117–128 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -372,6 +372,157 @@ void inspect(int n, int k, int j) {
   hint:'用 erase 返回值和新的 end() 比较。旧迭代器是否有效看 j<k，原票面是否存活看 j 是否等于 k。',
   trace:['输入 3 1 2，观察的是末票 3，删除的是票 2。','票 3 左移，erase 返回的新迭代器指向票 3，旧末元素迭代器失效。','座号 3 的票面还有所有者，输出 3 INVALID 3。'],
   time:'O(n)，删除时有 n−k−1 次后继元素移动赋值。',space:'O(n)，含队列和票面，操作使用常数辅助空间。'
+});
+
+// The browser runner replays a schedule. The companion programs use OS threads.
+const replayHeader = '#include <iostream>\n#include <string>\n';
+lifetimeCourse.push({
+  title:'线程与 join · 何时可以验票',topic:'线程生命周期与结果可见性',
+  concept:'主线程建好一张 Ticket，再启动工作线程，把票借给它验票。构造 std::thread 就可能开始执行任务。两个线程谁先执行下一行由调度决定。join() 会等待工作线程完成；它返回后，主线程可以读取工作线程写入的结果。',
+  reason:'借用票需要同时满足两个条件：Ticket 一直活到工作结束，主线程也不在工作线程写入时读取同一成员。把 join 放在读结果和退出作用域之前，两件事都有了保证。',
+  pitfall:'joinable() 表示线程对象仍关联一条执行线程，任务已经完成也可能为真。销毁一个仍 joinable 的 std::thread 会调用 std::terminate。detach() 不会延长被捕获对象的寿命。',
+  native:`#include <iostream>
+#include <thread>
+struct Ticket { int seat; bool checked = false; };
+
+int main() {
+    Ticket t{7};
+    std::thread worker([&t] { t.checked = true; }); // 借用仍存活的票
+    worker.join(); // 等待完成，之后才读取 checked
+    std::cout << t.seat << " " << t.checked << '\\n';
+}`, nativeExpected:'7 1',
+  guide:'网页用 D 表示工作完成，J 表示主线程调用 join，R 表示主线程想读票。把 D 放在 J 之前或之后，观察等待和读取的区别。',
+  code:replayHeader+`
+int main() {
+    bool done = false, joinStarted = false;
+    for (char event : std::string("JDR")) {
+        if (event == 'J') { joinStarted = true; std::cout << (done ? "READY " : "WAIT "); }
+        if (event == 'D') done = true; // 工作完成，已发起的 join 可以返回
+        if (event == 'R') std::cout << (done && joinStarted ? "CHECKED " : "EARLY ");
+    }
+}`,expected:'WAIT CHECKED',
+  task:'输入一串仅含 J、D、R 各一次的事件。D 为工作结束，J 为发起 join，R 为请求查看结果。输出两个词：调用 join 时是否需要等待（WAIT 或 READY）；在 R 的位置是否已有 join 返回的保证（SAFE 或 EARLY）。R 是日志观察点，EARLY 时不实际读取票。',
+  tests:['JDR|WAIT SAFE','DJR|READY SAFE','DRJ|READY EARLY','JRD|WAIT EARLY','RDJ|READY EARLY','RJD|WAIT EARLY'],
+  hint:'分别记录工作是否已结束、join 是否已发起。观察点必须在两个事件之后才能依靠 join 读取。',
+  solution:replayHeader+`
+int main() {
+    std::string log, wait, read;
+    std::cin >> log;
+    bool done = false, joined = false;
+    for (char e : log) {
+        if (e == 'D') done = true;
+        if (e == 'J') { wait = done ? "READY" : "WAIT"; joined = true; }
+        if (e == 'R') read = done && joined ? "SAFE" : "EARLY"; // 只分析日志
+    }
+    std::cout << wait << " " << read;
+}`,trace:['JDR：J 到来时 D 尚未发生，主线程需要等待。','D 到来后 join 可返回，R 处可以安全读结果，输出 WAIT SAFE。'],
+  time:'O(1)，固定三个事件。',space:'O(1)。'
+},{
+  title:'互斥锁 · 两个窗口争最后一张票',topic:'共享状态与互斥锁',
+  concept:'余票为 1 时，两个窗口若分别完成“检查”和“扣票”，都可能先看到有票。真实 C++ 中，对普通 int 的无同步冲突读写会造成数据竞争，程序行为未定义。要让每次售票成为一个完整操作，所有窗口都用同一把 mutex，持锁检查并扣票。',
+  reason:'lock_guard 在构造时取得锁，在离开作用域时自动解锁，包括提前 return。后来的窗口取得同一把锁后才能读取更新后的库存。哪个窗口抢先没有保证，成功售出的总数可以确定。',
+  pitfall:'把检查和扣减各自加锁仍可能超卖。即使把余票改为 atomic<int>，分开的 load 与递减也不能自动合成一次条件扣票。',
+  native:`#include <iostream>
+#include <mutex>
+#include <thread>
+struct TicketOffice {
+    int left = 1, sold = 0;
+    std::mutex gate;
+    void sell() {
+        std::lock_guard<std::mutex> lock(gate); // 检查与扣票共用临界区
+        if (left == 0) return; // lock 离开作用域时释放
+        --left;
+        ++sold;
+    }
+};
+int main() {
+    TicketOffice office;
+    std::thread a([&] { office.sell(); });
+    std::thread b([&] { office.sell(); });
+    a.join();
+    b.join(); // 两个窗口都已结束，再核对总数
+    std::cout << office.sold << " " << office.left << '\\n';
+}`,nativeExpected:'1 0',
+  guide:'网页给定拿锁顺序 AB。把它改成 BA，观察获票窗口变化，再对照本地真实线程的总销量。',
+  code:replayHeader+`
+int main() {
+    int left = 1;
+    for (char window : std::string("AB")) { // 一次循环代表一次完整临界区
+        if (left > 0) { --left; std::cout << window; }
+    }
+    std::cout << " " << left;
+}`,expected:'A 0',
+  task:'输入初始余票 n（0 至 100）和长度 1 至 100 的 AB 字符串，按给定的获锁顺序重放。每个窗口每次至多买一张。输出 A 和 B 的购票数及最终余票。',
+  tests:['1 AB|1 0 0','1 BA|0 1 0','0 AB|0 0 0','5 ABA|2 1 2','3 BBAA|1 2 0'],
+  hint:'沿获锁顺序逐个执行检查、扣票和登记。票数为零时跳过本次请求。',
+  solution:replayHeader+`
+int main() {
+    int left, a = 0, b = 0;
+    std::string order;
+    std::cin >> left >> order;
+    for (char window : order) {
+        if (left == 0) break;
+        --left; // 同一次售票的检查和扣票合在一起
+        if (window == 'A') ++a; else ++b;
+    }
+    std::cout << a << " " << b << " " << left;
+}`,trace:['1 AB：A 获锁，余票从 1 变为 0，A 记一张。','B 随后看到 0，输出 1 0 0。'],
+  time:'O(m)，m 为请求数。',space:'O(m)，存储输入顺序。'
+},{
+  title:'条件变量 · 等到有票再取',topic:'条件变量与等待谓词',
+  concept:'制票线程把一张票放进交接槽，取票线程可能先到。取票线程以 unique_lock 持锁，调用 cv.wait(lock, 谓词)。无票时 wait 原子地释放锁并等待，使制票线程有机会填槽；醒来时重新取得锁，再检查槽中是否有票。',
+  reason:'票槽是否有票是受同一把锁保护的共享状态。先放票再通知，取票者即使稍晚才开始等待，也会先看到谓词为真。通知本身不存票；虚假唤醒或另一个消费者先取走票时，仍须检查谓词。',
+  pitfall:'只调用 wait(lock) 而不检查条件，既可能错过早到的通知，也可能在无票时醒来。主线程应先启动生产者与消费者，再等待它们结束。',
+  native:`#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <thread>
+struct Ticket { int seat; };
+int main() {
+    std::mutex gate;
+    std::condition_variable cv;
+    Ticket slot{0}; // 0 表示空槽；所有并发访问都受 gate 保护
+    int received = 0;
+    std::thread buyer([&] {
+        std::unique_lock<std::mutex> lock(gate);
+        cv.wait(lock, [&] { return slot.seat != 0; });
+        received = slot.seat;
+        slot.seat = 0;
+    });
+    std::thread maker([&] {
+        { std::lock_guard<std::mutex> lock(gate); slot.seat = 7; }
+        cv.notify_one(); // 状态已经更新；消费者随后能重新取得锁
+    });
+    maker.join();
+    buyer.join();
+    std::cout << received << " " << slot.seat << '\\n';
+}`,nativeExpected:'7 0',
+  guide:'网页把调度拆成单步。W 表示消费者持锁检查，P 表示制票者放入一张票并通知。试试 WPW 与 PWW，找到真正取票的那一步。',
+  code:replayHeader+`
+int main() {
+    int stock = 0;
+    for (char step : std::string("WPW")) {
+        if (step == 'P') ++stock;
+        else if (stock == 0) std::cout << "WAIT ";
+        else { --stock; std::cout << "TAKE "; } // 醒来后持锁且有票才取
+    }
+}`,expected:'WAIT TAKE',
+  task:'给定长度 1 至 100 的 PW 字符串。共享票池初始为空。P 增加一张票并通知；每个 W 是消费者获得锁后检查谓词的一次机会（可由初次检查、通知或虚假唤醒引起）。有票则取一张，否则继续等待。输出取票次数、空等次数、剩余票数。',
+  tests:['WPW|1 1 0','PWW|1 1 0','WWW|0 3 0','PP|0 0 2','PPWPW|2 0 1'],
+  hint:'P 只改变库存，不代表消费者已经运行。W 必须依据检查当时的库存决定。',
+  solution:replayHeader+`
+int main() {
+    std::string steps;
+    std::cin >> steps;
+    int stock = 0, taken = 0, waited = 0;
+    for (char e : steps) {
+        if (e == 'P') ++stock;
+        else if (stock == 0) ++waited; // 谓词为假，继续等待
+        else { --stock; ++taken; }
+    }
+    std::cout << taken << " " << waited << " " << stock;
+}`,trace:['WPW：第一次检查票池为空，累计空等一次。','P 放票后库存为 1；下一次 W 取票，最终输出 1 1 0。'],
+  time:'O(m)，m 为事件数。',space:'O(m)，存储输入事件。'
 });
 
 for(const item of lifetimeCourse){

@@ -35,7 +35,7 @@
       <section class="study-card concept-card" aria-labelledby="studyTitle">
       <small id="topic"></small><a id="studyOrigin" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><h1 id="studyTitle"></h1>
       <div class="explain-panel">
-        <div id="lifetimePath" class="lesson-actions" hidden aria-label="Ticket 所有权主线"><a href="?lesson=117#studyTitle">对象生命周期</a><span aria-hidden="true"> → </span><a href="?lesson=118#studyTitle">RAII</a><span aria-hidden="true"> → </span><a href="?lesson=119#studyTitle">智能指针</a><span aria-hidden="true"> → </span><a href="?lesson=120#studyTitle">拷贝</a><span aria-hidden="true"> → </span><a href="?lesson=121#studyTitle">移动</a><span aria-hidden="true"> → </span><a href="?lesson=122#studyTitle">引用失效</a><span aria-hidden="true"> → </span><a href="?lesson=123#studyTitle">vector 扩容</a><span aria-hidden="true"> → </span><a href="?lesson=124#studyTitle">插入</a><span aria-hidden="true"> → </span><a href="?lesson=125#studyTitle">删除</a></div>
+        <div id="lifetimePath" class="lesson-actions" hidden aria-label="Ticket 所有权主线"><a href="?lesson=117#studyTitle">对象生命周期</a><span aria-hidden="true"> → </span><a href="?lesson=118#studyTitle">RAII</a><span aria-hidden="true"> → </span><a href="?lesson=119#studyTitle">智能指针</a><span aria-hidden="true"> → </span><a href="?lesson=120#studyTitle">拷贝</a><span aria-hidden="true"> → </span><a href="?lesson=121#studyTitle">移动</a><span aria-hidden="true"> → </span><a href="?lesson=122#studyTitle">引用失效</a><span aria-hidden="true"> → </span><a href="?lesson=123#studyTitle">vector 扩容</a><span aria-hidden="true"> → </span><a href="?lesson=124#studyTitle">插入</a><span aria-hidden="true"> → </span><a href="?lesson=125#studyTitle">删除</a><span aria-hidden="true"> → </span><a href="?lesson=126#studyTitle">线程与 join</a><span aria-hidden="true"> → </span><a href="?lesson=127#studyTitle">互斥锁</a><span aria-hidden="true"> → </span><a href="?lesson=128#studyTitle">条件变量</a></div>
         <p id="concept" class="explain-lead"></p>
         <aside id="syntaxSource" hidden><strong>C++ Core Guidelines</strong><p id="ruleNote"></p><a id="ruleLink" target="_blank" rel="noopener"></a></aside>
         <details id="nativeLab" hidden><summary>本地工具与 API 实验</summary><p id="nativeIntro"></p><div id="nativeFiles"></div><p><a href="projects/map_target_nav/index.html">综合项目 · 让机器人走到地图上的红点 ›</a></p></details>
@@ -81,6 +81,7 @@
       <section class="study-card lab-card" aria-labelledby="labStart">
       <h2 id="labStart">示例代码</h2><p id="demoGuide"></p>
       <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
+      <details id="threadNative" hidden><summary>本地实验 · 运行真实 C++ 线程</summary><p>将下列程序保存为 ticket.cpp，在 Linux 终端编译运行。</p><pre><code>g++ -std=c++17 -pthread ticket.cpp -o ticket &amp;&amp; ./ticket</code></pre><pre><code id="threadSource"></code></pre><p>预期输出 <code id="threadExpected"></code></p></details>
       <div class="demo-console"><div class="editor-tab">example.cpp</div><div id="demoEditor"></div>
       <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
       <footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer>

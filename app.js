@@ -307,6 +307,10 @@ function update(){
   const external=platformLessons[day-platformStart];
   const lifetime=lifetimeCourse[day-lifetimeStart];
   $('lifetimePath').hidden=!lifetime;
+  $('threadNative').hidden=!lifetime?.native;
+  $('threadNative').open=false;
+  $('threadSource').textContent=lifetime?.native || '';
+  $('threadExpected').textContent=lifetime?.nativeExpected || '';
   for(const anchor of [$('originLink'),$('studyOrigin')]){
     anchor.hidden=!external;
     if(external){
