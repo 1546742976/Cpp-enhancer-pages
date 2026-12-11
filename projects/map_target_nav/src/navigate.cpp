@@ -1,6 +1,7 @@
 #include <chrono>
 #include <cmath>
 #include <exception>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -74,8 +75,24 @@ int navigate(const std::string& filename) {
     goal.pose.pose.position.y = target.y();
     goal.pose.pose.orientation.w = 1.0;
     rclcpp_action::Client<Navigate>::SendGoalOptions options;
+    // 使用节点时钟记录回调时刻，与仿真时间同步。只记录 map 坐标系的反馈。
+    auto trace_path = node->declare_parameter<std::string>("trace_file", "");
+    std::ofstream trace;
+    if (!trace_path.empty()) {
+        trace.open(trace_path);
+        if (!trace) throw std::runtime_error("cannot open trace_file");
+        trace << "seconds,x,y,distance_remaining,recoveries,status\n" << std::fixed
+              << std::setprecision(6);
+    }
+    auto start = node->now();
     bool reported = false;
     options.feedback_callback = [&](auto, std::shared_ptr<const Navigate::Feedback> feedback) {
+        if (trace.is_open() && feedback->current_pose.header.frame_id == grid->header.frame_id) {
+            const auto& p = feedback->current_pose.pose.position;
+            trace << (node->now() - start).seconds() << ',' << p.x << ',' << p.y << ','
+                  << feedback->distance_remaining << ',' << feedback->number_of_recoveries
+                  << ",FEEDBACK\n";
+        }
         if (!reported && feedback->distance_remaining > 0) {
             std::cout << "distance_remaining=" << feedback->distance_remaining << " m" << std::endl;
             reported = true;
@@ -86,6 +103,7 @@ int navigate(const std::string& filename) {
         throw std::runtime_error("goal acknowledgement timeout");
     auto handle = sent.get();
     if (!handle) throw std::runtime_error("goal rejected");
+    if (trace.is_open()) trace << (node->now() - start).seconds() << ",,,,,ACCEPTED\n";
     std::cout << "goal accepted" << std::endl;
     auto result = client->async_get_result(handle);
     if (executor.spin_until_future_complete(result, 90s) != rclcpp::FutureReturnCode::SUCCESS) {
@@ -95,9 +113,12 @@ int navigate(const std::string& filename) {
     }
     auto outcome = result.get();
     bool success = outcome.code == rclcpp_action::ResultCode::SUCCEEDED;
-    std::cout << "result=" << (success ? "SUCCEEDED" : "UNSUCCESSFUL")
-              << " error_code=" << outcome.result->error_code << std::endl;
-    return success && outcome.result->error_code == 0 ? 0 : 1;
+    const char* status = success ? "SUCCEEDED" :
+        outcome.code == rclcpp_action::ResultCode::ABORTED ? "ABORTED" :
+        outcome.code == rclcpp_action::ResultCode::CANCELED ? "CANCELED" : "UNKNOWN";
+    if (trace.is_open()) trace << (node->now() - start).seconds() << ",,,,," << status << '\n';
+    std::cout << "result=" << status << std::endl;
+    return success ? 0 : 1;
 }
 
 int main(int argc, char** argv) {

@@ -2,7 +2,7 @@
 <package format="3">
   <name>map_target_nav</name>
   <version>0.1.0</version>
-  <description>Navigate to a visual marker on the Jazzy loopback simulation map.</description>
+  <description>Navigate to a visual marker on the Humble Gazebo simulation map.</description>
   <maintainer email="1546742976@users.noreply.github.com">Cpp-enhancer</maintainer>
   <license>MIT</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
