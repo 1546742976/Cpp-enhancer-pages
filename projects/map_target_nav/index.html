@@ -45,8 +45,10 @@ main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
 <small>备份按目标包含原始 CSV 和对比结果。选择备份后可预览每个目标，只恢复勾选的新增记录。</small><p id="backup-status" role="status"></p>
 <fieldset id="restore-preview" hidden><legend>导入预览</legend>
 <p id="preview-summary"></p><div class="history-actions"><label for="preview-filter">按本地对比筛选</label><select id="preview-filter"><option value="all">全部记录</option><option value="faster">耗时更短</option><option value="closer">终点误差更小</option><option value="both">两项都改善</option></select>
+<label>至少快 <input id="min-seconds" type="number" min="0" step="0.01" value="0" required disabled> 秒</label>
+<label>终点误差至少减少 <input id="min-meters" type="number" min="0" step="0.001" value="0" required disabled> 米</label>
 <button type="button" id="preview-select-matches">勾选全部筛选结果</button></div>
-<small>切换条件会清空勾选。改善条件仅匹配有本地对照的新增记录，按表中显示的变化判断。</small>
+<small>按表中显示的变化判断，恰好达到阈值也算达标。阈值为 0 时仅匹配有改善的记录。更改条件或阈值会清空勾选。</small>
 <p id="preview-matches" role="status"></p><div id="preview-groups"></div>
 <p id="preview-count" role="status"></p><div class="history-actions"><button id="restore-confirm" type="button" class="primary">恢复所选记录</button><button id="restore-cancel" type="button">取消</button></div></fieldset>
 <p id="history-state" role="status"></p><div id="history-list"></div>

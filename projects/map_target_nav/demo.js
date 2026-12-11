@@ -271,6 +271,7 @@
   function closePreview(){
     restorePlan=null;
     byId('preview-filter').onchange=null;
+    byId('min-seconds').oninput=null;byId('min-meters').oninput=null;
     byId('preview-select-matches').onclick=null;
     byId('restore-preview').hidden=true;
     byId('preview-groups').replaceChildren();
@@ -345,19 +346,30 @@
       return {label,input};
     }
     const filter=byId('preview-filter'),bulk=byId('preview-select-matches');
-    filter.value='all';
+    const secondsInput=byId('min-seconds'),metersInput=byId('min-meters');
+    secondsInput.value='0';metersInput.value='0';filter.value='all';
     let eligible=[];
     function matches(record,baseline){
       if(filter.value==='all')return true;
       if(existing.has(record.uid) || !baseline?.stats)return false;
       const stats=archive.comparisons.get(record.uid);
-      const faster=displayedChange(stats.duration_s,baseline.stats.duration_s,2)<0;
-      const closer=displayedChange(stats.end_error_m,baseline.stats.end_error_m,3)<0;
+      const timeGain=-displayedChange(stats.duration_s,baseline.stats.duration_s,2);
+      const errorGain=-displayedChange(stats.end_error_m,baseline.stats.end_error_m,3);
+      const faster=timeGain>0 && timeGain>=secondsInput.valueAsNumber;
+      const closer=errorGain>0 && errorGain>=metersInput.valueAsNumber;
       return filter.value==='faster'?faster:filter.value==='closer'?closer:faster && closer;
     }
     function renderFiltered(){
       eligible=[];
+      secondsInput.disabled=!['faster','both'].includes(filter.value);
+      metersInput.disabled=!['closer','both'].includes(filter.value);
       byId('preview-groups').replaceChildren();
+      const invalid=[secondsInput,metersInput].find(input=>!input.disabled && !input.validity.valid);
+      if(invalid){
+        bulk.disabled=true;
+        byId('preview-matches').textContent=invalid===secondsInput?'请输入非负秒数，最多两位小数。':'请输入非负米数，最多三位小数。';
+        updateCount();return;
+      }
       for(const [goal,allRows] of groups){
         const rows=allRows.filter(record=>matches(record,baselines.get(goal)));
         if(!rows.length)continue;
@@ -419,7 +431,7 @@
       for(const item of available)eligible.push(item.uid);
       updateGroup();
     }
-    filter.onchange=()=>{selected.clear();renderFiltered();};
+    filter.onchange=secondsInput.oninput=metersInput.oninput=()=>{selected.clear();renderFiltered();};
     bulk.onclick=()=>{
       for(const uid of eligible)selected.add(uid);
       renderFiltered();
