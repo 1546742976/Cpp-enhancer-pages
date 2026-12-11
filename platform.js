@@ -676,3 +676,105 @@ for (int gap = 2; gap < n; ++gap) {
 }
 cout << dp[0][n-1];`,
 ['端点为 [0,2,4,6]。相邻端点间都不用切，成本为 0。','区间 [0,4] 只有切点 2，成本为 4；区间 [2,6] 只有切点 4，成本也为 4。','整棍先切 2 的成本为 6+0+4，先切 4 为 6+4+0，最小值为 10。'],'O(k³)，k 为含两端点的位置数。','O(k²)。',['algorithm','limits','vector']);
+
+addPractice('洛谷','P1776','https://www.luogu.com.cn/problem/P1776','限量物品的最大价值','多重背包',
+'第一行输入物品种数 n 和容量 W（1≤n≤40，0≤W≤200）。随后每行输入一类物品的价值、重量和库存（价值 1 至 1000，重量 1 至 200，库存 0 至 30）。输出总重量不超过容量的最大价值。',
+['2 7\n3 2 2\n5 3 1|11','1 10\n3 2 2|6','1 0\n9 1 2|0','2 4\n9 1 0\n5 4 1|5','2 3\n5 5 2\n6 4 1|0'],
+{
+  concept:'每类物品可以取零件到库存上限之间的任意件数。用 old[c] 保存只考虑前几类物品时，容量不超过 c 能得到的最大价值。',
+  reason:'处理重量 w、价值 v 的新物品时，枚举件数 k，使 k 不超过库存且 k×w 不超过容量 c。候选价值是 old[c-k×w]+k×v。取所有候选中的最大值，得到新表的这一格。',
+  pitfall:'枚举件数时必须读取上一类算完的旧表。若读了本轮刚更新的状态，就可能把同一份库存算两遍。',
+  method:'每处理一类物品先复制上一轮状态。保留取零件的方案，再逐容量枚举可选件数。'
+},'将库存改为 1，看看容量 6 是否还能放入两件同类物品。',
+`int capacity = 6, stock = 2, best = 0;
+for (int k = 0; k <= stock && k * 2 <= capacity; ++k) {
+    // 每件重 2、价值 3，同时满足容量和库存限制。
+    best = max(best, k * 3);
+}
+cout << best;`,'6','容量装得下三件，但库存只有两件时，枚举应停在哪里？',
+`int n, capacity;
+cin >> n >> capacity;
+vector<int> best(capacity + 1);
+for (int i = 0; i < n; ++i) {
+    int value, weight, stock;
+    cin >> value >> weight >> stock;
+    const vector<int> old = best; // 固定上一类的结果。
+    for (int c = 0; c <= capacity; ++c) {
+        for (int k = 1; k <= stock && k * weight <= c; ++k) {
+            best[c] = max(best[c], old[c - k * weight] + k * value);
+        }
+    }
+}
+cout << best[capacity];`,
+['先处理价值 3、重 2 的两件物品。容量 4 和 7 的最大价值都是 6，库存已用完。','考虑重 3 的新物品：容量 7 时取零件得到 6，取一件得到 old[4]+5=11，最终选 11。'],'O(n(W+1)(K+1))，K 为最大库存。','O(W+1)。',['algorithm','vector']);
+
+addPractice('洛谷','P1352','https://www.luogu.com.cn/problem/P1352','没有上司的舞会','树形动态规划',
+'输入人数 n（1 至 2000），再输入每人的快乐值（−1000 至 1000），随后 n−1 对整数表示下属和直属上司的编号（1 至 n）。关系构成一棵树。直属上下级不能同时出席，可以无人出席，求最大快乐值。',
+['3\n5 4 3\n2 1\n3 1|7','1\n-5|0','3\n6 4 5\n1 2\n3 1|9','1\n8|8','4\n1 9 2 3\n1 2\n3 2\n4 2|9'],
+{
+  concept:'对每个节点 u 保存两个子树最优值。take[u] 要求 u 出席，skip[u] 要求 u 缺席。这样父节点能直接知道每棵子树在约束下能贡献多少。',
+  reason:'若 u 出席，每个直属下属 v 都只能缺席。若 u 缺席，各下属可独立选出席或缺席的较优方案。先算完孩子，再把贡献累加到父节点。',
+  pitfall:'只禁止直属上下级同时出席，祖孙可以一起出席。根节点的编号也不一定是 1。',
+  method:'找到没有上司的根，从根向下记录遍历顺序，再倒序合并子树。最后比较根出席和缺席的两个结果。'
+},'把上司的快乐值从 5 改为 9，看看舞会名单会怎样变化。',
+`int take = 5, skip = 0;
+for (int child : {4, 3}) {
+    // 这里孩子都是叶子。上司缺席时，叶子可以单独出席。
+    skip += max(0, child);
+}
+cout << max(take, skip);`,'7','上司缺席时，是否必须让每个下属都出席？',
+`int n;
+cin >> n;
+vector<int> take(n), skip(n), hasParent(n);
+vector<vector<int>> children(n);
+for (int &value : take) cin >> value;
+for (int i = 1; i < n; ++i) {
+    int child, parent;
+    cin >> child >> parent;
+    children[parent - 1].push_back(child - 1);
+    hasParent[child - 1] = 1;
+}
+int root = 0;
+while (hasParent[root]) ++root;
+vector<int> order{root};
+for (int i = 0; i < (int)order.size(); ++i) {
+    for (int v : children[order[i]]) order.push_back(v);
+}
+for (int i = n - 1; i >= 0; --i) {
+    int u = order[i];
+    for (int v : children[u]) {
+        take[u] += skip[v]; // 上司出席，孩子只能缺席。
+        skip[u] += max(take[v], skip[v]);
+    }
+}
+cout << max(take[root], skip[root]);`,
+['两个叶子的（出席，缺席）分别为 (4,0) 和 (3,0)。','根出席得到 5+0+0=5；根缺席得到 max(4,0)+max(3,0)=7，因此选两名下属。'],'O(n)。','O(n)。',['algorithm','vector']);
+
+addPractice('LeetCode','526','https://leetcode.com/problems/beautiful-arrangement/','优美的排列','状态压缩动态规划',
+'输入整数 n（1 至 15）。将 1 至 n 各用一次组成排列，每个位置 i 的数 x 必须满足 x 能被 i 整除或 i 能被 x 整除，位置从 1 开始。输出合法排列数。',
+['2|2','1|1','3|3','4|8','5|10'],
+{
+  concept:'用整数 mask 的第 x−1 位表示数字 x 是否已用。dp[mask] 记录恰好用掉这一组数字的合法前缀数。空前缀只有一种，因此 dp[0]=1。',
+  reason:'下一位置等于已用数字个数加 1。构造下一步时只需知道哪些数字还可选，以及当前位置，所以不同排列前缀可以合并进同一个状态。',
+  pitfall:'转移时要累加方案数。两个不同前缀即使使用同一批数字，也可能各自贡献一个完整排列。',
+  method:'按 mask 从小到大处理，每次加入一个未使用且满足整除条件的数。加入一位总会得到更大的 mask，所有数字都用完时读取答案。'
+},'把 mask 从 1 改为 2，观察加入数字 2 之前它是否已经被使用。',
+`int mask = 1, x = 2;
+int bit = 1 << (x - 1); // 数字 2 对应从右数第二位。
+cout << ((mask & bit) != 0) << " " << (mask | bit);`,'0 3','为什么不需要在状态里额外保存下一个位置？',
+`int n;
+cin >> n;
+int states = 1 << n;
+vector<long long> dp(states);
+dp[0] = 1;
+for (int mask = 0; mask < states; ++mask) {
+    int position = 1;
+    for (int bits = mask; bits; bits &= bits - 1) ++position;
+    for (int x = 1; x <= n; ++x) {
+        int bit = 1 << (x - 1);
+        if ((mask & bit) || (x % position && position % x)) continue;
+        dp[mask | bit] += dp[mask]; // 将当前前缀的全部方案延长一位。
+    }
+}
+cout << dp.back();`,
+['n=2 时空集合 00 有一个前缀，位置 1 可放 1 或 2，状态 01 与 10 各有一种方案。','从 01 加入 2，从 10 加入 1，均满足位置 2 的整除条件。两条路径汇入 11，方案数为 2。'],'O(n·2ⁿ)。','O(2ⁿ)。',['vector']);
