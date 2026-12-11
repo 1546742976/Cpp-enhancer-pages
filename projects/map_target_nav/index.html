@@ -23,13 +23,22 @@ main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
 <p>轻点浅色空闲区，逐步查看红点掩膜、米制坐标和路径。选择已采集的目标，还可以按时间回放本地 Gazebo 中的 Nav2 动作反馈。</p>
 <div class="step-nav" aria-label="演示步骤"><button>选取红点</button><button>OpenCV 识别</button><button>Eigen 变换</button><button>Nav2 导航</button></div>
 <div class="demo-layout"><div><div class="demo-frame"><canvas id="map-view" width="744" height="708" tabindex="0" aria-label="仿真地图，点选目标或使用方向键逐格移动红点"></canvas></div>
-<div class="demo-legend"><span style="--dot:#ed383e">目标</span><span style="--dot:#2975be">仿真反馈位置</span><span style="--dot:#323943">障碍</span><span style="--dot:#b6bec5">未知</span></div></div>
+<div class="demo-legend"><span style="--dot:#ed383e">目标</span><span class="preview-key">栅格预览</span><span style="--dot:#2975be">Nav2 实际轨迹</span><span style="--dot:#323943">障碍</span><span style="--dot:#b6bec5">未知</span></div></div>
 <div class="demo-controls"><label for="run-select">选择目标</label><select id="run-select"><option value="custom">自选地图位置</option><option value="0">实测 A · 像素 (210, 143)</option><option value="1">实测 B · 像素 (195, 143)</option></select>
 <h3 id="step-title"></h3><p id="step-description"></p><output id="step-values"></output>
 <p id="map-message" role="status" class="message"></p>
 <div id="replay-controls" hidden><label for="time-slider" id="time-label">回放进度</label><input id="time-slider" type="range" min="0" max="1000" value="0"><button type="button" id="play">播放回放</button></div>
 <button type="button" id="step-next" class="primary">下一步</button>
-</div></div><small>地图取自 Nav2 Humble 的 <a href="https://github.com/ros-navigation/navigation2/tree/humble/nav2_bringup/maps">turtlebot3_world</a>。网页按项目公式演算；实测轨迹来自 Ubuntu 22.04 上 NavigateToPose 回调的 current_pose。时间轴约每 0.1 个仿真秒取一帧，并保留首尾反馈。实测 B 从实测 A 抵达的位置继续导航。</small></section>
+</div></div>
+<div class="demo-controls local-tools"><h3>用本地 Gazebo 验证这个红点</h3>
+<p>先按下方步骤构建工作区，启动仿真并设置初始位姿。等 <code>/bt_navigator</code> 进入 active 状态，再把当前目标的命令复制到 Ubuntu 22.04 的 Bash 终端。</p>
+<button type="button" id="copy-goal" disabled>复制目标运行命令</button>
+<details id="command-details"><summary>查看当前目标命令</summary><pre id="goal-command" tabindex="0"></pre></details>
+<label for="trace-file">导入终端最后打印的 goal CSV</label>
+<input type="file" accept=".csv,text/csv" id="trace-file" disabled>
+<p id="trace-notice" role="status"></p><button type="button" id="confirm-trace" hidden></button>
+<small>文件在当前浏览器内读取。导入后，可拖动时间轴比较从同一起点出发的青色预览虚线与蓝色反馈轨迹。</small></div>
+<small>地图取自 Nav2 Humble 的 <a href="https://github.com/ros-navigation/navigation2/tree/humble/nav2_bringup/maps">turtlebot3_world</a>。网页按项目公式演算；实测轨迹来自 Ubuntu 22.04 上 NavigateToPose 回调的 current_pose。时间轴约每 0.1 个仿真秒取一帧，并保留首尾反馈。实测 B 从实测 A 抵达的位置继续导航。</small></section>
 
 <section><h2>准备环境与源码</h2>
 <p>使用 Ubuntu 22.04（Jammy）、Bash 和 ROS 2 Humble。首次安装 ROS 2 时，先按<a href="https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html">Humble 官方安装说明</a>启用 Universe 和 ROS 2 软件源。以下命令在新工作区下载本课的四份源码并构建节点。</p>
@@ -85,4 +94,4 @@ goal accepted
 distance_remaining=0.335 m
 result=SUCCEEDED</pre>
 <p>红点向左移动 15 个像素，地图目标的 x 坐标随之减少 0.75 米。也可以把原始灰度图直接传给节点，观察它在发送目标前报告 <code>expected exactly one red component</code>。实验结束后在终端 A 按 Ctrl+C。</p></section>
-</main><script src="replay-data.js"></script><script src="demo.js"></script></body></html>
+</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="demo.js"></script></body></html>
