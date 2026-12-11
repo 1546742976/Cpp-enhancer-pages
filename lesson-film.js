@@ -1,18 +1,18 @@
 // Frames describe a worked example. The editable program below runs independently.
 const filmEl=id=>document.getElementById(id);
-let film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false;
+let filmLesson, film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false;
 function pauseFilm(){
   clearInterval(filmTimer);
   filmTimer=undefined;
   filmEl('filmPlay').textContent=film && filmStep===film.frames.length-1?'重播':'播放';
 }
-function makeCheckpoint(lesson,{fields,frames,cue}){
+function makeCheckpoint(lesson,{fields,frames,cue},step,laneIndex){
   // Prefer the last changed result lane over an input lane. Earlier values in
   // that same lane make alternatives meaningful for numbers and sequences alike.
-  for(let lane=fields.length;lane>0;lane--){
+  for(let lane=laneIndex ?? fields.length;lane>0;lane--){
     const history=[...new Set(frames.map(frame=>frame[lane]))];
     if(history.length<2)continue;
-    for(let i=frames.length-1;i>0;i--){
+    for(let i=step ?? frames.length-1;i>0;i--){
       const correct=frames[i][lane];
       if(correct===frames[i-1][lane])continue;
       const alternatives=[frames[i-1][lane],...history.filter(v=>v!==correct&&v!==frames[i-1][lane])].slice(0,2);
@@ -29,11 +29,13 @@ function makeCheckpoint(lesson,{fields,frames,cue}){
 }
 const filmQuestions=new Map();
 for(const [lesson,story] of visualLessons){
-  const question=makeCheckpoint(lesson,story);
-  if(question)filmQuestions.set(lesson,question);
+  const questions=story.checks
+    ? story.checks.map(([step,lane,cue])=>makeCheckpoint(lesson,{...story,cue},step,lane))
+    : [makeCheckpoint(lesson,story)];
+  filmQuestions.set(lesson,questions.filter(Boolean));
 }
 function getFilmReviewQuestions(){
-  return [...filmQuestions.values()];
+  return [...filmQuestions.values()].flat();
 }
 function graphPart(tag,attrs,content){
   const part=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -108,7 +110,8 @@ function endQuestion(){
 function advanceFilm(){
   if(asking||filmStep>=film.frames.length-1)return;
   endQuestion();
-  if(checkpoint && filmStep+1===checkpoint.step){
+  checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.step===filmStep+1);
+  if(checkpoint){
     pauseFilm();
     asking=true;
     filmEl('filmPrompt').textContent=checkpoint.prompt;
@@ -142,7 +145,8 @@ function selectFilm(id){
   pauseFilm();endQuestion();
   film=visualLessons.get(id);filmGraph=filmGraphs[id];
   filmEl('lessonFilm').hidden=!film;
-  checkpoint=filmQuestions.get(id);
+  filmLesson=id;
+  checkpoint=undefined;
   if(!film)return;
   filmStep=0;
   filmEl('filmPlay').textContent='播放';
@@ -154,7 +158,8 @@ function selectFilm(id){
   paintFrame(false);
 }
 function retryFilmQuestion(question,savedAnswer){
-  if(!film || !checkpoint || checkpoint.id!==question.id)return false;
+  checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.id===question.id);
+  if(!film || !checkpoint)return false;
   pauseFilm();endQuestion();
   filmStep=checkpoint.step-1;
   paintFrame(false);

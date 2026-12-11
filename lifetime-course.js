@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–130 after the engineering collection.
+// Append permanent lesson IDs 117–132 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -664,6 +664,165 @@ int main() {
     std::cout << finished << " " << (finished == 2 ? "DONE" : cycle ? "DEADLOCK" : "PENDING");
 }`,trace:['SL LS ABAB：A 先拿 S，B 先拿 L。此时两人还没请求第二把锁。','第三步 A 等 L，第四步 B 等 S；两个等待首尾相接，无人能释放，输出 0 DEADLOCK。'],
   time:'O(m)，逐个处理 m 次调度。',space:'O(m)，保存调度串，锁状态占常数空间。'
+});
+
+const ticketQueueNative = `#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+
+class TicketOrders {
+    std::mutex gate;
+    std::condition_variable changed;
+    std::queue<int> orders;
+    bool closed = false;
+public:
+    bool submit(int id) {
+        {
+            std::lock_guard<std::mutex> lock(gate);
+            if (closed) return false; // 关闭与接单由同一把锁决定先后
+            orders.push(id);
+        }
+        changed.notify_one(); // 唤醒一位等待者；订单保存在队列中
+        return true;
+    }
+    bool take(int& id) {
+        std::unique_lock<std::mutex> lock(gate);
+        changed.wait(lock, [&] { return closed || !orders.empty(); });
+        if (orders.empty()) return false; // 走到这里意味着已关闭且已排空
+        id = orders.front();
+        orders.pop(); // 在同一临界区领取，其他窗口无法重复领取
+        return true;
+    }
+    void close() {
+        { std::lock_guard<std::mutex> lock(gate); closed = true; }
+        changed.notify_all(); // 所有等待者都需要重新判断是否退出
+    }
+};
+`;
+const queueReplayHeader = replayHeader + '#include <queue>\n';
+lifetimeCourse.push({
+  title:'订单队列 · 哪个窗口能取走队首',topic:'线程安全队列与多消费者',
+  concept:'把订单编号按到达顺序放进 FIFO 队列。窗口 A、B 进入 take 时先拿同一把互斥锁。队列还开放却没有订单时，wait 释放锁并休眠；生产者就能拿锁入队、解锁并 notify_one。通知没有指定窗口，也没有替窗口预留这张订单。',
+  reason:'窗口醒来后要重新获得锁并检查谓词。检查非空、读取 front 和 pop 必须在一次持锁期间完成。若另一个窗口先取走队首，醒来的窗口会发现队列又空了，继续等待。订单一旦离队，出票等耗时工作就可以在锁外进行。FIFO 约束领取顺序，两个窗口完成出票的顺序可以不同。',
+  pitfall:'单独把 empty、front、pop 各自加锁仍会留下交错的间隙。生产者先入队、窗口后到时，即使通知早已过去，窗口也能直接看到订单。',
+  guide:'网页按给定调度重放。试着交换 A、B，或让两张订单先到。展开本地实验可用两个真实线程各取一单；输出是两张订单的编号和，具体由哪个窗口领到哪张由调度决定。',
+  native:ticketQueueNative+`
+int main() {
+    TicketOrders orders;
+    int a = 0, b = 0;
+    std::thread first([&] { orders.take(a); });
+    std::thread second([&] { orders.take(b); });
+    orders.submit(101);
+    orders.submit(102);
+    first.join();
+    second.join(); // 两个窗口都已完成，再汇总各自结果
+    std::cout << a + b << '\\n';
+}`,nativeExpected:'203',
+  code:queueReplayHeader+`
+int main() {
+    std::queue<int> orders;
+    int id = 100;
+    for (char step : std::string("APB")) {
+        if (step == 'P') orders.push(++id); // 入队不会自动执行消费者
+        else if (orders.empty()) std::cout << step << ":WAIT ";
+        else {
+            std::cout << step << ":" << orders.front() << " ";
+            orders.pop(); // 模拟一次完整的持锁领取
+        }
+    }
+}`, expected:'A:WAIT B:101',
+  task:'输入长度 1 至 100 的 PAB 调度串。P 依次放入编号从 101 起的订单。A、B 表示该窗口获得锁并检查一次（也可表示醒来后的检查）。有单时取队首，否则记一次等待。依次输出 A 所取编号之和、B 所取编号之和、空等总次数和剩余订单数。',
+  tests:['APB|0 101 1 0','PPBA|102 101 0 0','PABA|101 0 2 0','ABP|0 0 2 1','PPP|0 0 0 3','PBPAPB|102 204 0 0'],
+  hint:'P 只入队。每次遇到 A 或 B，依据当时的队首决定输出归属，同一订单只出队一次。',
+  solution:queueReplayHeader+`
+int main() {
+    std::string events;
+    std::cin >> events;
+    std::queue<int> orders;
+    int next = 101, sum[2]{}, waits = 0;
+    for (char event : events) {
+        if (event == 'P') orders.push(next++);
+        else if (orders.empty()) ++waits;
+        else {
+            sum[event - 'A'] += orders.front(); // 按窗口登记订单号
+            orders.pop();
+        }
+    }
+    std::cout << sum[0] << " " << sum[1] << " " << waits << " " << orders.size();
+}`,trace:['APB：A 先检查空队列，等待一次。','P 将 101 入队；B 获锁取走 101。最终 A 合计 0，B 合计 101，队列为空。'],
+  time:'O(m)，逐次重放 m 个事件。',space:'O(m)，保存事件和待领订单。'
+},{
+  title:'订单队列 · 停止接单后排空退出',topic:'关闭队列与消费者退出',
+  concept:'同一个队列增加关闭协议。close 在锁内把 closed 设为真，随后 notify_all。之后 submit 拒绝新订单。窗口等待的谓词是 closed || !orders.empty()：关闭后窗口都可以通过等待点，但只要队列还有订单，就要继续领取。',
+  reason:'持锁检查时有三种情况：有单就取；无单且开放就等；无单且关闭才退出。close 与 submit 共用互斥锁，先成功入队的订单一定保留。最后一张订单被取走时，窗口也许还在锁外出票，主线程要 join 所有窗口后才能结算并销毁队列。',
+  pitfall:'若一看到 closed 就退出，会遗留余单。若关闭只 notify_one，其他睡眠中的窗口可能一直等下去。避免先 join 再 close，否则主线程可能等着永远收不到退出信号的窗口。',
+  guide:'网页演示关闭时队列还有一单，试试把关闭移到第一步。本地实验先接三单，再启动窗口并关闭队列。窗口可能先处理一些订单，也可能在关闭后才开始取单；核验结果应相同。输出依次为迟到订单是否被接收、处理数和所有处理完的订单编号。',
+  native:ticketQueueNative+`
+#include <algorithm>
+#include <vector>
+int main() {
+    TicketOrders orders;
+    for (int id : {101, 102, 103}) orders.submit(id);
+    std::vector<int> a, b;
+    auto work = [&](std::vector<int>& receipts) {
+        int id;
+        while (orders.take(id)) receipts.push_back(id); // 取单返回后已解锁
+    };
+    std::thread first([&] { work(a); });
+    std::thread second([&] { work(b); });
+    orders.close(); // 通知所有窗口；窗口和主线程的运行先后由调度决定
+    bool accepted = orders.submit(104); // 关闭后拒绝，不能混入已接订单
+    first.join();
+    second.join();
+    a.insert(a.end(), b.begin(), b.end());
+    std::sort(a.begin(), a.end()); // 排序核验每单恰好一次，不依赖窗口快慢
+    std::cout << accepted << " " << a.size();
+    for (int id : a) std::cout << " " << id;
+    std::cout << '\\n';
+}`,nativeExpected:'0 3 101 102 103',
+  code:queueReplayHeader+`
+int main() {
+    std::queue<int> q;
+    bool closed = false, exited[2]{};
+    int next = 101;
+    for (char e : std::string("PCPAB")) {
+        if (e == 'C') closed = true; // 停收，保留余单
+        else if (e == 'P') {
+            if (closed) std::cout << "REJECT ";
+            else q.push(next++);
+        } else if (!exited[e - 'A']) {
+            if (!q.empty()) { q.pop(); std::cout << "TAKE "; }
+            else if (closed) { exited[e - 'A'] = true; std::cout << "EXIT "; }
+            else std::cout << "WAIT ";
+        }
+    }
+}`,expected:'REJECT TAKE EXIT',
+  task:'输入长度 1 至 100 的 PCAB 事件串。P 提交一单；C 永久停止接单，可重复。A、B 表示对应窗口获锁检查一次：有单即取，空且开放就等待，空且关闭就退出。已退出窗口忽略后续调度。输出已取、拒绝、剩余订单数和退出窗口数。只统计事件串实际执行到的状态。',
+  tests:['PCPAB|1 1 0 1','CPPAB|0 2 0 2','PPCABAB|2 0 0 2','ABCP|0 1 0 0','PPPCBA|2 0 1 0','CCAAAB|0 0 0 2','PAB|1 0 0 0','PPC|0 0 2 0'],
+  hint:'关闭后优先检查库存。一个窗口取走最后一单，要等它下一次检查空队列时才记作退出。',
+  solution:replayHeader+`
+int main() {
+    std::string events;
+    std::cin >> events;
+    bool closed = false, exited[2]{};
+    int pending = 0, taken = 0, rejected = 0;
+    for (char e : events) {
+        if (e == 'C') closed = true;
+        else if (e == 'P') {
+            if (closed) ++rejected;
+            else ++pending;
+        } else {
+            int w = e - 'A';
+            if (exited[w]) continue;
+            if (pending > 0) { --pending; ++taken; } // 先处理已接受的订单
+            else if (closed) exited[w] = true;
+        }
+    }
+    std::cout << taken << " " << rejected << " " << pending << " " << exited[0] + exited[1];
+}`,trace:['PCPAB：第一单入队，C 停收，第二次 P 被拒。','A 领取最后一单。B 看到关闭且队列为空，退出；A 暂未再次检查。输出 1 1 0 1。'],
+  time:'O(m)，每个调度事件处理一次。',space:'O(m)，存储输入；状态计数占常数空间。'
 });
 
 for(const item of lifetimeCourse){
