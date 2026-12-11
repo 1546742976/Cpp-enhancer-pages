@@ -545,3 +545,65 @@ for(int step=0;step<n;++step){
 }
 cout<<total;`,
 ['从 (0,0) 起步进树，其余三点入树费分别是 [2, 5, 8]。挑最便宜的 (2,0) 花费 2 进树，顺便把后面两点接入费刷新成 [3, 6]。','接着花 3 接入 (2,3)，再把最后一点刷新成 3 并花 3 接入 (5,3)，总费用 2+3+3=8。'],'O(n²)，每轮选点和更新各扫描一次。','O(n)，不存完全图边表。',['vector','algorithm','cstdlib']);
+
+addPractice('LeetCode','300','https://leetcode.com/problems/longest-increasing-subsequence/','最长递增子序列','动态规划',
+'输入一行整数（最多 2000 个），输出严格递增子序列的最大长度。子序列保留原顺序，可以跳过元素。空行输出 0。',
+['3 1 2 2 4|3','7 7 7|1','9 6 3|1','|0','-2 5 -1 0 4|4'],
+{
+  concept:'令 dp[i] 表示以第 i 个数结尾的最长递增子序列长度。每个数都可以独自成段，因此初值为 1。',
+  reason:'检查所有更早的位置 j。只有 a[j] < a[i] 时，才可以把当前数接在那段子序列后面，用 dp[j] + 1 更新 dp[i]。最终答案是所有结尾中的最大值。',
+  pitfall:'相等的数不能延长严格递增子序列。最优子序列也可能在最后一个位置之前结束。',
+  method:'从左到右枚举结尾，对每个结尾扫描所有更早、更小的数，同时记录全局最大长度。'
+},'把第二个 2 改成 3，观察每个位置作为结尾时的长度。',
+`vector<int> a{1, 2, 2}, dp(a.size(), 1);
+for (int i = 0; i < (int)a.size(); ++i) {
+    for (int j = 0; j < i; ++j) {
+        // 只有严格更大的数可以接在后面。
+        if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);
+    }
+    cout << dp[i] << ' ';
+}`,'1 2 2','固定最后一个数时，哪些位置能做它的前驱？',
+`vector<int> a;
+int x;
+while (cin >> x) a.push_back(x);
+vector<int> dp(a.size(), 1);
+int best = 0;
+for (int i = 0; i < (int)a.size(); ++i) {
+    for (int j = 0; j < i; ++j) {
+        // 从一个更早且数值更小的位置延长。
+        if (a[j] < a[i]) dp[i] = max(dp[i], dp[j] + 1);
+    }
+    best = max(best, dp[i]); // 最优结尾不一定在末尾。
+}
+cout << best;`,
+['3 和 1 各自作为结尾时，长度都是 1。','第一个 2 可以接在 1 后面，长度为 2。第二个 2 不能接在相等的 2 后面，长度仍是 2。','4 接在任意一个 2 后面，长度为 3。整张表是 [1,1,2,2,3]。'],'O(n²)。','O(n)。',['vector','algorithm']);
+
+addPractice('LeetCode','72','https://leetcode.com/problems/edit-distance/','编辑距离','动态规划',
+'输入两行小写英文字母串，每行最多 500 个字符，可以为空。每次可插入、删除或替换一个字符，输出把第一串变成第二串所需的最少次数。',
+['cat\ncut|1','\nabc|3','abc\n|3','book\nbook|0','horse\nros|3','\n|0'],
+{
+  concept:'令 dp[i][j] 表示将源串前 i 个字符变成目标串前 j 个字符的最少操作数。空串变出 j 个字符要插入 j 次，删空 i 个字符要删除 i 次。',
+  reason:'末字符相同时沿用左上格。否则从上格删除一个源字符、从左格插入一个目标字符，或从左上格替换末字符，取三种代价的最小值再加 1。',
+  pitfall:'第 i 个字符在字符串中的下标是 i-1。第 0 行和第 0 列都是有效状态，需要先初始化。',
+  method:'按行填写前缀表，取右下角作为答案。每格只依赖已经算好的上方、左方和左上方。'
+},'把目标字符改成与源字符相同的字符，观察替换代价。',
+`char source = 'a', target = 'u';
+// 两个单字符前缀：上格与左格均为 1，左上格为 0。
+int removeCost = 1 + 1, insertCost = 1 + 1;
+int diagonalCost = 0 + (source != target);
+cout << min({removeCost, insertCost, diagonalCost});`,'1','把一个空串变成目标串需要几次插入？',
+`string a, b;
+getline(cin, a);
+getline(cin, b);
+int n = a.size(), m = b.size();
+vector<vector<int>> dp(n + 1, vector<int>(m + 1));
+for (int i = 0; i <= n; ++i) dp[i][0] = i; // 删除全部字符。
+for (int j = 0; j <= m; ++j) dp[0][j] = j; // 从空串逐个插入。
+for (int i = 1; i <= n; ++i) {
+    for (int j = 1; j <= m; ++j) {
+        int diagonal = dp[i-1][j-1] + (a[i-1] != b[j-1]);
+        dp[i][j] = min({dp[i-1][j] + 1, dp[i][j-1] + 1, diagonal});
+    }
+}
+cout << dp[n][m];`,
+['目标前缀依次为空串、c、cu、cut，初始行是 [0,1,2,3]。','加入源字符 c，得到 [1,0,1,2]。加入 a 时，ca 变成 cu 只需替换末字符，这一行是 [2,1,1,2]。','最后两个 t 相同，右下角沿用左上格的 1，答案为 1 次替换。'],'O(nm+n+m)。','O((n+1)(m+1))。',['vector','algorithm','string']);
