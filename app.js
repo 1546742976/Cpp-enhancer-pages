@@ -100,7 +100,7 @@ const tracks=[
   ['经典进阶 · 由易到难',[],[]],
   ['贪心、回溯与并查集 · 由易到难',[],[]],
   ['贪心',[],[]],['回溯',[],[]],['并查集',[],[]],
-  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]],['智能指针与所有权',[],Object.keys(ownershipLessons).map(id=>Number(id)-originalCount+1)]
+  ['图论进阶 · 由易到难',[],[]],['最短路',[],[]],['最小生成树',[],[]],['拓扑排序',[],[]],['智能指针与所有权',[],[...Object.keys(ownershipLessons),...lifetimeCourse.map((_,index)=>lifetimeStart+index)].map(id=>Number(id)-originalCount+1)]
 ];
 tracks.forEach(([label],i)=>$('track').add(new Option(label,i)));
 $('track').onchange=()=>{
@@ -305,6 +305,8 @@ function update(){
   demoEditor?.setValue(currentDemo());
   const v=day-originalCount;
   const external=platformLessons[day-platformStart];
+  const lifetime=lifetimeCourse[day-lifetimeStart];
+  $('lifetimePath').hidden=!lifetime;
   for(const anchor of [$('originLink'),$('studyOrigin')]){
     anchor.hidden=!external;
     if(external){
@@ -312,7 +314,7 @@ function update(){
       anchor.textContent=lab?'阅读官方文档 ↗':'查看平台原题 ↗';
     }
   }
-  $('topic').textContent=external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
+  $('topic').textContent=lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   setLessonText($('hint'),demos[day].hint);
@@ -332,7 +334,7 @@ function update(){
   $('traceOutput').textContent=expected;
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=input;$('note').value=localStorage['note'+day]||'';
-  $('reading').textContent=lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  $('reading').textContent=lifetime?'依次完成对象生命周期、RAII 和智能指针三课。在每个作用域边界标出尚存活的对象与资源所有者。':lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
   if(ownershipLessons[day]){
     const [intro,volumeOne]=ownershipLessons[day].books;
     $('reading').textContent='复盘时对照《C++20实践入门》'+intro[0]+'，以及《卷一》'+volumeOne[0]+'。标出哪一行改变了所有权，哪一行触发了析构。';
