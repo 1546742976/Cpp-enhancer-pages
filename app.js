@@ -69,6 +69,33 @@ function showCaseReview(){
 }
 if(requested!==null)localStorage.lesson=day;
 if(matchMedia('(max-width:760px)').matches)$('coursePicker').open=false;
+function updateTicketDirectory(id){
+  const section=ticketSection(id);
+  const directory=$('lifetimePath');
+  directory.hidden=!section;
+  directory.open=false;
+  if(!section)return;
+  $('ticketSummary').textContent='Ticket 目录 · '+section.title+' · 第 '+(id-lifetimeStart+1)+' / '+lifetimeCourse.length+' 课';
+  const groups=$('ticketGroups');
+  groups.replaceChildren();
+  let group;
+  for(const [index,lesson] of lifetimeCourse.entries()){
+    const lessonId=lifetimeStart+index;
+    const part=ticketSection(lessonId);
+    if(lessonId===part.first){
+      group=document.createElement('section');
+      const heading=document.createElement('h3');
+      heading.textContent=part.title;
+      group.append(heading);
+      groups.append(group);
+    }
+    const link=document.createElement('a');
+    link.href='?lesson='+lessonId+'#studyTitle';
+    link.textContent=lesson.topic;
+    if(lessonId===id)link.setAttribute('aria-current','page');
+    group.append(link);
+  }
+}
 function moduleExam(){
   const [,ids]=currentUnit;
   return ids.at(-1)===day ? 'quiz.html?exam='+ids[0] : '';
@@ -306,7 +333,7 @@ function update(){
   const v=day-originalCount;
   const external=platformLessons[day-platformStart];
   const lifetime=lifetimeCourse[day-lifetimeStart];
-  $('lifetimePath').hidden=!lifetime;
+  updateTicketDirectory(day);
   $('threadNative').hidden=!lifetime?.native;
   $('threadNative').open=false;
   $('threadSource').textContent=lifetime?.native || '';

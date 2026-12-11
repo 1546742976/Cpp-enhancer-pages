@@ -66,6 +66,8 @@ for(const [stageIndex,stage] of courseStages.entries()){
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
       const tags=[stageIndex===0?'语法复习':stageIndex===3?'工程实践':'算法学习',stage.name,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
+      const ticket=lifetimeCourse[id-lifetimeStart];
+      if(ticket)tags.push('Ticket',ticketSection(id).title,ticket.topic,ticket.reason,ticket.native);
       const pointers=demos[id].code.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|make_shared|make_unique)\b/g);
       if(pointers)tags.push('智能指针',...pointers);
       if(external)tags.push(external.source+' '+external.id);
@@ -82,12 +84,13 @@ for(const [stageIndex,stage] of courseStages.entries()){
 let searching=false;
 get('courseSearch').oninput=e=>{
   const query=e.target.value.trim().toLowerCase();
+  const terms=query.split(/\s+/);
   let total=0;
   for(const mod of catalogEntries){
     if(query&&!searching)mod.wasOpen=mod.contents.open;
     let count=0;
     for(const {item,keywords} of mod.entries){
-      const match=keywords.includes(query);
+      const match=terms.every(term=>keywords.includes(term));
       item.hidden=!match;
       if(match)count++;
     }

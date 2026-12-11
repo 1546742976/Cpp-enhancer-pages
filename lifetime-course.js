@@ -1,4 +1,4 @@
-// Append permanent lesson IDs 117–134 after the engineering collection.
+// Append permanent lesson IDs 117–136 after the engineering collection.
 const lifetimeStart=problems.length;
 const ticketLog=`#include <iostream>
 
@@ -994,9 +994,187 @@ int main() {
   time:'O(m)，每个事件至多处理一次。',space:'O(m)，保存调度串，状态占常数空间。'
 });
 
+const timedTicketNative = `#include <chrono>
+#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <string>
+#include <thread>
+using namespace std::chrono_literals;
+using Clock = std::chrono::steady_clock;
+
+class TicketOrders {
+    std::mutex gate;
+    std::condition_variable space, data;
+    std::queue<int> orders;
+    bool closed = false;
+public:
+    // 容量为 2。接单者给这一次等待分配相对时长。
+    const char* submit(int id, std::chrono::milliseconds budget) {
+        std::unique_lock<std::mutex> lock(gate);
+        bool ready = space.wait_for(lock, budget, [&] {
+            return closed || orders.size() < 2;
+        });
+        if (!ready) return "TIMEOUT"; // 最后一次检查仍然满且开放
+        if (closed) return "CLOSED"; // 停收优先，不能再入队
+        orders.push(id);
+        lock.unlock();
+        data.notify_one();
+        return "OK";
+    }
+    // 窗口传入绝对截止点，多次调用可共用同一个截止点。
+    const char* take(int& id, Clock::time_point deadline) {
+        std::unique_lock<std::mutex> lock(gate);
+        bool ready = data.wait_until(lock, deadline, [&] {
+            return closed || !orders.empty();
+        });
+        if (!ready) return "TIMEOUT";
+        if (orders.empty()) return "CLOSED"; // 关闭后优先取走余单
+        id = orders.front();
+        orders.pop();
+        lock.unlock();
+        space.notify_one();
+        return "OK";
+    }
+    void close() {
+        { std::lock_guard<std::mutex> lock(gate); closed = true; }
+        space.notify_all();
+        data.notify_all(); // 两端都可以结束等待
+    }
+};
+`;
+lifetimeCourse.push({
+  title:'限时接单 · wait_for 和 wait_until 怎么选',topic:'超时等待 · 相对时长与绝对截止点',
+  concept:'队列容量为 2。接单者 P 从第 0 毫秒开始，用 wait_for(lock, 50ms, pred) 等空位。Q 在第 20 毫秒加入，调用 wait_until(lock, deadline, pred)，沿用第 50 毫秒的截止点，只剩 30 毫秒。若 Q 改用一次新的 50ms 相对等待，它的截止点就到了第 70 毫秒。',
+  reason:'带谓词的 wait_for 在一次调用内使用同一个截止点。虚假唤醒或空位被抢后，它会重新检查条件，继续用剩余时间等待。若自己在循环里一次次调用完整时长的 wait_for，就会反复追加预算。跨步骤共用总预算时，用 steady_clock 计算一次 deadline，再传给 wait_until。',
+  pitfall:'带谓词的两个接口返回的是最后一次持锁检查的结果。false 表示到期时条件仍为假；true 还要区分关闭和资源可用。重获锁可能延迟返回，截止点无法保证线程恰好在那一刻运行。普通 mutex 的初次加锁也可能花时间。',
+  guide:'网页用毫秒模拟一次无效唤醒，把 20 改成 40，看看错误重启的等待会延长多少。本地用一满一空两个独立队列，让接单线程和窗口分别超时，再腾出空位用零等待重试。输出依次是满队提交、空队取单、重试结果和取出的订单号。',
+  native:timedTicketNative+`
+int main() {
+    TicketOrders full, empty;
+    full.submit(101, 0ms);
+    full.submit(102, 0ms);
+    const char *producer, *buyer;
+    std::thread p([&] { producer = full.submit(103, 30ms); });
+    std::thread a([&] {
+        int id;
+        auto deadline = Clock::now() + 30ms;
+        buyer = empty.take(id, deadline);
+    });
+    p.join();
+    a.join();
+    int first = 0;
+    full.take(first, Clock::now()); // 即使没有等待预算，也会先检查谓词
+    std::cout << producer << " " << buyer << " "
+              << full.submit(103, 0ms) << " " << first << '\\n';
+}`,nativeExpected:'TIMEOUT TIMEOUT OK 101',
+  code:replayHeader+`
+int main() {
+    int budget = 50, wake = 20;
+    int deadline = budget; // 从第 0 毫秒开始，谓词始终为假
+    std::cout << deadline - wake << " " // 剩余预算
+              << deadline << " "         // 固定截止点
+              << wake + budget;          // 错误示范：醒来后重新等完整时长
+}`,expected:'30 50 70',
+  task:'输入三个整数 d w t（1≤d≤1000，0≤w<d，w<t≤3000）。满队列从 0 开始等，w 时无效唤醒，t 时出现可用空位。分别求带谓词单次 wait_for(d)、wait_until(d)、在 w 重新调用完整 wait_for(d) 的结果。每项输出 OK 或 TIMEOUT，空格分隔。按理想调度，恰在截止点出现的空位先于最终检查生效。',
+  tests:['50 20 60|TIMEOUT TIMEOUT OK','50 20 50|OK OK OK','50 20 70|TIMEOUT TIMEOUT OK','50 20 71|TIMEOUT TIMEOUT TIMEOUT','10 0 11|TIMEOUT TIMEOUT TIMEOUT','100 30 31|OK OK OK','1 0 1|OK OK OK'],
+  hint:'前两次实验各自只有一个截止点 d。第三次实验额外开始一轮相对等待，截止点变成 w+d。',
+  solution:replayHeader+`
+int main() {
+    int d, w, t;
+    std::cin >> d >> w >> t;
+    auto outcome = [t](int deadline) {
+        return t <= deadline ? "OK" : "TIMEOUT"; // 题设先更新队列再检查
+    };
+    std::cout << outcome(d) << " " << outcome(d) << " " << outcome(w + d);
+}`,trace:['50 20 60：第 20 毫秒醒来仍满，原等待还剩 30 毫秒。','第 50 毫秒前两组超时。重启的等待延至 70，能在 60 时提交。'],time:'O(1)，比较三个截止点。',space:'O(1)，只保存时间与结果。'
+},{
+  title:'限时取单 · 超时、唤醒与停收',topic:'超时队列与安全退出',
+  concept:'空队列上窗口 A 等到第 30 毫秒，B 等到第 60 毫秒。即使 A 先收到通知，订单也可能被另一个窗口取走。A 重新获得锁时要检查 closed || !orders.empty()。若仍开放且为空，就等到原截止点；到期仍不满足才返回 TIMEOUT。',
+  reason:'TIMEOUT 结束这一次请求，队列仍可使用。close 持锁置位后同时广播给接单者和窗口。接单者看到 closed 就拒绝新单；窗口看到余单先取，关闭且空才返回 CLOSED。主线程先关闭、再 join，等待正在出票的窗口完成。',
+  pitfall:'等待返回 true 也可能只是因为关闭。超时后要由调用者决定重试还是放弃。不要反复拿过期的截止点轮询空队列；开始一轮新等待时再分配预算。',
+  guide:'动画先观察空队列，再切换到队满停收。网页可修改检查顺序。本地同时关闭一个满队列和一个空队列，输出接单者与空窗口的结果，随后打印满队列余单和最终退出状态。',
+  native:timedTicketNative+`
+int main() {
+    TicketOrders full, empty;
+    full.submit(101, 0ms);
+    full.submit(102, 0ms);
+    const char *producer, *buyer;
+    std::thread p([&] { producer = full.submit(103, 1min); });
+    std::thread b([&] {
+        int id;
+        buyer = empty.take(id, Clock::now() + 1min);
+    });
+    // 关闭可能先于线程进入等待。谓词同样能观察到关闭状态。
+    full.close();
+    empty.close();
+    p.join();
+    b.join();
+    std::cout << producer << " " << buyer;
+    int id;
+    for (;;) {
+        auto result = full.take(id, Clock::now()); // 已关闭，无须再等
+        if (std::string(result) != "OK") {
+            std::cout << " " << result << '\\n';
+            break;
+        }
+        std::cout << " " << id; // 在锁外处理余单
+    }
+}`,nativeExpected:'CLOSED CLOSED 101 102 CLOSED',
+  code:replayHeader+`
+int main() {
+    int used = 1;
+    bool closed = false;
+    for (char e : std::string("TTCT")) {
+        if (e == 'C') closed = true;
+        else if (used) { --used; std::cout << "TAKE "; }
+        else std::cout << (closed ? "CLOSED " : "TIMEOUT ");
+    }
+}`,expected:'TAKE TIMEOUT CLOSED',
+  task:'容量为 2，输入初始单数 n（0 至 2）和长度 1 至 100 的事件串。C 停收；P、T 分别表示一次提交或取单请求在截止点持锁做最终检查。每次请求独立。P 遇停收则拒绝，否则有空位就入队；T 有余单就取，否则停收时返回 CLOSED。开放时条件不满足记为超时。依次输出提交超时数、取单超时数、两端 CLOSED 总次数、成功取单数和余单数。',
+  tests:['2 PCTTT|1 0 1 2 0','0 TTCP|0 2 1 0 0','2 CPTTT|0 0 2 2 0','0 PTPPT|0 0 0 2 1','1 CTPT|0 0 2 1 0','2 PTPT|1 0 0 2 1','0 CTP|0 0 2 0 0'],
+  hint:'先分清接单和取单。接单优先检查关闭，取单优先检查库存。只有开放且无资源时才统计超时。',
+  solution:replayHeader+`
+int main() {
+    int used;
+    std::string events;
+    std::cin >> used >> events;
+    int full = 0, empty = 0, stopped = 0, taken = 0;
+    bool closed = false;
+    for (char e : events) {
+        if (e == 'C') closed = true;
+        else if (e == 'P') {
+            if (closed) ++stopped;
+            else if (used == 2) ++full;
+            else ++used;
+        } else if (used > 0) {
+            --used; // 停收后仍处理余单
+            ++taken;
+        } else if (closed) ++stopped;
+        else ++empty;
+    }
+    std::cout << full << " " << empty << " " << stopped << " "
+              << taken << " " << used;
+}`,trace:['2 PCTTT：P 到期时仍满，提交超时一次。C 停收，保留两单。','前两个 T 各取一单，第三个 T 看到关闭且空，输出 1 0 1 2 0。'],
+  time:'O(m)，逐个处理 m 次事件。',space:'O(m)，保存事件串，计数器使用常数空间。'
+});
+
 for(const item of lifetimeCourse){
   problems.push([item.title,item.task,...item.tests]);
   lessons.push([item.concept,item.trace.join(' ')]);
   demos.push({...item});
   solutions.push({method:item.hint,code:item.solution,trace:item.trace,time:item.time || 'O(1)，构造和释放操作次数有固定上限。',space:item.space || 'O(1)，同时存活的对象数有固定上限。'});
+}
+
+// Group the existing permanent IDs without changing module order or saved progress.
+const ticketSections = [
+  {title:'对象与所有权', first:117},
+  {title:'vector 与引用失效', first:123},
+  {title:'多线程与同步', first:126},
+  {title:'多线程与订单队列', first:131}
+];
+function ticketSection(id) {
+  if (!lifetimeCourse[id-lifetimeStart]) return;
+  return ticketSections.findLast(section=>id>=section.first);
 }

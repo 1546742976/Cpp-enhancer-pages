@@ -397,3 +397,10 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #syntaxSource,#nativeLab{margin:16px 0;padding:16px;background:#f5f5f7;color:#1d1d1f;border-radius:14px}
 #nativeLab summary{cursor:pointer;font-weight:650;min-height:44px}
 #nativeLab pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;color:#202124;padding:12px;border-radius:10px}
+
+#ticketGroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:20px;padding:18px 0}
+#ticketGroups h3{margin:0 0 6px;font-size:1rem}
+#ticketGroups a{display:block;padding:10px 8px;border-radius:10px;line-height:1.5}
+#ticketGroups a:hover,#ticketGroups [aria-current]{background:#eaf2ff;color:#045cb9}
+#ticketGroups [aria-current]{font-weight:600}
+#ticketSummary{color:#0066cc;line-height:1.5;padding:8px 0}
