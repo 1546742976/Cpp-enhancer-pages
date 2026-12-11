@@ -44,7 +44,10 @@ main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
 <label for="backup-file">从另一台设备恢复历史（.tar）</label><input type="file" id="backup-file" accept=".tar,application/x-tar">
 <small>备份按目标包含原始 CSV 和对比结果。选择备份后可预览每个目标，只恢复勾选的新增记录。</small><p id="backup-status" role="status"></p>
 <fieldset id="restore-preview" hidden><legend>导入预览</legend>
-<p id="preview-summary"></p><div id="preview-groups"></div>
+<p id="preview-summary"></p><div class="history-actions"><label for="preview-filter">按本地对比筛选</label><select id="preview-filter"><option value="all">全部记录</option><option value="faster">耗时更短</option><option value="closer">终点误差更小</option><option value="both">两项都改善</option></select>
+<button type="button" id="preview-select-matches">勾选全部筛选结果</button></div>
+<small>切换条件会清空勾选。改善条件仅匹配有本地对照的新增记录，按表中显示的变化判断。</small>
+<p id="preview-matches" role="status"></p><div id="preview-groups"></div>
 <p id="preview-count" role="status"></p><div class="history-actions"><button id="restore-confirm" type="button" class="primary">恢复所选记录</button><button id="restore-cancel" type="button">取消</button></div></fieldset>
 <p id="history-state" role="status"></p><div id="history-list"></div>
 <small>蓝线随当前回放更新，勾选的对照轨迹完整显示。耗时从动作被接受算到终态；终点误差取最后一帧定位与红点中心的直线距离。原始 CSV 保存在此浏览器。</small></div>

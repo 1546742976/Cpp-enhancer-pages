@@ -270,6 +270,8 @@
   byId('backup-all').onclick=()=>exportHistory(true);
   function closePreview(){
     restorePlan=null;
+    byId('preview-filter').onchange=null;
+    byId('preview-select-matches').onclick=null;
     byId('restore-preview').hidden=true;
     byId('preview-groups').replaceChildren();
   }
@@ -295,6 +297,9 @@
     }
     return baselines;
   }
+  function displayedChange(value,local,digits){
+    return Number((value-local).toFixed(digits));
+  }
   function comparisonTable(stats,baseline){
     const table=document.createElement('table');table.className='preview-comparison';
     table.setAttribute('aria-label','本次备份与同一目标的本地最近记录对比');
@@ -313,7 +318,7 @@
       tr.insertCell().textContent=value+' '+unit;
       const change=tr.insertCell();
       if(local===undefined){change.textContent='—';continue;}
-      const delta=stats[key]-local;
+      const delta=displayedChange(stats[key],local,digits);
       const magnitude=Math.abs(delta).toFixed(digits);
       change.textContent=Number(magnitude)===0?'持平':(delta<0?lower:higher)+' '+magnitude+' '+unit;
       change.className=delta<0?'delta-down':delta>0?'delta-up':'';
@@ -339,7 +344,30 @@
       input.type='checkbox';label.append(input,document.createTextNode(text));
       return {label,input};
     }
-    for(const [goal,rows] of groups){
+    const filter=byId('preview-filter'),bulk=byId('preview-select-matches');
+    filter.value='all';
+    let eligible=[];
+    function matches(record,baseline){
+      if(filter.value==='all')return true;
+      if(existing.has(record.uid) || !baseline?.stats)return false;
+      const stats=archive.comparisons.get(record.uid);
+      const faster=displayedChange(stats.duration_s,baseline.stats.duration_s,2)<0;
+      const closer=displayedChange(stats.end_error_m,baseline.stats.end_error_m,3)<0;
+      return filter.value==='faster'?faster:filter.value==='closer'?closer:faster && closer;
+    }
+    function renderFiltered(){
+      eligible=[];
+      byId('preview-groups').replaceChildren();
+      for(const [goal,allRows] of groups){
+        const rows=allRows.filter(record=>matches(record,baselines.get(goal)));
+        if(!rows.length)continue;
+        renderGroup(goal,rows);
+      }
+      bulk.disabled=eligible.length===0;
+      byId('preview-matches').textContent=eligible.length?'当前结果可勾选 '+eligible.length+' 条新增记录。':'当前条件没有可勾选的新增记录。';
+      updateCount();
+    }
+    function renderGroup(goal,rows){
       const box=document.createElement('div');box.className='preview-group';
       const group=checkbox('目标 ('+goal+') · '+rows.length+' 次导航');
       const summary=document.createElement('p'),list=document.createElement('ul');
@@ -357,7 +385,7 @@
         seconds+=stats.duration_s;errors+=stats.end_error_m;
         const li=document.createElement('li'),detail=document.createElement('small');
         const item=checkbox((already?'已存在':'新增')+' · '+row.file.name);
-        item.input.checked=!already;item.input.disabled=already;
+        item.input.checked=selected.has(row.uid);item.input.disabled=already;
         if(!already)available.push({input:item.input,uid:row.uid});
         item.input.onchange=()=>{
           if(item.input.checked)selected.add(row.uid);else selected.delete(row.uid);
@@ -388,8 +416,15 @@
         box.append(note);
       }
       box.append(list);byId('preview-groups').append(box);
+      for(const item of available)eligible.push(item.uid);
       updateGroup();
     }
+    filter.onchange=()=>{selected.clear();renderFiltered();};
+    bulk.onclick=()=>{
+      for(const uid of eligible)selected.add(uid);
+      renderFiltered();
+    };
+    renderFiltered();
     byId('restore-preview').hidden=false;
   }
   byId('restore-cancel').onclick=()=>{closePreview();byId('backup-status').textContent='已取消恢复。';};
