@@ -1,4 +1,12 @@
 // Browser exercises use standard C++; native labs below use the actual tools.
+// Shared by both Jazzy labs on a fresh Ubuntu Noble installation.
+const jazzySource = ['Ubuntu 24.04 · 首次配置 ROS 2 软件源（已配置可跳过）', `sudo apt-get update
+sudo apt-get install -y ca-certificates curl software-properties-common
+sudo add-apt-repository -y universe
+sudo install -d /usr/share/keyrings
+curl -fsSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key | sudo tee /usr/share/keyrings/ros-archive-keyring.gpg >/dev/null
+echo 'deb [signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] https://mirrors.tuna.tsinghua.edu.cn/ros2/ubuntu noble main' | sudo tee /etc/apt/sources.list.d/ros2.list
+sudo apt-get update`];
 const engineeringLabs = [
   {
     name:'CMake', title:'CMake · 从配置到链接', url:'https://cmake.org/cmake/help/latest/command/target_link_libraries.html',
@@ -27,8 +35,11 @@ const engineeringLabs = [
     demo:'int value = 100, threshold = 100;\n// 与 THRESH_BINARY 一样，等于阈值时仍是背景。\ncout << (value > threshold ? 255 : 0);',expected:'0',
     solution:'int threshold, pixel, count = 0;\ncin >> threshold;\nwhile (cin >> pixel) {\n    if (pixel > threshold) ++count; // 只累计前景。\n}\ncout << count;',
     trace:['99 和 100 没有超过 100，前景计数保持 0。','101 与 255 各使计数增加 1，最后为 2。'],headers:[],
-    native:'本地需要 OpenCV 4 开发包。示例直接创建灰度图，无需摄像头或图片文件。',
-    files:[['main.cpp','#include <opencv2/core.hpp>\n#include <opencv2/imgproc.hpp>\n#include <iostream>\nint main() {\n    cv::Mat gray = (cv::Mat_<unsigned char>(2,2) << 99,100,101,255);\n    cv::Mat mask;\n    cv::threshold(gray, mask, 100, 255, cv::THRESH_BINARY);\n    std::cout << cv::countNonZero(mask) << "\\n";\n}'],['Linux 编译与运行','c++ -std=c++17 main.cpp $(pkg-config --cflags --libs opencv4) -o pixels\n./pixels   # 输出 2']]
+    native:'Ubuntu 24.04，C++17。用 2×2 的灰度图验证阈值边界，独立目录中只需一个 main.cpp。',
+    files:[
+      ['安装核心与图像处理开发包','sudo apt-get update\nsudo apt-get install -y g++ libopencv-core-dev libopencv-imgproc-dev'],
+      ['main.cpp','#include <opencv2/core.hpp>\n#include <opencv2/imgproc.hpp>\n#include <iostream>\nint main() {\n    cv::Mat gray = (cv::Mat_<unsigned char>(2,2) << 99,100,101,255);\n    cv::Mat mask;\n    cv::threshold(gray, mask, 100, 255, cv::THRESH_BINARY);\n    std::cout << cv::countNonZero(mask) << "\\n";\n}'],['在 main.cpp 所在目录编译并运行','c++ -std=c++17 main.cpp -I/usr/include/opencv4 -lopencv_imgproc -lopencv_core -o pixels\n./pixels'],
+      ['实测标准输出','2']]
   },
   {
     name:'Eigen',title:'Eigen · 矩阵乘法与坐标变换',url:'https://libeigen.gitlab.io/eigen/docs-nightly/group__TutorialMatrixClass.html',
@@ -40,8 +51,11 @@ const engineeringLabs = [
     demo:'int x = 2, y = 3;\n// 旋转矩阵的两行分别求出横、纵坐标。\ncout << -y << " " << x;',expected:'-3 2',
     solution:'int x, y;\ncin >> x >> y;\n// 使用原始坐标计算两个分量。\ncout << -y << " " << x;',
     trace:['第一行与 (2,3) 点积得到 0×2−3=−3。','第二行得到 2，结果为 (−3,2)。'],headers:[],
-    native:'本地需要 Eigen 开发包及其 CMake 配置。Eigen 的矩阵运算由头文件提供，导入目标提供正确的包含目录。',
-    files:[['main.cpp','#include <Eigen/Core>\n#include <iostream>\nint main() {\n    Eigen::Matrix2d rotation;\n    rotation << 0, -1, 1, 0;\n    const Eigen::Vector2d p(2, 3);\n    std::cout << (rotation * p).transpose() << "\\n";\n}'],['CMakeLists.txt','cmake_minimum_required(VERSION 3.16)\nproject(rotation LANGUAGES CXX)\nfind_package(Eigen3 REQUIRED NO_MODULE)\nadd_executable(rotation main.cpp)\ntarget_compile_features(rotation PRIVATE cxx_std_17)\ntarget_link_libraries(rotation PRIVATE Eigen3::Eigen)'],['在工程目录运行','cmake -S . -B build\ncmake --build build\n./build/rotation   # 输出 -3 和 2']]
+    native:'Ubuntu 24.04，C++17。在同一目录保存 main.cpp 和 CMakeLists.txt。Eigen 的矩阵运算由头文件提供，导入目标提供正确的包含目录。',
+    files:[
+      ['安装构建工具和头文件','sudo apt-get update\nsudo apt-get install -y build-essential cmake libeigen3-dev'],
+      ['main.cpp','#include <Eigen/Core>\n#include <iostream>\nint main() {\n    Eigen::Matrix2d rotation;\n    rotation << 0, -1, 1, 0;\n    const Eigen::Vector2d p(2, 3);\n    std::cout << (rotation * p).transpose() << "\\n";\n}'],['CMakeLists.txt','cmake_minimum_required(VERSION 3.16)\nproject(rotation LANGUAGES CXX)\nfind_package(Eigen3 REQUIRED NO_MODULE)\nadd_executable(rotation main.cpp)\ntarget_compile_features(rotation PRIVATE cxx_std_17)\ntarget_link_libraries(rotation PRIVATE Eigen3::Eigen)'],['在工程目录运行','cmake -S . -B build\ncmake --build build\n./build/rotation'],
+      ['实测标准输出（空格用于对齐）','-3  2']]
   },
   {
     name:'ROS 2',title:'ROS 2 · 节点、话题与消息',url:'https://docs.ros.org/en/jazzy/Tutorials/Beginner-Client-Libraries/Writing-A-Simple-Cpp-Publisher-And-Subscriber.html',
@@ -53,8 +67,11 @@ const engineeringLabs = [
     demo:'deque<int> samples{10, 20};\nsamples.push_back(30);\n// 缓存深度为 2，移除最旧的样本。\nsamples.pop_front();\ncout << samples.front();',expected:'20',
     solution:'int depth, value;\ncin >> depth;\ndeque<int> samples;\nwhile (cin >> value) {\n    samples.push_back(value);\n    if ((int)samples.size() > depth) samples.pop_front();\n}\nfor (int sample : samples) cout << sample << " ";',
     trace:['先收到 10、20，缓存变成 [10,20]。','收到 30 后淘汰 10，留下 [20,30]。'],headers:['deque'],
-    native:'本地 Linux 实验需要 ROS 2 Jazzy、rclcpp、std_msgs、ament_cmake 与 colcon。两个终端均先加载 /opt/ros/jazzy/setup.bash。',
-    files:[['在空工作区创建包','source /opt/ros/jazzy/setup.bash\nmkdir -p src && cd src\nros2 pkg create --build-type ament_cmake --dependencies rclcpp std_msgs -- sensor_lab\ncd ..'],['src/sensor_lab/src/listener.cpp','#include <memory>\n#include <rclcpp/rclcpp.hpp>\n#include <std_msgs/msg/int32.hpp>\nint main(int argc, char** argv) {\n    rclcpp::init(argc, argv);\n    auto node = std::make_shared<rclcpp::Node>("reader");\n    using Reading = std_msgs::msg::Int32;\n    auto sub = node->create_subscription<Reading>("reading", 3,\n        [node](Reading::ConstSharedPtr msg) {\n            RCLCPP_INFO(node->get_logger(), "reading=%d", msg->data);\n        });\n    rclcpp::spin(node);\n    rclcpp::shutdown();\n}'],['在生成的 CMakeLists.txt 的 ament_package() 前加入','add_executable(listener src/listener.cpp)\nament_target_dependencies(listener rclcpp std_msgs)\ninstall(TARGETS listener DESTINATION lib/${PROJECT_NAME})'],['工作区根目录运行','colcon build --packages-select sensor_lab\nsource install/setup.bash\nros2 run sensor_lab listener'],['另一终端发送一次读数','source /opt/ros/jazzy/setup.bash\nros2 topic pub --once /reading std_msgs/msg/Int32 "{data: 42}"\n# 订阅者终端显示 reading=42']]
+    native:'Ubuntu 24.04、ROS 2 Jazzy、Bash。终端 A 从空工作区构建并保持订阅者运行；终端 B 等待订阅者匹配后再发送一条消息。',
+    files:[jazzySource,
+      ['安装编译器、ROS 2 和工作区工具','sudo apt-get install -y build-essential cmake python3-colcon-common-extensions ros-jazzy-ros-base'],
+      ['终端 A · 在新的工作区创建包','source /opt/ros/jazzy/setup.bash\nmkdir -p ~/cpp-labs/ros_ws/src && cd ~/cpp-labs/ros_ws/src\nros2 pkg create --build-type ament_cmake --dependencies rclcpp std_msgs -- sensor_lab\ncd ..'],['src/sensor_lab/src/listener.cpp','#include <memory>\n#include <rclcpp/rclcpp.hpp>\n#include <std_msgs/msg/int32.hpp>\nint main(int argc, char** argv) {\n    rclcpp::init(argc, argv);\n    auto node = std::make_shared<rclcpp::Node>("reader");\n    using Reading = std_msgs::msg::Int32;\n    auto sub = node->create_subscription<Reading>("reading", 3,\n        [node](Reading::ConstSharedPtr msg) {\n            RCLCPP_INFO(node->get_logger(), "reading=%d", msg->data);\n        });\n    rclcpp::spin(node);\n    rclcpp::shutdown();\n}'],['在生成的 CMakeLists.txt 的 ament_package() 前加入','add_executable(listener src/listener.cpp)\nament_target_dependencies(listener rclcpp std_msgs)\ninstall(TARGETS listener DESTINATION lib/${PROJECT_NAME})'],['终端 A · 从工作区根目录构建并运行','cd ~/cpp-labs/ros_ws\ncolcon build --packages-select sensor_lab\nsource install/setup.bash\nexport ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST\nros2 run sensor_lab listener'],['终端 B · 发布一条读数','source /opt/ros/jazzy/setup.bash\nexport ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST\nros2 topic pub --once -w 1 /reading std_msgs/msg/Int32 "{data: 42}"'],
+      ['实测输出','Summary: 1 package finished\n终端 B：publishing #1: std_msgs.msg.Int32(data=42)\n终端 A：[reader]: reading=42\n按 Ctrl+C 结束订阅。']]
   },
   {
     name:'Nav2',title:'Nav2 · 导航动作与反馈',url:'https://docs.nav2.org/jazzy/getting_started/nav2_behavior_trees/',
@@ -66,8 +83,23 @@ const engineeringLabs = [
     demo:'string event = "0";\n// 改为 SUCCEEDED，对比距离反馈和终态事件。\nstring status = "RUNNING";\nif (event == "SUCCEEDED") status = event;\ncout << status;',expected:'RUNNING',
     solution:'string event;\ncin >> event;\nstring status = event == "REJECT" ? "REJECTED" : "RUNNING";\nwhile (cin >> event) {\n    // 距离反馈不覆盖动作状态。\n    if (event == "SUCCEEDED" || event == "ABORTED" || event == "CANCELED") status = event;\n}\ncout << status;',
     trace:['收到 ACCEPT 后状态为 RUNNING。','反馈 80、0 只描述剩余距离，尚未收到结果，输出 RUNNING。'],headers:['string'],
-    native:'在已加载 ROS 2 Jazzy 且已启动 Nav2 的仿真环境执行以下只读检查。先在仿真界面发出一个地图内可达的目标，再观察状态话题。',
-    files:[['查看动作类型、服务端和接口字段','ros2 action list -t\nros2 action info /navigate_to_pose\nros2 interface show nav2_msgs/action/NavigateToPose'],['观察仿真任务','ros2 topic echo /navigate_to_pose/_action/status\n# 查看 status_list 中同一 goal_id 的状态变化。\n# 2 表示执行中，4 表示成功，5 表示取消，6 表示中止。']]
+    native:'Ubuntu 24.04、ROS 2 Jazzy。使用 Nav2 自带的 TurtleBot 3 地图与 loopback 仿真器。它将速度命令积分为里程计与 TF；规划器、控制器和导航动作服务器在本机实际运行。两个终端使用相同的本机发现范围与域编号。',
+    files:[jazzySource,
+      ['安装 Nav2 与仿真依赖','sudo apt-get install -y ros-jazzy-ros-base ros-jazzy-nav2-bringup ros-jazzy-nav2-loopback-sim ros-jazzy-nav2-minimal-tb3-sim'],
+      ['终端 A · 启动无界面仿真',`source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=43 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 launch nav2_bringup tb3_loopback_simulation.launch.py use_rviz:=False
+# 等到出现 Loopback simulator initialized，再在终端 B 设置起点。`],
+      ['终端 B · 在默认地图设置起点',`source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=43 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: -0.5, y: 2.0}, orientation: {w: 1.0}}}}"
+# 终端 A 应显示 Received initial pose!；若未出现，重新执行上面的发布命令。
+ros2 lifecycle get /bt_navigator
+# 若仍在启动，稍后再查询。等到 active [3] 再发送目标。`],
+      ['终端 B · 导航到前方 1 米处并查看反馈',`ros2 action info /navigate_to_pose
+ros2 action send_goal --feedback /navigate_to_pose nav2_msgs/action/NavigateToPose "{pose: {header: {frame_id: map}, pose: {position: {x: 0.5, y: 2.0}, orientation: {w: 1.0}}}}"`],
+      ['本机仿真实测 · 反馈节选','Goal accepted with ID: …\ndistance_remaining: 1.0683339834213257\n…\ndistance_remaining: 0.2707104980945587\nResult:\n    error_code: 0\nGoal finished with status: SUCCEEDED'],
+      ['如何核对结果','距离单位为米，取自规划路径。每次反馈数值可能不同；进入目标容差后即可成功。以最终 SUCCEEDED 和 error_code: 0 验收。返回终端 A，按 Ctrl+C 停止仿真。']]
   }
 ];
 const engineeringStart = problems.length;
