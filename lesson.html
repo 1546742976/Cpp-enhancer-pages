@@ -18,7 +18,7 @@
     <div id="exercise" hidden>
       <section class="exercise-card question-brief" aria-labelledby="title">
       <h1 id="title"></h1><a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a>
-      <p id="statement"></p><a class="mobile-jump" href="#workspace">写代码 ↓</a>
+      <p id="statement"></p><details id="practiceModule" hidden><summary>已提供的模块接口 · fare.cppm</summary><pre id="practiceInterface"></pre></details><a class="mobile-jump" href="#workspace">写代码 ↓</a>
       </section>
       <section class="exercise-card" aria-labelledby="sampleTitle"><h2 id="sampleTitle">输入输出样例</h2>
       <div class="sample-pair"><div><h3>样例输入</h3><pre id="example"></pre></div><div><h3>样例输出</h3><pre id="expected"></pre></div></div>
@@ -96,7 +96,9 @@
       <div id="editTask" hidden><strong>动手改一处</strong> · 先运行原例，再把 <code id="editFrom"></code> 换成 <code id="editTo"></code>，预测输出并再次运行。终端会核对修改后的输出。</div>
       <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
       <details id="threadNative" hidden><summary>本地实验 · 运行真实 C++ 线程</summary><p>将下列程序保存为 ticket.cpp，在 Linux 终端编译运行。</p><pre><code>g++ -std=c++17 -pthread ticket.cpp -o ticket &amp;&amp; ./ticket</code></pre><pre><code id="threadSource"></code></pre><p>预期输出</p><pre><code id="threadExpected"></code></pre></details>
-      <div class="demo-console"><div class="editor-tab">example.cpp</div><div id="demoEditor"></div>
+      <div class="demo-console"><div class="editor-tab">main.cpp <label class="cpp-version">Clang 22 <select id="demoStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></label></div>
+      <details id="moduleEditor" hidden><summary>fare.cppm · 模块接口，可编辑</summary><textarea id="moduleCode" aria-label="fare.cppm" rows="5" spellcheck="false"></textarea></details>
+      <details id="previousDemo" hidden><summary>查看升级前保存的示例</summary><pre id="previousCode"></pre></details><div id="demoEditor"></div>
       <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
       <footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer>
       <details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details>
@@ -108,7 +110,7 @@
     </article>
   </section>
   <section id="workspace" hidden>
-    <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><span>Clang · WebAssembly</span><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
+    <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><label class="cpp-version">Clang 22 <select id="practiceStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></label><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
     <div id="cppKeys" aria-label="常用 C++ 符号" role="group" hidden></div>
     <footer><button id="run" disabled>▷ 编译运行</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
     <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><button type="button" id="restoreInput">恢复样例输入</button><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article>

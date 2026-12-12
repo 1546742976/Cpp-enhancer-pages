@@ -111,40 +111,126 @@ chapter(22,'type_traits 常用工具',[],'T.41 T.42',
 'const int& ref=x;\nusing T=std::remove_cv_t<std::remove_reference_t<decltype(ref)>>;\nstatic_assert(std::is_same_v<T,int>);\nstd::cout << x+std::is_integral_v<T>;','去掉 const int& 的引用和限定，输出 x 加其整数类型判断值。','4|5;0|1;9|10','先去引用，再去 const|int|整数类型判断为真，加一',
 'is_same_v<int,const int> 为？|false|true|编译错误|比较类型时保留限定。','哪个后缀常表示类型？|_t|_v|_ptr|别名工具返回类型。','对 const int& 只去引用得到？|const int|int|int&|const 仍修饰目标类型。');
 chapter(23,'C++20 concepts 与 requires',[],'T.10 T.11',
-'concept 定义命名约束，requires 子句限制候选模板。requires 表达式可检查具体操作是否有效。约束不满足时模板不参与匹配。网页用类型特征模拟筛选，真实语法见本课本地示例。','template<class T> T twice(T x); // 未限制类型','template<class T> requires std::integral<T> T twice(T x);','type_traits',
-'template<class T> int twice(T v){\n    if constexpr(std::is_integral_v<T>) return 2*v;\n    else return 0;\n}','std::cout << twice(x)+twice(1.5);','只对整数执行翻倍，浮点输入贡献零，输出 x 和 1.5 的结果之和。','4|8;0|0;7|14','识别 x 为整数，允许计算|通过|整数翻倍，浮点项贡献零',
+'concept 定义命名约束，requires 子句限制候选模板。requires 表达式可检查具体操作是否有效。约束不满足时模板不参与匹配。网页实际检查 AddInt，浮点数由单独的重载处理。','template<class T> T twice(T x); // 未限制类型','template<class T> requires std::integral<T> T twice(T x);','concepts',
+`template<class T>
+concept AddInt=std::integral<T> && requires(T n){ {n+n} -> std::same_as<T>; };
+template<class T> requires AddInt<T>
+T twice(T n){return n+n;}
+int twice(double){return 0;} // 浮点走另一个重载`,
+`std::cout << twice(x)+twice(1.5);`,'只对整数执行翻倍，浮点输入贡献零，输出 x 和 1.5 的结果之和。','4|8;0|0;7|14','识别 x 为整数，允许计算|通过|整数翻倍，浮点项贡献零',
 'concept 在何时检查？|编译期|运行结束|析构时|模板实参需要满足约束。','requires 表达式检查什么？|操作是否合法|运行速度|内存余量|它可表达类型需要具备的能力。','std::integral<double> 为？|false|true|取决于数值|判断类型，不看数值是否恰好是整数。');
 chapter(24,'C++20 ranges 与 views',[],'ES.71 SL.1',
-'用 views::filter 选择元素，再用 views::transform 变换值。管道构造视图，遍历时才按需计算。借用底层容器的视图不能在容器销毁后继续访问。网页用范围循环复现同一计算。','auto v=values; // 复制整个容器','auto v=values | std::views::filter(even);','','',
-'int sum=0;\nfor(int n:{x,x+1}) if(n%2==0) sum+=n*2;\nstd::cout << sum;','从 x 和 x+1 中筛出偶数，乘二后求和。','3|8;0|0;6|12','从相邻两数中筛选偶数|4|将保留项翻倍',
+'用 views::filter 选择元素，再用 views::transform 变换值。管道构造视图，遍历时才按需计算。借用底层容器的视图不能在容器销毁后继续访问。网页可直接修改筛选条件并观察输出。','auto v=values; // 复制整个容器','auto v=values | std::views::filter(even);','ranges',
+``,
+`int values[]={x,x+1};
+auto selected=values | std::views::filter([](int n){return n%2==0;})
+                     | std::views::transform([](int n){return n*2;});
+int sum=0;
+for(int v:selected) sum+=v;
+std::cout << sum;`,'从 x 和 x+1 中筛出偶数，乘二后求和。','3|8;0|0;6|12','从相邻两数中筛选偶数|4|将保留项翻倍',
 '哪一个适配器筛选？|filter|transform|reverse|谓词决定是否保留。','视图一定拥有源数据吗？|不一定|一定|一定复制|引用型视图依赖源的寿命。','先筛偶数再翻倍，输入 1、2 得到？|4|6|2|1 被剔除，2 变为 4。');
 chapter(25,'C++20 三路比较 <=>',[],'C.160 C.86',
-'三路比较产生比较类别对象，与零比较即可判断小于、相等或大于。默认成员比较按声明顺序逐项进行。整数提供强序，浮点 NaN 可能无序。网页用关系运算模拟整数结果。','int r=a<=>b;','auto r=a<=>b;','','',
-'const int pivot=5;\nstd::cout << ((x>pivot)-(x<pivot));','与 5 比较，小于输出 -1，相同输出 0，大于输出 1。','3|-1;5|0;9|1','分别检查大于与小于|0 1|用前者减后者',
+'三路比较产生比较类别对象，与零比较即可判断小于、相等或大于。默认成员比较按声明顺序逐项进行。整数提供强序，浮点 NaN 可能无序。网页直接比较两个 Seat 对象。','int r=a<=>b;','auto r=a<=>b;','compare',
+`struct Seat { int value; auto operator<=>(const Seat&) const=default; };`,
+`auto order=Seat{x}<=>Seat{5};
+std::cout << (order<0 ? -1 : order>0 ? 1 : 0);`,'与 5 比较，小于输出 -1，相同输出 0，大于输出 1。','3|-1;5|0;9|1','按成员比较 3 与 5|less|比较结果小于零',
 '三路比较结果应与什么比较？|0|类型名|字符串|比较类别支持与零比较。','浮点 NaN 可能产生？|无序|永远大于|永远相等|偏序允许不可比较。','默认成员比较先检查哪个？|先声明的成员|最大成员|最后赋值的成员|按声明顺序比较。');
 chapter(26,'C++20 consteval 与 constinit',[],'Con.5 ES.25',
-'consteval 声明立即函数，普通调用必须在编译期求值。constinit 要求静态或线程存储期变量静态初始化，之后仍可修改。网页使用 constexpr 生成相同初值。','consteval int f(int x){return x;} int v=f(runtime);','constinit int v=f(3);','',
-'constexpr int seed(int v){return v*2;}\nint count=seed(3);','count+=x;\nstd::cout << count;','初值为编译期计算的 3 的两倍，运行期再加 x。','4|10;0|6;9|15','用常量参数计算初值|6|运行期累加输入',
+'consteval 声明立即函数，普通调用必须在编译期求值。constinit 要求静态或线程存储期变量静态初始化，之后仍可修改。网页分别在编译期计算初值、运行期更新计数。','consteval int f(int x){return x;} int v=f(runtime);','constinit int v=f(3);','',
+`consteval int seed(int v){return v*2;}
+constinit int count=seed(3);`,
+`count+=x;
+std::cout << count;`,'初值为编译期计算的 3 的两倍，运行期再加 x。','4|10;0|6;9|15','用常量参数计算初值|6|运行期累加输入',
 '立即函数的关键字？|consteval|constinit|inline|立即调用必须是常量表达式。','constinit 变量一定只读吗？|否|是|只能读一次|它约束初始化方式。','普通自动局部变量能加 constinit 吗？|不能|可以|仅 int 可以|需要静态或线程存储期。');
 chapter(27,'thread、mutex、condition_variable、atomic 与 future',[48,126,127,128,129,130,131,132,133,134,135,136,49,50,51,52,53,54,55,68],'CP.20 CP.42',
-'std::thread 启动任务，join 等待结束。mutex 保护共享状态；lock_guard 管理整段临界区，unique_lock 允许 condition_variable 等待时解锁、返回前重新加锁。atomic 适合独立计数。promise 提交结果，future.get 等待取值；async 可直接返回 future。网页按事件顺序推演。','cv.wait(lock); // 醒来就取','cv.wait(lock,[&]{return ready;});','','',
-'int result=x+1; // 模拟 promise 交付\nint doubled=result*2; // 模拟 async 结果\nstd::cout << doubled;','工作线程交付 x+1，下一任务将结果翻倍。输出最终值。','3|8;0|2;7|16','生产者写入结果并通知等待者|4|取回结果并翻倍',
+'std::thread 启动任务，join 等待结束。mutex 保护共享状态；lock_guard 管理整段临界区，unique_lock 允许 condition_variable 等待时解锁、返回前重新加锁。atomic 适合独立计数。promise 提交结果，future.get 等待取值；async 可直接返回 future。网页用 deferred 在调用 get 时执行任务，真实线程间的唤醒请运行本地版。','cv.wait(lock); // 醒来就取','cv.wait(lock,[&]{return ready;});','future mutex atomic condition_variable',
+``,
+`std::atomic<int> count{x};
+std::promise<int> result;
+auto value=result.get_future();
+std::mutex m;
+std::condition_variable cv;
+bool ready=false;
+{
+    std::lock_guard lock(m);
+    result.set_value(++count);
+    ready=true;
+}
+cv.notify_one();
+std::unique_lock lock(m);
+cv.wait(lock,[&]{return ready;}); // 已就绪，不会阻塞
+lock.unlock();
+auto next=std::async(std::launch::deferred,[&]{return value.get()*2;});
+std::cout << next.get();`,'工作线程交付 x+1，下一任务将结果翻倍。输出最终值。','3|8;0|2;7|16','生产者写入结果并通知等待者|4|取回结果并翻倍',
 '条件等待通常搭配哪个锁对象？|unique_lock|lock_guard|atomic|等待期间需要先解锁再重新加锁。','通知后为何检查谓词？|状态可能再变化|保证先来先得|避免构造线程|唤醒不等于一定可消费。','哪个接口把值放入共享状态？|promise.set_value|future.get|thread.join|promise 写入，future 取回。');
 chapter(28,'C++20 jthread、stop_token、semaphore、latch、barrier',[],'CP.25 CP.31',
-'jthread 析构时若可连接会请求停止并等待。stop_token 供任务合作检查，不能强杀线程。counting_semaphore 限制同时进入数，latch 一次性倒数，barrier 在参与者到齐后开启下一轮。网页模拟两个许可。','while(true) work();','while(!token.stop_requested()) work();','','',
-'int active=x<2 ? x : 2;\nstd::cout << x-active;','x 个任务同时到达，初始只有两个许可且暂不释放，输出等待任务数。','5|3;0|0;2|0;1|0','两个许可被最先进入的任务占用|2|其余任务仍需等待',
+'jthread 析构时若可连接会请求停止并等待。stop_token 供任务合作检查，不能强杀线程。counting_semaphore 限制同时进入数，latch 一次性倒数，barrier 在参与者到齐后开启下一轮。网页实际使用同步原语，只有一个执行线程，多线程协作请运行本地版。','while(true) work();','while(!token.stop_requested()) work();','stop_token semaphore latch barrier',
+``,
+`std::counting_semaphore<2> slots(2);
+std::stop_source source;
+auto token=source.get_token();
+int active=0;
+std::latch issued(x<2 ? x : 2);
+while(active<x && active<2){
+    slots.acquire();
+    ++active;
+    issued.count_down();
+}
+issued.wait(); // 已经归零
+std::barrier<> phase(1); // 网页仅一个参与者
+phase.arrive_and_wait();
+source.request_stop();
+if(token.stop_requested()) std::cout << x-active;
+if(active) slots.release(active);`,'x 个任务同时到达，初始只有两个许可且暂不释放，输出等待任务数。','5|3;0|0;2|0;1|0','两个许可被最先进入的任务占用|2|其余任务仍需等待',
 '谁可以循环分阶段会合？|barrier|latch|stop_token|barrier 可进入下一阶段。','request_stop 会强行中断任务吗？|不会|一定中断|仅在主线程中断|任务需要主动响应停止请求。','限制最多三人同时进入用哪个？|counting_semaphore|latch|future|信号量维护可用许可数。');
 chapter(29,'C++20 协程：co_await、co_yield、co_return',[],'CP.51 CP.52',
-'编译器把需要跨暂停点保存的局部状态放入协程帧。co_await 根据 awaiter 决定是否暂停，co_yield 通过 promise 交出一个值，co_return 完成协程。持有句柄的对象要管理帧寿命，恢复前先判断 done。网页用两步状态机推演。','h.resume(); // 可能已结束','if(h && !h.done()) h.resume();','','',
-'int frame=x;\nint yielded=frame+1; // 首次交出值\nframe=yielded+1; // 再次恢复\nstd::cout << frame;','以 x 开始，第一次交出 x+1，再恢复时加一并完成，输出完成值。','2|4;0|2;7|9','第一次恢复后交出一个中间值|3|第二次恢复继续加一',
+'编译器把需要跨暂停点保存的局部状态放入协程帧。co_await 根据 awaiter 决定是否暂停，co_yield 通过 promise 交出一个值，co_return 完成协程。持有句柄的对象要管理帧寿命，恢复前先判断 done。网页可以逐次恢复协程并读取 promise 保存的值。','h.resume(); // 可能已结束','if(h && !h.done()) h.resume();','coroutine exception',
+`struct Task {
+    struct promise_type;
+    using Handle=std::coroutine_handle<promise_type>;
+    struct promise_type {
+        int value=0;
+        Task get_return_object(){ return Task{Handle::from_promise(*this)}; }
+        std::suspend_always initial_suspend() noexcept {return {};}
+        std::suspend_always final_suspend() noexcept {return {};}
+        std::suspend_always yield_value(int n){value=n; return {};}
+        void return_value(int n){value=n;}
+        void unhandled_exception(){std::terminate();}
+    };
+    Handle h;
+    explicit Task(Handle p):h(p){}
+    Task(const Task&)=delete;
+    ~Task(){h.destroy();} // 唯一所有者回收帧
+};
+Task next(int x){
+    co_await std::suspend_never{}; // 已就绪，不暂停
+    co_yield ++x; // 交出当前值，暂停并保存 x
+    co_return x+1;
+}`,
+`auto t=next(x);
+while(!t.h.done()) t.h.resume();
+std::cout << t.h.promise().value;`,'以 x 开始，第一次交出 x+1，再恢复时加一并完成，输出完成值。','2|4;0|2;7|9','第一次恢复后交出一个中间值|3|第二次恢复继续加一',
 'co_yield 的主要作用？|交出中间值|创建线程|释放所有帧|交出值后可再次恢复。','已完成句柄能否继续 resume？|不能|能|仅一次|完成的协程不允许再恢复。','co_await 一定切换线程吗？|不一定|一定|总在新进程|是否暂停和怎样调度由等待协议决定。');
 chapter(30,'C++20 模块：export 与 import',[],'SF.1 I.1',
-'接口单元以 export module 声明模块名。只导出调用者需要的接口，让实现细节留在模块内部。先编译接口让编译器生成模块信息，再编译 import 它的使用方，最后链接目标文件。网页把接口放在同一文件中。','import fare; hidden(); // 未导出','import fare; price(3);','',
-'int price(int n){return n+2;} // 网页合并接口','std::cout << price(x);','模块公开 price，给输入票价加 2，输出调用结果。','5|7;0|2;8|10','使用方把实参交给公开接口|5|模块内计算加价',
+'接口单元以 export module 声明模块名。只导出调用者需要的接口，让实现细节留在模块内部。先编译接口让编译器生成模块信息，再编译 import 它的使用方，最后链接目标文件。网页先编译 fare.cppm 接口，再编译 main.cpp 并链接两个目标文件。','import fare; hidden(); // 未导出','import fare; price(3);','',
+`import fare;`,
+`std::cout << price(x);`,'模块公开 price，给输入票价加 2，输出调用结果。','5|7;0|2;8|10','使用方把实参交给公开接口|5|模块内计算加价',
 '使用方写什么？|import fare;|export fare;|module import;|import 使导出的声明可见。','通常先编译哪个单元？|模块接口|使用方|链接器|使用方需要已生成的接口信息。','模块内容是否全部自动导出？|否|是|只看文件名|需要显式导出公开声明。');
 chapter(31,'C++23 expected、print、deducing this 与 mdspan',[],'F.20 SL.con.3',
-'std::expected<T,E> 保存结果或错误；失败可返回 std::unexpected。std::print 使用格式字符串。显式对象参数 this Self&& 可在同一成员模板中推导对象类型。mdspan 提供多维非拥有视图，必须先检查下标并确保底层数组仍存活。网页用一维数组复现行列映射。','return cells[row,col]; // 未检查范围','if(row>=2) return std::unexpected(1);','','',
-'int cells[4]={2,4,6,8};\nif(x>=2) std::cout << -1;\nelse std::cout << cells[x*2+1];','按行存储 2×2 表格 2、4、6、8。查询下标 x 行第 1 列，越界输出 -1。','1|8;0|4;2|-1;9|-1','检查行号后计算从零开始的偏移|3|读取第 4 个元素',
+'std::expected<T,E> 保存结果或错误；失败可返回 std::unexpected。std::print 使用格式字符串。显式对象参数 this Self&& 可在同一成员模板中推导对象类型。mdspan 提供多维非拥有视图，必须先检查下标并确保底层数组仍存活。网页使用 C++23 直接编译这四项特性。','return cells[row,col]; // 未检查范围','if(row>=2) return std::unexpected(1);','expected print mdspan',
+`struct Table {
+    int cells[4]={2,4,6,8};
+    template<class Self>
+    std::expected<int,int> read(this Self&& self,int row){
+        if(row<0 || row>=2) return std::unexpected(-1);
+        // 行优先二维视图借用成员数组，按值返回查询结果
+        std::mdspan view(self.cells,2,2);
+        return view[row,1];
+    }
+};`,
+`Table t;
+auto result=t.read(x);
+std::print("{}",result.value_or(-1));`,'按行存储 2×2 表格 2、4、6、8。查询下标 x 行第 1 列，越界输出 -1。','1|8;0|4;2|-1;9|-1','检查行号后计算从零开始的偏移|3|读取第 4 个元素',
 'expected 的错误分支用什么构造？|std::unexpected|std::print|std::move|错误类型独立于成功类型。','mdspan 自动延长数组寿命吗？|不会|会|只对二维会|非拥有视图依赖外部存储。','this Self&& 出现在成员函数哪里？|首个显式参数|返回类型|最后一行|显式对象参数让对象参与类型推导。');
 
 const chapterOf=new Map();
@@ -157,7 +243,7 @@ function nativeExample(n,output,source,iface){
     'g++ '+flags+' -pthread main.cpp -o demo';
   const files=iface?[['fare.cpp',iface]]:[];
   files.push(['main.cpp',source],['在同一目录编译运行',build+'\n./demo'],['预期输出',output]);
-  nativeChapters.set(137+n,{native:'本地使用 GCC 16 与配套标准库运行以下完整语法。下方网页示例用兼容写法推演相同结果，网页判题只核对输出。',files});
+  nativeChapters.set(137+n,{native:'本地使用 GCC 16 与配套标准库运行以下完整语法。下方网页判题核对程序输出。',files});
 }
 nativeExample(9,'1',`#include <iostream>
 #include <stdexcept>
@@ -257,6 +343,7 @@ int main(){
     // workers 先析构，自动等待线程结束
 }`);
 nativeExample(29,'4',`#include <coroutine>
+#include <exception>
 #include <iostream>
 struct Task {
     struct promise_type;
@@ -277,7 +364,7 @@ struct Task {
 };
 Task next(int x){
     co_await std::suspend_never{}; // 已就绪，不暂停
-    co_yield ++x; // 交出 3，暂停并保存 x
+    co_yield ++x; // 交出当前值，暂停并保存 x
     co_return x+1;
 }
 int main(){

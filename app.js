@@ -195,8 +195,9 @@ function enterPractice(){
 $('practice').onclick=enterPractice;
 $('jumpPractice').onclick=enterPractice;
 $('review').onclick=()=>{setLessonSection('#studyTitle');showPractice(false);$('studyTitle').scrollIntoView({block:'start'});};
+function demoKey(){return (day>=160 && day<=168?'clang22-demo-':'demo')+day;}
 function currentDemo(){
-  const saved=localStorage.getItem('demo'+day);
+  const saved=localStorage.getItem(demoKey());
   const annotated=demos[day].code;
   // Earlier versions also saved the untouched starter when switching lessons.
   const previousStarter=annotated.replace(/^ *\/\/ .*\n/gm,'');
@@ -365,7 +366,7 @@ function update(){
   const lab=engineeringLabs[day-engineeringStart]??nativeChapters.get(day);
   $('nativeLab').hidden=!lab;
   $('nativeLab').querySelector('summary').textContent=nativeChapters.has(day)?'本地实验 · 完整语法与编译命令':'本地工具与 API 实验';
-  $('nativeLab').open=Boolean(lab);
+  $('nativeLab').open=Boolean(lab)&&!nativeChapters.has(day);
   $('nativeFiles').replaceChildren();
   $('nativeFiles').nextElementSibling.hidden=nativeChapters.has(day);
   if(lab){
@@ -391,7 +392,24 @@ function update(){
   $('pitfallCard').hidden=!demos[day].pitfall;
   $('traceReading').open=false;
   $('concurrencyNote').hidden=chapterOf.get(day)?.n!==27;
-  setLessonText($('demoGuide'),nativeChapters.has(day)?'网页使用兼容写法，验证输入和输出。完整语法请运行上方本地实验。':syntaxSteps.has(day)?'对照刚才的推演，观察原例的输出。':demos[day].guide);
+  const standard=localStorage.getItem('standard-'+day)??(day>=160&&day<168?'20':'23');
+  $('demoStandard').value=$('practiceStandard').value=standard;
+  $('moduleEditor').hidden=$('practiceModule').hidden=day!==167;
+  $('moduleEditor').open=day===167;
+  $('practiceInterface').textContent=nativeChapters.get(167).files[0][1];
+  $('moduleCode').value=localStorage.getItem('module-fare')??$('practiceInterface').textContent;
+  const oldCode=day>=160&&day<=168?localStorage.getItem('demo'+day):null;
+  $('previousDemo').hidden=!oldCode;
+  $('previousDemo').open=false;
+  $('previousCode').textContent=oldCode??'';
+  const guides={
+    146:'当前 WebAssembly 运行库未启用异常。网页仅验证余额变化，真实 throw 与 catch 请用本地实验。',
+    164:'网页以单线程运行 promise、future 和延迟任务。创建线程和阻塞唤醒请用本地实验。',
+    165:'网页直接运行信号量、锁存器、屏障与停止令牌。多线程 jthread 版本见本地实验。',
+    167:'运行时先构建下方 fare.cppm，再编译 main.cpp 并链接。可修改接口中的加价金额，练习判题使用原始接口。',
+    168:'选择 C++23 后直接运行 expected、显式对象参数、mdspan 和 print。'
+  };
+  setLessonText($('demoGuide'),guides[day]??(syntaxSteps.has(day)?'对照刚才的推演，观察原例的输出。':demos[day].guide));
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
@@ -515,11 +533,12 @@ function execute(judge, demo=false, single=false){
   outputPanel=demo?'demoOutput':'terminal';
   $('demoRun').disabled=true;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
-  $(outputPanel).textContent='加载本地工具链并编译中…';
+  const standard=$(demo?'demoStandard':'practiceStandard').value;
+  $(outputPanel).textContent='Clang 22 · C++'+standard+' · 浏览器内编译中，首次加载约 28 MB…';
   const code=(demo?demoEditor:editor).getValue();
   const tests=single?[retryCase]:judge?problems[day].slice(2).map((pair,index)=>{const [input,expected]=pair.split('|');return {input,expected,index}}):[{input:demo?$('demoInput').value:$('stdin').value}];
   prepareResults(judge?tests:null);
-  const currentWorker=new Worker('runner.js');
+  const currentWorker=new Worker('runner.js?v=22.1.8');
   if(single)pendingAttempt={id:caseId(day,retryCase.index),original:retryCase.code,entry:{code,time:Date.now(),actual:null}};
   let saveError=false;
   function verdict(i,correct,actual,label){
@@ -572,7 +591,8 @@ function execute(judge, demo=false, single=false){
       timer=setTimeout(()=>{if(judge)verdict(data.i,false,null,'超时');finish('运行超过 5 秒','超时');},5000);
     }
   };
-  worker.postMessage({code,tests,captureOutput:single});
+  const interfaceCode=day===167?(demo?$('moduleCode').value:$('practiceInterface').textContent):null;
+  worker.postMessage({code,tests,standard,interfaceCode,captureOutput:single});
 }
 $('lesson').onchange=e=>{finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);
   const url=new URL(location.href);
@@ -589,11 +609,20 @@ $('restoreInput').onclick=()=>{
   $('stdin').value=problems[day][2].split('|')[0];
   $('stdin').focus();
 };
+for(const el of [$('demoStandard'),$('practiceStandard')])el.onchange=()=>{
+  $('demoStandard').value=$('practiceStandard').value=el.value;
+  localStorage.setItem('standard-'+day,el.value);
+};
+$('moduleCode').oninput=e=>localStorage.setItem('module-fare',e.target.value);
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
 $('demoStop').onclick=()=>finish('已停止');
 $('demoReset').onclick=()=>{
   if(worker) finish('已停止');
+  if(day===167){
+    $('moduleCode').value=$('practiceInterface').textContent;
+    localStorage.removeItem('module-fare');
+  }
   demoEditor?.setValue(demos[day].code);
   $('demoInput').value='';
   localStorage.removeItem('demoInput'+day);
@@ -638,7 +667,7 @@ require(['vs/editor/editor.main'],()=>{
     keys.append(button);
   }
   keys.hidden=false;
-  demoEditor.onDidChangeModelContent(()=>localStorage.setItem('demo'+day,demoEditor.getValue()));
+  demoEditor.onDidChangeModelContent(()=>localStorage.setItem(demoKey(),demoEditor.getValue()));
   demoEditor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false,true));
   editor.onDidChangeModelContent(()=>localStorage.setItem(draftKey(),editor.getValue()));
   editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false));
