@@ -44,7 +44,7 @@ for(const [label,ids] of courseUnits){
       prefix=id>=classicStart?(levels[index]??'综合')+' · '+lesson.source+' ':'';
       prefix+=lesson.id+' · ';
     }
-    return new Option(prefix+problems[id][0],id);
+    return new Option(syntaxTopics[id]?.[0]??prefix+problems[id][0],id);
   }));
 }
 const requested=new URLSearchParams(location.search).get('lesson');
@@ -294,6 +294,40 @@ function revealStudyCards(){
     if(enabled)studyCardObserver.observe(card);
   }
 }
+function renderSyntax(id,requested){
+  const step=syntaxSteps.get(id);
+  const fallback=!step&&syntaxRules.find(([ids])=>ids.includes(id));
+  const notes=lessonNotes.get(id)??[];
+  const refs=step?.refs??(fallback?[fallback[1]]:[]);
+  const focus=refs.map(ref=>notes.find(row=>row[0]===ref)??guideUnits.flatMap(u=>u.items).find(row=>row[0]===ref)).filter(Boolean);
+  const extra=notes.filter(([ref])=>!refs.includes(ref));
+  $('syntaxSource').hidden=!focus.length&&!extra.length;
+  $('ruleNote').textContent=step?.lesson??fallback?.[3]??'';
+  $('ruleNote').hidden=!$('ruleNote').textContent;
+  $('codeCompare').hidden=$('editTask').hidden=!step;
+  if(step){
+    $('wrongCode').textContent=step.bad;
+    $('rightCode').textContent=step.good;
+    $('editFrom').textContent=step.from;
+    $('editTo').textContent=step.to;
+  }
+  function ruleRow([ref,anchor,text,state]){
+    const row=document.createElement('div'),link=document.createElement('a');
+    link.textContent=ref+' ↗';
+    link.href='https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#'+anchor;
+    link.target='_blank';
+    link.rel='noopener';
+    link.title='C++ Core Guidelines · 查看原文';
+    if(requested===ref)row.id='ruleFocus';
+    row.append(link,' '+(state?'〔'+state+'〕':'')+text);
+    return row;
+  }
+  $('ruleRefs').replaceChildren(...focus.map(ruleRow));
+  $('ruleRows').replaceChildren(...extra.map(ruleRow));
+  $('ruleMore').hidden=!extra.length;
+  $('ruleMore').open=extra.some(([ref])=>ref===requested);
+  $('ruleMore').querySelector('summary').textContent='本课相关规则与术语 · '+extra.length;
+}
 function update(){
   showCaseReview();
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
@@ -307,7 +341,10 @@ function update(){
   $('moduleTest').href='quiz.html?exam='+moduleId(currentUnit)+'&from='+day;
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
-  if(url.searchParams.get('lesson')!==String(day) && !url.searchParams.has('round'))url.searchParams.delete('retry');
+  if(url.searchParams.get('lesson')!==String(day)){
+    url.searchParams.delete('rule');
+    if(!url.searchParams.has('round'))url.searchParams.delete('retry');
+  }
   url.searchParams.set('lesson',day);
   history.replaceState(null,'',url);
   document.title=title+' · C++ 训练站';
@@ -317,24 +354,14 @@ function update(){
   $('lessonQuiz').textContent=topicQuiz?'本课自测 · '+topicQuiz.items.length+' 道选择题':'模块综合测试';
   $('lessonQuiz').href=topicQuiz?'quiz.html?lesson='+day:$('moduleTest').href;
   $('title').textContent=title;
-  $('studyTitle').textContent=title;
+  const topic=syntaxTopics[day];
+  $('studyTitle').textContent=topic?.[0]??title;
+  $('filmCue').hidden=!topic;
+  $('filmCue').textContent=topic?.[1]??'';
+  $('practiceHeading').textContent=topic?'对应练习 · '+title:'对应练习';
   $('practiceBrief').textContent=statement;
   revealStudyCards();
-  const rule=syntaxRules.find(([ids])=>ids.includes(day));
-  const related=guideUnits.filter(unit=>unit.lessons.includes(day));
-  $('syntaxSource').hidden=!rule && !related.length;
-  $('ruleNote').hidden=$('ruleLink').hidden=!rule;
-  if(rule){
-    $('ruleNote').textContent=rule[3];
-    $('ruleLink').textContent='阅读 '+rule[1]+' 原文 ↗';
-    $('ruleLink').href='https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#'+rule[2];
-  }
-  $('guidePaths').replaceChildren(...related.map(unit=>{
-    const link=document.createElement('a');
-    link.href='guidelines.html?unit='+unit.items[0][1];
-    link.textContent=unit.title+' · '+unit.items.length+' 项 ›';
-    return link;
-  }));
+  renderSyntax(day,url.searchParams.get("rule"));
   const lab=engineeringLabs[day-engineeringStart];
   $('nativeLab').hidden=!lab;
   $('nativeLab').open=Boolean(lab);
@@ -362,7 +389,7 @@ function update(){
   $('pitfallCard').hidden=!demos[day].pitfall;
   $('traceReading').open=false;
   $('concurrencyNote').hidden=currentUnit[1][0]!==48;
-  setLessonText($('demoGuide'),demos[day].guide);
+  setLessonText($('demoGuide'),syntaxSteps.has(day)?'对照刚才的推演，观察原例的输出。':demos[day].guide);
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
@@ -391,7 +418,7 @@ function update(){
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   setLessonText($('hint'),demos[day].hint);
-  setLessonText($('hintDetail'),lessons[day][0]);
+  setLessonText($('hintDetail'),syntaxSteps.get(day)?.lesson??lessons[day][0]);
   const solution=solutions[day];
   setLessonText($('solutionMethod'),solution.method);
   $('traceSteps').replaceChildren(...solution.trace.map(step=>{
@@ -523,6 +550,12 @@ function execute(judge, demo=false, single=false){
       if(single && data.passed===undefined){
         pendingAttempt.entry.message=data.text;
         pendingAttempt.entry.status=data.failedIndex===undefined?'编译失败':'运行失败';
+      }
+      const edit=demo&&syntaxSteps.get(day);
+      if(edit && data.success && code.trim()!==demos[day].code.trim()){
+        const matches=data.text.trim().split(/\s+/).join(' ')===edit.output;
+        data.text+=matches?'\n\n改写后的输出符合预期。'+edit.why:
+          '\n\n本课改写目标的预期输出为 '+edit.output+'。'+edit.why;
       }
       if(data.passed && !single){localStorage['passed'+day]='1';showProgress()}
       finish((single && data.passed?'此用例已通过，可以提交整题。':data.text)+(saveError?'\n错例保存失败，请检查浏览器存储。':''),'运行失败');

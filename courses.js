@@ -14,7 +14,7 @@ const savedLessonId=localStorage.getItem('lesson');
 const savedCourse=savedLessonId!==null && /^\d+$/.test(savedLessonId) && problems[Number(savedLessonId)] ? Number(savedLessonId):null;
 const passed=id=>localStorage.getItem('passed'+id)==='1';
 const resume=savedCourse??courseUnits[0][1][0];
-get('resumeCourse').textContent=(savedCourse===null?'开始学习 · ':'继续学习 · ')+problems[resume][0];
+get('resumeCourse').textContent=(savedCourse===null?'开始学习 · ':'继续学习 · ')+(syntaxTopics[resume]?.[0]??problems[resume][0]);
 get('resumeCourse').href='lesson.html';
 window.addEventListener('pageshow',event=>{
   if(event.persisted)location.reload();
@@ -58,7 +58,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
     const entries=ids.map(id=>{
       const item=document.createElement('li');
       const name=problems[id][0],external=platformLessons[id-platformStart];
-      const entry=link(name,'lesson.html?lesson='+id);
+      const entry=link(syntaxTopics[id]?.[0]??name,'lesson.html?lesson='+id);
       item.append(entry);
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
@@ -69,7 +69,11 @@ for(const [stageIndex,stage] of courseStages.entries()){
       const pointers=demos[id].code.match(/\b(?:unique_ptr|shared_ptr|weak_ptr|make_shared|make_unique)\b/g);
       if(pointers)tags.push('智能指针',...pointers);
       if(external)tags.push(external.source+' '+external.id);
-      return {item,keywords:tags.filter(Boolean).join(' ').toLowerCase()};
+      const notes=lessonNotes.get(id)??[];
+      for(const [ref,,note] of notes)tags.push(ref,note);
+      const step=syntaxSteps.get(id);
+      if(step)tags.push(syntaxTopics[id][0],step.lesson,step.bad,step.good);
+      return {item,entry,id,notes,keywords:tags.filter(Boolean).join(' ').toLowerCase()};
     });
     const footer=document.createElement('div');
     footer.className='module-actions';
@@ -83,15 +87,15 @@ let searching=false;
 const searchBox=get('courseSearch');
 function filterCourses(){
   const query=searchBox.value.trim().toLowerCase();
-  get('guideSearch').href='guidelines.html'+(query?'?q='+encodeURIComponent(query):'');
-  get('guideSearch').textContent=query?'在 Core Guidelines 中搜索 ›':'C++ Core Guidelines 学习路线 ›';
   const terms=query.split(/\s+/);
   let total=0;
   for(const mod of catalogEntries){
     if(query&&!searching)mod.wasOpen=mod.contents.open;
     let count=0;
-    for(const {item,keywords} of mod.entries){
-      const match=terms.every(term=>keywords.includes(term));
+    for(const {item,entry,id,notes,keywords} of mod.entries){
+      const exact=notes.find(([ref])=>ref.toLowerCase()===query);
+      const match=/^[a-z]+(?:\.[a-z]+)*\.\d+$/.test(query)?Boolean(exact):terms.every(term=>keywords.includes(term));
+      entry.href='lesson.html?lesson='+id+(exact?'&rule='+encodeURIComponent(exact[0])+'#ruleFocus':'');
       item.hidden=!match;
       if(match)count++;
     }

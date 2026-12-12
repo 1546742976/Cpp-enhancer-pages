@@ -417,7 +417,24 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
   .module-card li{break-inside:avoid}
 }
 
-#guidePaths a{display:block;padding-top:8px}
 #syntaxSource strong{display:block}
 #catalog .catalog-tools{justify-content:space-between}
 .syntax-heading:has(#syntaxTitle){flex-wrap:wrap;gap:0 16px}
+
+/* Rule citations and the edit task belong to the current lesson. */
+#syntaxSource [hidden],#editTask[hidden]{display:none}
+#syntaxSource #ruleNote{margin-top:0;line-height:1.8}
+#ruleRefs,#ruleRows{font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
+#syntaxSource a{display:inline-block;white-space:nowrap;margin-right:6px}
+#ruleMore{margin-top:14px}
+#ruleMore summary{cursor:pointer;color:#424245;font-size:.93rem}
+#ruleRows>div{padding:8px 0;border-bottom:1px solid #dddde2}
+#ruleFocus{background:#dbeaff;scroll-margin-top:100px}
+#codeCompare{margin:16px 0 0}
+#codeCompare section{min-width:0;padding:14px;background:white;border-radius:12px}
+#codeCompare h3{font-size:.94rem;color:#ac3429;margin:0 0 8px}
+#codeCompare section+section h3{color:#137943}
+#codeCompare pre{background:none;color:#1d1d1f;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:0;font-size:.9rem;line-height:1.65}
+#editTask{margin:12px 0 18px;padding:16px;background:#eef6ff;border-radius:14px;color:#1d1d1f;line-height:1.8;overflow-wrap:anywhere}
+#editTask code{white-space:pre-wrap;color:#0056ad;background:transparent}
+@media(max-width:650px){#catalog .catalog-tools{flex-wrap:wrap}#syntaxSource{padding:12px}}

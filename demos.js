@@ -2,7 +2,7 @@ const demos = [
   {
     "guide": "先运行一次，观察第一名、第二名怎么在更新时完成“顺位让贤”。然后把 7 改成 4 试试——你会发现遇到和第一名相等的数时，两个名次都不会动。",
     "expected": "7 4",
-    "code": "#include <iostream>\n\nusing namespace std;\n\nint main() {\n    int first = 4, second = 1, value = 7;\n    if (value > first) {\n        // 先把旧第一名退给第二名，再覆盖 first，顺序反了就会把旧第一名弄丢。\n        second = first;\n        first = value;\n    }\n    cout << first << \" \" << second;\n}\n",
+    "code": "#include <iostream>\n\nusing namespace std;\n\nint main() {\n    int first = 4;\n    int second = 1;\n    const int value = 7;\n    if (value > first) {\n        // 先把旧第一名退给第二名，再覆盖 first，顺序反了就会把旧第一名弄丢。\n        second = first;\n        first = value;\n    }\n    cout << first << \" \" << second;\n}\n",
     "reason": "只要维护好当前已知的“前两名不同值”，新来的数只需要和这两个位置比大小：比第一名大就顶掉它并顺延；介于两者之间就只更新第二名；比第二名还小（或等于其中之一）直接忽略，完全省去排序。",
     "pitfall": "千万别把“第二大”的初始值设成 0 或 INT_MIN！如果输入全是负数（或者本身就包含 INT_MIN），就会分不清“还没找到第二大”和“第二大恰好就是这个值”。用 bool 标记或 std::optional 才稳妥。",
     "hint": "如果最大的数重复出现了两次，第二个槽位应该存什么？"
@@ -250,7 +250,7 @@ const demos = [
   {
     "guide": "注意那对嵌套的大括号 `{ Point b; ... }`：它一结束，里面的局部对象 b 就当场析构了。运行看看 live 是怎么先升到 2 又降回 1 的。",
     "expected": "1 2 1",
-    "code": "#include <iostream>\n\nusing namespace std;\n\nstruct Point {\n    inline static int live=0;\n    Point(){ ++live; }\n    // 只要对象离开作用域被销毁，析构函数就会自动扣掉 1。\n    ~Point(){ --live; }\n};\n\nint main() {\n    Point a; cout << Point::live << \" \";\n    { Point b; cout << Point::live << \" \"; }\n    cout << Point::live;\n}\n",
+    "code": "#include <iostream>\n\nusing namespace std;\n\nstruct Point {\n    inline static int live=0;\n    Point(){ ++live; }\n    Point(const Point&){ ++live; } // 复制也会产生新对象\n    Point& operator=(const Point&) = default;\n    // 只要对象离开作用域被销毁，析构函数就会自动扣掉 1。\n    ~Point(){ --live; }\n};\n\nint main() {\n    Point a; cout << Point::live << \" \";\n    { Point b; cout << Point::live << \" \"; }\n    cout << Point::live;\n}\n",
     "reason": "普通成员变量跟着每个对象走，对象没了它就没了；而 static 静态成员变量属于整个类，不管场上有几个对象（甚至 0 个），大家共享同一份计数。再用 stack 配合 emplace/pop 就能精确模拟“创建和销毁最近对象”。",
     "pitfall": "注意本题统计的是“当前还活着的个数”，不是“历史上一共造过几个”；另外用 stack<Point> 模拟时，如果先造临时对象再 push(Point()) 可能会多一次拷贝与临时析构，直接调用 emplace() 原地构造更干净。",
     "hint": "要统计当前存活数，应该用所有对象共用的静态变量，还是每个对象各自存一份？"
@@ -282,7 +282,7 @@ const demos = [
   {
     "guide": "虽然 `shape` 的静态类型是基类 `Shape&`，但调出来的却是 `Box::area()`。试着改一改 Box 的宽或高，验证动态绑定确实找对了真实对象。",
     "expected": "6",
-    "code": "#include <iostream>\n\nusing namespace std;\n\nint main() {\n    struct Shape { virtual int area() const=0; };\n    struct Box:Shape { int w=2,h=3; int area() const override { return w*h; } };\n    Box box;\n    // 基类引用保留了原对象的动态类型，虚函数调用在运行时自动分派到 Box::area。\n    Shape& shape=box;\n    cout << shape.area();\n}\n",
+    "code": "#include <iostream>\n\nusing namespace std;\n\nint main() {\n    struct Shape {\n        virtual ~Shape() = default; // 允许通过基类安全销毁\n        virtual int area() const=0;\n    };\n    struct Box:Shape { int w=2,h=3; int area() const override { return w*h; } };\n    Box box;\n    // 基类引用保留了原对象的动态类型，虚函数调用在运行时自动分派到 Box::area。\n    Shape& shape=box;\n    cout << shape.area();\n}\n",
     "reason": "当基类把函数标成 virtual、派生类正确覆写它时，哪怕外面只通过基类指针或引用操作，程序也会在运行时沿着虚函数表找到对象真正的类型来执行，不用手写一堆 if-else 分发。",
     "pitfall": "有三个地方容易让多态当场失效：一是把派生类对象直接“按值”塞进基类变量（对象切片，派生部分全丢了）；二是基类忘了写 virtual；三是派生类忘了写 const 导致签名没对上——所以永远加上 `override` 让编译器帮你把关！",
     "hint": "通过同一个基类指针，怎样让圆形和矩形在运行时各自算出正确的面积？"

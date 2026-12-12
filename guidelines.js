@@ -16,18 +16,16 @@ function sourceLink(title,anchor){
   link.rel='noopener';
   return link;
 }
-const groups=guideUnits.map(({title,items,lessons,tip},i)=>{
+const courseForRule=new Map();
+for(const [id,rows] of lessonNotes){
+  for(const row of rows)if(!courseForRule.has(row))courseForRule.set(row,id);
+}
+const groups=guideUnits.map(({title,items},i)=>{
   const key=items[0][1];
   picker.add(new Option(title,key));
   const section=node('details'), summary=node('summary',title), status=node('small');
   summary.append(status);
-  const intro=node('p',tip+' ');
-  if(lessons.length){
-    const link=node('a','前往相关课程与练习 ›');
-    link.href='lesson.html?lesson='+lessons[0]+'#studyTitle';
-    intro.append(link);
-  }
-  section.append(summary,intro);
+  section.append(summary);
   byId('guideList').append(section);
   const entries=items.map(([id,anchor,description,state],j)=>{
     const row=node('div'), done=node('input'), label=node('label');
@@ -46,16 +44,15 @@ const groups=guideUnits.map(({title,items,lessons,tip},i)=>{
     });
     const link=sourceLink(id,anchor);
     link.title='阅读原文 · '+id;
-    row.append(done,link,label);
+    const target=courseForRule.get(items[j]);
+    const course=node('a',(syntaxTopics[target]?.[0]??'对应课程')+' ›');
+    course.href='lesson.html?lesson='+target+'&rule='+encodeURIComponent(id)+'#ruleFocus';
+    const body=node('div');
+    body.append(label,course);
+    row.append(done,link,body);
     section.append(row);
     return {row,done,id:id.toLowerCase(),keywords:[title,id,anchor,description,state].join(' ').toLowerCase()};
   });
-  const next=guideUnits[i+1];
-  if(next){
-    const link=node('a','下一组 · '+next.title+' ›');
-    link.href='?unit='+next.items[0][1];
-    section.append(link);
-  }
   return {key,entries,section,status};
 });
 for(const [title,anchor,children] of guideChapters){

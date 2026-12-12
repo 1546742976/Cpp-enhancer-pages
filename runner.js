@@ -26,7 +26,7 @@ onmessage = async ({data}) => {
       api.memfs.setStdinStr(test.input+'\n');
       await api.run(binary,'main.wasm');
       const actual=output.trimEnd();
-      if(test.expected===undefined){postMessage({done:true,text:actual||'（无输出）'});return;}
+      if(test.expected===undefined){postMessage({done:true,success:true,text:actual||'（无输出）'});return;}
       const correct=normalize(actual)===normalize(test.expected);
       if(correct)passed++;
       postMessage({phase:'result',i,correct,actual:data.captureOutput?output:correct?'':actual});

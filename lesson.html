@@ -41,7 +41,15 @@
         </details>
 
         <p id="concept" class="explain-lead"></p>
-        <aside id="syntaxSource" hidden><strong>C++ Core Guidelines</strong><p id="ruleNote"></p><a id="ruleLink" target="_blank" rel="noopener"></a><div id="guidePaths"></div></aside>
+        <div id="syntaxSource" hidden>
+          <p id="ruleNote"></p>
+          <div id="ruleRefs"></div>
+          <div id="codeCompare" class="explain-grid" hidden>
+            <section><h3>容易写错</h3><pre id="wrongCode"></pre></section>
+            <section><h3>推荐写法</h3><pre id="rightCode"></pre></section>
+          </div>
+          <details id="ruleMore"><summary></summary><div id="ruleRows"></div></details>
+        </div>
         <details id="nativeLab" hidden><summary>本地工具与 API 实验</summary><p id="nativeIntro"></p><div id="nativeFiles"></div><p><a href="projects/map_target_nav/index.html">综合项目 · 让机器人走到地图上的红点 ›</a></p></details>
         <div class="explain-grid">
           <section class="explain-card" id="reasonCard"><h3>为什么这样写</h3><p id="reason"></p></section>
@@ -51,6 +59,7 @@
       </section>
       <section class="study-card visual-card" aria-labelledby="visualStart">
       <h2 id="visualStart">动画推演</h2>
+      <p id="filmCue" hidden></p>
       <p id="roundPosition" hidden></p>
       <div id="roundControls" class="lesson-actions" hidden>
         <button type="button" id="roundReplay" hidden>重播本步</button>
@@ -84,6 +93,7 @@
       </section>
       <section class="study-card lab-card" aria-labelledby="labStart">
       <h2 id="labStart">示例代码</h2><p id="demoGuide"></p>
+      <div id="editTask" hidden><strong>动手改一处</strong> · 先运行原例，再把 <code id="editFrom"></code> 换成 <code id="editTo"></code>，预测输出并再次运行。终端会核对修改后的输出。</div>
       <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
       <details id="threadNative" hidden><summary>本地实验 · 运行真实 C++ 线程</summary><p>将下列程序保存为 ticket.cpp，在 Linux 终端编译运行。</p><pre><code>g++ -std=c++17 -pthread ticket.cpp -o ticket &amp;&amp; ./ticket</code></pre><pre><code id="threadSource"></code></pre><p>预期输出</p><pre><code id="threadExpected"></code></pre></details>
       <div class="demo-console"><div class="editor-tab">example.cpp</div><div id="demoEditor"></div>
@@ -108,6 +118,6 @@
     </section>
   </section>
 </main>
-<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="guide-data.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="curriculum.js"></script><script src="question-bank.js"></script><script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
+<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="guide-data.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="curriculum.js"></script><script src="syntax-steps.js"></script><script src="question-bank.js"></script><script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
 </body>
 </html>
