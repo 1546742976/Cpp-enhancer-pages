@@ -1,33 +1,40 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const sets=new Map();
-function addSet(group,key,title,items,lesson,exam=false){
-  sets.set(key,{title,items,lesson,exam});
-  group.append(new Option(title,key));
-}
-for(const unit of courseUnits){
-  const [label,ids]=unit;
-  const group=document.createElement('optgroup');
-  group.label=label;
-  for(const id of ids){
-    const topic=topicSets.get(id);
-    if(topic) addSet(group,'lesson='+id,topic.title,topic.items,id);
+for(const stage of courseStages){
+  for(const [label,ids] of stage.units){
+    for(const id of ids){
+      const topic=topicSets.get(id);
+      sets.set('lesson='+id,{...topic,lesson:id,group:stage.name,label,exam:false});
+    }
   }
-  el('set').append(group);
 }
-for(const unit of assessmentUnits){
+// Older exam bookmarks and saved answers keep their original question IDs.
+const oldExam=legacyUnits.find(u=>String(moduleId(u))===new URLSearchParams(location.search).get('exam'));
+for(const unit of oldExam?[oldExam,...assessmentUnits]:assessmentUnits){
   const [label,ids]=unit;
-  const group=document.createElement('optgroup');
-  group.label=label;
-  addSet(group,'exam='+moduleId(unit),label+' · 综合测试',examSets.get(moduleId(unit)),ids.at(-1),true);
-  el('set').append(group);
+  const id=moduleId(unit);
+  sets.set('exam='+id,{title:label+' · 综合测试',items:examSets.get(id),lesson:ids.at(-1),group:'阶段综合测试',label,exam:true});
 }
-addSet(el('set'),'classic=1','经典理论自测',legacyQuestions,null);
+sets.set('classic=1',{title:'经典理论自测',items:legacyQuestions,lesson:null,group:'拓展',label:'经典理论',exam:false});
 const params=new URLSearchParams(location.search);
+const drill=drillUnit(params.get('module'));
+const drillName=drill?drillLabel(drill):'模块';
+if(drill){
+  for(const stage of catalogs[drillInfo.get(drill).mode]){
+    for(const unit of stage.units){
+      const [label,ids]=unit;
+      sets.set('module='+drillKey(unit),{
+        title:label,items:ids.flatMap(id=>topicSets.get(id).items),lesson:ids[0],
+        group:stage.name,label,exam:false,unit
+      });
+    }
+  }
+}
 const savedLesson=localStorage.getItem('lesson');
 const savedUnit=assessmentFor(Number(savedLesson??-1));
 const savedKey=sets.has('lesson='+savedLesson)?'lesson='+savedLesson:savedUnit?'exam='+moduleId(savedUnit):null;
-const key=[...sets.keys()].find(key=>{
+const key=drill?'module='+drillKey(drill):[...sets.keys()].find(key=>{
   const [name,value]=key.split('=');
   return params.get(name)===value;
 }) ?? (sets.has(savedKey)?savedKey:sets.keys().next().value);
@@ -44,12 +51,6 @@ if(exam && localStorage.getItem(examKey)==='submitted' && items.some(q=>saved(q)
 const graded=()=>exam && localStorage.getItem(examKey)==='submitted';
 const correctCount=()=>items.filter(q=>saved(q)===String(q.answer)).length;
 const answered=()=>items.filter(q=>saved(q)!==null).length;
-for(const option of [...el('set').options]){
-  if(sets.get(option.value).exam!==exam)option.remove();
-}
-for(const group of el('set').querySelectorAll('optgroup')){
-  if(!group.children.length)group.remove();
-}
 const firstKey=wantExam=>[...sets].find(([,entry])=>entry.exam===wantExam)[0];
 const currentModule=assessmentFor(test.lesson);
 const unitIds=currentModule?.[1]??[];
@@ -60,22 +61,120 @@ el('topicMode').href='?'+(exam?(topicId===undefined?firstKey(false):'lesson='+to
 el('examMode').href=exam?'?'+key+'&from='+returnId:
   currentModule?'?exam='+moduleId(currentModule)+'&from='+test.lesson:'?'+firstKey(true);
 el(exam?'examMode':'topicMode').setAttribute('aria-current','page');
-el('setLabel').textContent=exam?'选择模块':'选择知识点';
+el('setLabel').textContent=drill?'选择'+drillName:exam?'选择阶段':'选择知识点';
+if(drill){
+  el('topicMode').textContent=drillName+'自测';
+  el('examMode').textContent='知识点选择题';
+  el('examMode').href='?lesson='+test.lesson;
+  document.querySelector('.site-header a[href="courses.html"]').href=drillCatalog(drill);
+}
 el('set').value=key;
-el('set').onchange=e=>location.assign('?'+e.target.value);
+el('currentSet').textContent=test.title;
+el('chooserTitle').textContent=el('setLabel').textContent;
+el('quizSearch').placeholder=drill?'搜索'+drillName+'或知识点':exam?'搜索阶段或主题':'搜索知识点、课名或阶段';
+document.title=test.title+' · 学习测验';
+setupChooser();
 el('heading').textContent=test.title;
-el('instruction').textContent=exam?'完成全部 '+items.length+' 题后交卷，查看总分和逐题解析。':'每题选一项，提交后查看解析。';
+el('instruction').textContent=drill?'本组共 '+drill[1].length+' 节课，每课 2 题。作答记录与本课自测同步。':exam?'完成全部 '+items.length+' 题后交卷，查看总分和逐题解析。':'每题选一项，提交后查看解析。';
 if(exam){
   el('examFocus').hidden=false;
   el('examFocus').textContent=moduleGuides[Number(key.split('=')[1])][0];
 }
 if(returnId!==null)el('back').href='lesson.html?lesson='+returnId;
-el('question').add(new Option('选择题号',''));
-items.forEach((q,i)=>el('question').add(new Option(q.title??'第 '+(i+1)+' 题',i)));
-el('question').onchange=e=>{
-  if(e.target.value!=='')jumpTo(Number(e.target.value));
-  e.target.value='';
-};
+if(drill){
+  el('back').href=drillCatalog(drill);
+  el('back').textContent='← 返回'+drillName+'列表';
+}
+items.forEach((q,i)=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=i+1;
+  button.title=q.prompt;
+  button.onclick=()=>jumpTo(i);
+  el('question').append(button);
+});
+
+// Use links in a page-owned dialog. Embedded browsers need no native dropdown.
+function setupChooser(){
+  const dialog=el('quizChooser'),search=el('quizSearch'),list=el('quizList');
+  const sections=new Map();
+  const normalize=value=>value.normalize('NFKC').toLowerCase().replaceAll('std::','').replace(/\s+/g,'');
+  for(const [value,entry] of sets){
+    if(entry.exam!==exam||Boolean(entry.unit)!==Boolean(drill))continue;
+    if(!sections.has(entry.group)){
+      const section=document.createElement('section'),title=document.createElement('h3');
+      title.textContent=entry.group;
+      section.append(title);
+      list.append(section);
+      sections.set(entry.group,{section,rows:[]});
+    }
+    const {section,rows}=sections.get(entry.group);
+    const link=document.createElement('a');
+    link.href='?'+value;
+    link.textContent=entry.title;
+    if(value===key){
+      link.setAttribute('aria-current','page');
+      link.onclick=event=>{event.preventDefault();dialog.close();};
+    }
+    const hint=document.createElement('small');
+    hint.textContent=value===key?'当前':entry.items.length+' 题';
+    link.append(hint);
+    const topics=drill?entry.unit[1].flatMap(topicsFor):!exam&&entry.lesson!=null?topicsFor(entry.lesson):[];
+    rows.push({link,terms:topics.map(normalize),text:normalize([entry.title,entry.group,entry.label,...topics].join(' '))});
+    section.append(link);
+  }
+  const active=list.querySelector('[aria-current]');
+  function filter(){
+    const query=normalize(search.value);
+    const exact=query&&[...sections.values()].some(group=>group.rows.some(row=>row.terms.includes(query)));
+    let count=0;
+    for(const {section,rows} of sections.values()){
+      let shown=0;
+      for(const row of rows){
+        row.link.hidden=exact?!row.terms.includes(query):!row.text.includes(query);
+        if(!row.link.hidden)shown++;
+      }
+      section.hidden=shown===0;
+      count+=shown;
+    }
+    el('quizMatches').textContent=count?'共 '+count+' 项':'未找到匹配项，请换一个关键词。';
+    list.scrollTop=0;
+  }
+  function locate(){
+    search.value='';
+    filter();
+    active.scrollIntoView({block:'center'});
+    search.focus({preventScroll:true});
+  }
+  el('set').onclick=()=>{
+    dialog.showModal();
+    el('set').setAttribute('aria-expanded','true');
+    locate();
+  };
+  el('closeChooser').onclick=()=>dialog.close();
+  el('locateSet').onclick=locate;
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  dialog.addEventListener('close',()=>{
+    el('set').setAttribute('aria-expanded','false');
+    el('set').focus({preventScroll:true});
+  });
+  search.oninput=filter;
+  dialog.addEventListener('keydown',e=>{
+    if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+    const matches=[...list.querySelectorAll('a:not([hidden])')];
+    if(!matches.length)return;
+    if(e.key==='Enter'){
+      if(e.target===search&&search.value.trim()){e.preventDefault();matches[0].click();}
+      return;
+    }
+    e.preventDefault();
+    const pos=matches.indexOf(e.target);
+    if(pos<0)matches[e.key==='ArrowUp'?matches.length-1:0].focus();
+    else if(pos===0&&e.key==='ArrowUp')search.focus();
+    else matches[Math.min(matches.length-1,pos+(e.key==='ArrowDown'?1:-1))].focus();
+  });
+}
+
 function jumpTo(i){
   const card=el('items').children[i];
   card.focus({preventScroll:true});
@@ -115,6 +214,15 @@ function field(q,i){
   const card=document.createElement('article');
   card.className='quiz-card';
   card.tabIndex=-1;
+  if(drill){
+    const id=q.lessonIds[0];
+    if(i===0||items[i-1].lessonIds[0]!==id)card.id='lesson-'+id;
+    const source=document.createElement('a');
+    source.className='drill-source';
+    source.href=drillLesson(drill,id,'studyTitle');
+    source.textContent=topicSets.get(id).title+' ›';
+    card.append(source);
+  }
   card.append(box);
   if(!exam){
     const submit=document.createElement('button');
@@ -145,17 +253,22 @@ function updateProgress(){
   el('examSubmit').textContent='交卷评分';
   el('retry').hidden=!done;
   el('feedback').textContent=done?'本次综合测试答对 '+correctCount()+' 题，共 '+items.length+' 题。':'';
+  items.forEach((q,i)=>{
+    const jump=el('question').children[i];
+    jump.classList.toggle('answered',saved(q)!==null);
+    jump.setAttribute('aria-label','第 '+(i+1)+' 题，'+(saved(q)!==null?'已作答':'未作答'));
+  });
   const forward=el('continue');
   forward.hidden=true;
   if(done){
-    const unit=courseUnits.findIndex(([,ids])=>ids.at(-1)===test.lesson);
-    const following=courseUnits[unit+1];
+    const unit=assessmentUnits.indexOf(currentModule);
+    const following=assessmentUnits[unit+1];
     forward.href=following?'lesson.html?lesson='+following[1][0]:'courses.html';
-    forward.textContent=following?'进入下一模块 · '+following[0]+' →':'返回课程题库 →';
+    forward.textContent=following?'进入下一阶段 · '+following[0]+' →':'返回课程题库 →';
     forward.hidden=false;
   }else if(!exam&&test.lesson!==null&&answered()===items.length){
-    forward.href='lesson.html?lesson='+test.lesson;
-    forward.textContent='返回本课 →';
+    forward.href=drill?drillCatalog(drill):'lesson.html?lesson='+test.lesson;
+    forward.textContent=drill?'返回'+drillName+'列表 →':'返回本课 →';
     forward.hidden=false;
   }
 }

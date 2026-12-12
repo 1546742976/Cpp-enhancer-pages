@@ -65,7 +65,7 @@ const engineeringLabs = [
     task:'输入缓存深度 k（1 至 20），其后输入至少一个整数读数。模拟尚未消费的 KeepLast 队列，按从旧到新的顺序输出留下的读数。',
     tests:['2 10 20 30|20 30','1 9 8|8','4 6 7|6 7'],
     demo:'deque<int> samples{10, 20};\nsamples.push_back(30);\n// 缓存深度为 2，移除最旧的样本。\nsamples.pop_front();\ncout << samples.front();',expected:'20',
-    solution:'int depth, value;\ncin >> depth;\ndeque<int> samples;\nwhile (cin >> value) {\n    samples.push_back(value);\n    if ((int)samples.size() > depth) samples.pop_front();\n}\nfor (int sample : samples) cout << sample << " ";',
+    solution:'int depth, value;\ncin >> depth;\ndeque<int> samples;\nwhile (cin >> value) {\n    samples.push_back(value);\n    // 超过 KeepLast 深度时先丢弃最早收到的样本。\n    if ((int)samples.size() > depth) samples.pop_front();\n}\nfor (int sample : samples) cout << sample << " ";',
     trace:['先收到 10、20，缓存变成 [10,20]。','收到 30 后淘汰 10，留下 [20,30]。'],headers:['deque'],
     native:'Ubuntu 24.04、ROS 2 Jazzy、Bash。终端 A 从空工作区构建并保持订阅者运行；终端 B 等待订阅者匹配后再发送一条消息。',
     files:[jazzySource,

@@ -51,31 +51,155 @@ const moduleGuides={
   93:['分别求从源点出发的最短路径、覆盖全部顶点的最小总代价和合法依赖顺序。','给图添加一条边，分别判断最短距离、生成树和拓扑序会受什么影响。']
 };
 for(const [, ,key,block] of syllabus){
-  moduleGuides[key]=[block.map(c=>c.title.split(' · ')[1]).join(' → '),block.at(-1).rows[2][0]];
+  moduleGuides[key]=[block.map(c=>c.title).join(' → '),block.at(-1).rows[2][0]];
 }
-// Each topic owns its lessons. Assessments keep their original multi-topic boundaries.
-const categoryNames=[
-  '类型与控制流','函数','引用、指针与数组','字符串与容器',
-  '类与对象','继承与多态','运算符重载','命名空间与枚举','异常处理',
-  '类型推导','列表初始化','默认与删除函数','移动语义','智能指针',
-  'Lambda 表达式','函数包装器','结构化绑定','值类型与视图',
-  '模板基础','完美转发','编译期分支与折叠','类型特征',
-  '概念与约束','范围与视图','三路比较','编译期初始化',
-  '线程与同步','C++20 并发','协程','模块','C++23 新特性'
-];
-const syntaxUnits=chapters.map(c=>[
-  String(c.n).padStart(2,'0')+' · '+categoryNames[c.n-1],[c.id,...c.follow],c.id,c
-]);
+// A lesson has one home in the learning sequence, independent of its storage ID.
+function stage(number,title,goal,groups){
+  const name='阶段 '+number+' · '+title;
+  const units=groups.map(([category,...ids])=>[category,ids]);
+  const key=1000+number;
+  moduleGuides[key]=[goal,'能否说明这次练习中数据怎样保存、操作代价是多少，以及边界输入会怎样？'];
+  return {name,title,number,goal,units,exam:[name,units.flatMap(([,ids])=>ids),key]};
+}
 const courseStages=[
-  {name:'C++ 语法 · 01–26',symbol:'{ }',units:syntaxUnits.slice(0,26)},
-  {name:'并发、协程与 C++23 · 27–31',symbol:'join',units:syntaxUnits.slice(26)},
-  {name:'各种库',symbol:'lib',units:[engineeringUnit]},
-  {name:'算法',symbol:'O(n)',units:[...units,...advancedUnits]},
-  {name:'综合',symbol:'map',units:[projectUnit]}
+  stage(0,'语言地基','用 iostream 读写数据，把循环拆成函数，能区分线性扫描和分层处理的代价。',[
+    ['输入输出与基本类型',188,189,0],
+    ['常量与表达式',190,300,301,302,138],
+    ['分支与循环',191,192],
+    ['函数与重载',139,58,32,193,303],
+    ['枚举、模拟与复杂度',169,274,194],
+    ['前缀统计与连续段',71,72],
+    ['递归与递推',170,75]
+  ]),
+  stage(1,'引用、指针、数组与字符串','用 string 保存文本，以引用传参，用下标和双指针遍历，不手动管理字符数组。',[
+    ['引用、指针与数组',140,39,304,195,196],
+    ['字符串与范围 for',171,197,198,74,7,199],
+    ['双指针',5,2]
+  ]),
+  stage(2,'类与对象','构造一个能独立维护状态的类，再用 vector 存放对象，判断扩容会付出什么代价。',[
+    ['构造、析构与访问控制',142,30,200,57,117,31],
+    ['默认成员与复制',149,201,305,33,120],
+    ['动态数组与容量',141,43,202]
+  ]),
+  stage(3,'继承、多态与运算符','定义一组有共同接口的对象，用 pair 和 tuple 表示排序键，按多列排序。',[
+    ['继承与虚函数',143,306,35,207],
+    ['运算符重载',144,34,307],
+    ['命名空间与枚举',145,203,308,204],
+    ['数对与元组',205,206],
+    ['自定义类型排序',172,15]
+  ]),
+  stage(4,'容器与迭代器','先按访问方式选容器，再比较线性查找、二分和哈希。修改容器时检查迭代器是否仍有效。',[
+    ['类型推导',147,208,209],
+    ['列表初始化',148,310,210],
+    ['序列容器',173,211,212,213],
+    ['迭代器与线性查找',214,47,3],
+    ['结构化绑定与有序容器',154,217,46,64,73],
+    ['哈希与频次统计',174,215,216,6,11,10],
+    ['二分查找',17,76],
+    ['位运算',70,293],
+    ['栈与队列',44,45,12,14],
+    ['单调栈',13,295]
+  ]),
+  stage(5,'STL 算法入门','先用 Lambda 定义操作，再用标准算法完成查找、变换和删除，最后把累加扩展到区间查询。',[
+    ['Lambda 与排序',152,59,37,218,311,38],
+    ['函数包装器',153,219],
+    ['查找、计数与复制',175,220,221,222],
+    ['变换与累加',176,223,224],
+    ['前缀和',4,294],
+    ['删除与去重',177,225]
+  ]),
+  stage(6,'资源管理与移动语义','沿 Ticket 的寿命判断谁负责归还资源，区分移动、复制和借用，并验证提前返回与异常路径。',[
+    ['移动构造与赋值',150,60,121,226,122],['RAII 与异常安全',118,309,146,227],['独占所有权',151,40,61,56],
+    ['共享与弱观察',41,119,62,42,63],['容器中的对象寿命',123,124,125]
+  ]),
+  stage(7,'现代值类型与视图','用 optional 表达缺失，用 variant 表达状态。区分拥有文本与只读借用，按路径组件处理文件名。',[
+    ['可选值与状态',155,187,228,229,232],
+    ['字符串视图与路径',178,230,231]
+  ]),
+  stage(8,'模板与泛型基础','读懂标准库的模板参数，写出可复用函数，能从报错中找出类型推导冲突。',[
+    ['函数与类模板',156,36,67,233],
+    ['标准库接口与推导',234,275],
+    ['参数包与完美转发',157,235,236]
+  ]),
+  stage(9,'算法库进阶','比较算法复杂度，先用 STL 验证结果，再手写二分、堆与并查集。',[
+    ['类型特征与编译期分支',159,237,158,312,238],
+    ['二分边界',179,277,279,18],
+    ['二分答案',19,79],
+    ['排序与稳定性',239,66],
+    ['部分排序与第 K 项',180,242,243,28],
+    ['有序归并',181,1],
+    ['集合运算',240,241],
+    ['区间合并',16,296],
+    ['扫描线',90,297],
+    ['堆与优先队列',276,185,244,87],
+    ['并查集',85,89,92],
+    ['贪心策略',69,84]
+  ]),
+  stage(10,'并发基础','先用 mutex 守住共享状态，接着安排任务结果和生产者消费者，最后再看原子操作与内存序。',[
+    ['线程与互斥',126,127,315,316,246,48,49,50,130,65,68],
+    ['异步任务与结果',245,164,247,248,317,249,51,53,54],
+    ['条件变量与订单队列',128,131,132,133,134,135,136,52,55],
+    ['原子操作与内存序',129,186]
+  ]),
+  stage(11,'C++20 现代化','用概念约束接口，借助 ranges、span 和 format 处理连续数据，区分惰性计算和并行执行。',[
+    ['概念与约束',160,313,250],
+    ['范围与视图',161,251,314],
+    ['连续区间与格式化',182,252,253],
+    ['三路比较',162,254],
+    ['编译期初始化',163,256,255],
+    ['并发协作与并行算法',165,257,318,258,259,260,183]
+  ]),
+  stage(12,'按需进阶','按项目需要选择协程、模块、第三方库或算法专题，也可以用地图导航项目做综合验证。',[
+    ['协程与恢复',166,261,262,319],
+    ['模块接口',167,263],
+    ['C++23 值与视图',168,264,265,266,267],
+    ['构建与第三方库',112,268,269,270],
+    ['网络与异步服务',271,184],
+    ['字符串与滑动窗口',8,9,29,272],
+    ['回溯',86,88,91],
+    ['二叉树遍历',20,21,22],
+    ['广度优先搜索',78,23,24,93,82],
+    ['深度优先搜索',298,299],
+    ['拓扑排序',94,95,100],
+    ['最短路',96,97],
+    ['最小生成树',98,99,101],
+    ['线性动态规划',25,27,77],
+    ['网格动态规划',26,280],
+    ['记忆化搜索与递推',278,83],
+    ['0-1 背包',80,281],
+    ['完全背包',81,282],
+    ['多重背包',106,283],
+    ['最长递增子序列',102,284],
+    ['最长公共子序列',104,285],
+    ['编辑距离',103,286],
+    ['区间动态规划',105,287],
+    ['树形动态规划',107,288],
+    ['状态压缩动态规划',108,289],
+    ['数位动态规划',109,290],
+    ['换根动态规划',110,291],
+    ['概率动态规划',111,292],
+    ['视觉与机器人',113,114,115,116],
+    ['综合项目',137,273]
+  ])
 ];
-const courseUnits=courseStages.flatMap(stage=>stage.units);
-const assessmentUnits=[...syllabus,...courseUnits.filter(unit=>!unit[3])];
-function assessmentFor(id){
-  return assessmentUnits.find(([,ids])=>ids.includes(id));
+const courseUnits=courseStages.flatMap(s=>s.units);
+const assessmentUnits=courseStages.map(s=>s.exam);
+const legacyUnits=[...syllabus,engineeringUnit,...units,...advancedUnits,projectUnit];
+function assessmentFor(id){return assessmentUnits.find(([,ids])=>ids.includes(id));}
+function moduleTitle(label){return label.includes(' · ')?label.split(' · ')[1]:label;}
+
+function lessonPassed(id){return localStorage.getItem('passed'+id)==='1';}
+function stageSubmitted(stage){
+  const key=moduleId(stage.exam);
+  return localStorage.getItem('theory-v1-exam='+key)==='submitted'
+    && examSets.get(key).every(q=>localStorage.getItem('theory-v1-'+q.id)!==null);
 }
-function moduleTitle(label){return label.split(' · ')[1];}
+// Only the suggested next step is sequential. All lessons stay directly accessible.
+function recommendedStep(){
+  for(const stage of courseStages){
+    const id=stage.exam[1].find(id=>!lessonPassed(id));
+    if(id!==undefined)return {id,stage,href:'lesson.html?lesson='+id};
+    if(!stageSubmitted(stage))return {stage,href:'quiz.html?exam='+moduleId(stage.exam)};
+  }
+  return {complete:true,href:'courses.html?mode=modules'};
+}

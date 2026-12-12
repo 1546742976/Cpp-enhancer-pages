@@ -32,13 +32,15 @@ for(const [lesson,story] of visualLessons){
   const questions=story.checks
     ? story.checks.map(([step,lane,cue])=>makeCheckpoint(lesson,{...story,cue},step,lane))
     : [makeCheckpoint(lesson,story)];
-  if(story.outputs && questions[0]){
-    const q=questions[0];
-    const alternatives=[...new Set([...story.outputs,String(Number(q.correct)+1),String(Number(q.correct)-1)])];
-    q.choices=alternatives.filter(v=>v!==q.correct).slice(0,2);
-    q.answer=lesson%3;
+  if(story.outputs && questions.at(-1)){
+    const q=questions.at(-1);
+    const alternatives=[...new Set(story.outputs)];
+    if(Number.isFinite(Number(q.correct)))alternatives.push(String(Number(q.correct)+1),String(Number(q.correct)-1));
+    q.choices=[...new Set(alternatives)].filter(v=>v!==q.correct).slice(0,2);
+    if(!q.choices.length)q.choices.push('没有输出');
+    q.answer=lesson%(q.choices.length+1);
     q.choices.splice(q.answer,0,q.correct);
-    q.why=story.frames[1][0]+'。'+story.frames[2][0]+'，因此输出 '+q.correct+'。';
+    q.why=story.frames.at(-2)[0]+'。'+story.frames.at(-1)[0]+'，因此输出 '+q.correct+'。';
   }
   filmQuestions.set(lesson,questions.filter(Boolean));
 }

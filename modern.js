@@ -1,12 +1,12 @@
 // Stable IDs 138–168. Quiz and review pages load only the chapter metadata.
 const chapters=[];
 function chapter(n,title,follow,refs,concept,bad,good,headers,definitions,body,task,cases,trace,q1,q2,exam){
-  const id=137+n,number=String(n).padStart(2,'0');
+  const id=137+n;
   const tests=cases.split(';').map(pair=>pair.split('|'));
   const [start,out]=tests[0];
   const [step,middle,why]=trace.split('|');
   const rows=[q1,q2,exam].map(line=>line.split('|'));
-  const lesson={id,n,title:number+' · '+title,follow,refs,concept,bad,good,tests,step,middle,why,rows};
+  const lesson={id,n,title,follow,refs,concept,bad,good,tests,step,middle,why,rows};
   chapters.push(lesson);
   if(typeof problems==='undefined')return;
   if(problems.length!==id)throw Error('Unexpected lesson ID '+id);
@@ -243,7 +243,7 @@ function nativeExample(n,output,source,iface){
     'g++ '+flags+' -pthread main.cpp -o demo';
   const files=iface?[['fare.cpp',iface]]:[];
   files.push(['main.cpp',source],['在同一目录编译运行',build+'\n./demo'],['预期输出',output]);
-  nativeChapters.set(137+n,{native:'本地使用 GCC 16 与配套标准库运行以下完整语法。下方网页判题核对程序输出。',files});
+  nativeChapters.set(137+n,{interfaceCode:iface,native:'本地使用 GCC 16 与配套标准库运行以下完整语法。下方网页判题核对程序输出。',files});
 }
 nativeExample(9,'1',`#include <iostream>
 #include <stdexcept>

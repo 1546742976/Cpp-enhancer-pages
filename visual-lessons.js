@@ -414,6 +414,17 @@ visualLessons.get(137).checks=[
 
 for(const c of chapters){
   const [input,result]=c.tests[0];
+  if(c.edit){
+    illustrate(c.id,c.why,['样例输入','当前状态','输出'],
+      ['读入样例',input||'空行','待处理','待输出'],
+      [c.step,input||'空行',c.middle,'待输出'],
+      [c.action,input||'空行',c.after,'待输出'],
+      [c.why,input||'空行',c.after,result]);
+    const story=visualLessons.get(c.id);
+    story.checks=[[2,2,c.action],[3,3,'读取最后的状态，预测实际输出']];
+    story.outputs=c.tests.map(([,value])=>value);
+    continue;
+  }
   illustrate(c.id,c.why,['输入 x','中间状态','输出'],
     ['读取样例',input,'待处理','待输出'],
     [c.step,input,c.middle,'待输出'],

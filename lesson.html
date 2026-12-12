@@ -5,16 +5,25 @@
   <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css">
 </head>
 <body class="workbench-page">
-<header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程地图</a><a href="lesson.html" aria-current="page">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav><strong id="progress"></strong></header>
+<header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html" aria-current="page">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav><strong id="progress"></strong></header>
 <main id="workbench">
   <aside class="course-rail">
+    <div id="drillBar" hidden>
+      <a id="drillBack">← 返回模块列表</a>
+      <strong id="drillTitle"></strong>
+      <div id="drillNumbers" aria-label="本模块编程题"></div>
+      <div class="drill-links"><a id="drillTest">模块自测</a><a href="lesson.html" id="drillExit">继续主线 ›</a></div>
+    </div>
     <details id="coursePicker" open><summary>课程导航</summary>
       <label for="track">筛选专题</label><select id="track"><option value="">全部课程 · 按学习顺序</option></select>
       <label for="lesson">选择课程</label><select id="lesson"></select>
     </details>
-    <div id="moduleOverview"><small id="unit"></small><h2 id="moduleName"></h2><p id="moduleGoal"></p>
+    <div id="moduleOverview"><small><a id="unit" href="courses.html"></a></small><h2 id="moduleName"></h2><p id="moduleGoal"></p>
       <p id="moduleProgress"></p><progress id="moduleMeter" aria-label="模块编程练习进度"></progress>
-      <a id="moduleTest">模块综合测试 →</a></div>
+      <details id="relatedLessons">
+        <summary>本类课程</summary><ol id="relatedList"></ol>
+      </details>
+      <a id="moduleTest">阶段综合测试 →</a></div>
     <div id="exercise" hidden>
       <section class="exercise-card question-brief" aria-labelledby="title">
       <h1 id="title"></h1><a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a>
@@ -41,6 +50,11 @@
         </details>
 
         <p id="concept" class="explain-lead"></p>
+        <details id="syntaxCompanions" hidden>
+          <summary></summary>
+          <ol id="companionList"></ol>
+          <div><a id="companionCatalog"></a><a id="companionQuiz">整组自测 ›</a></div>
+        </details>
         <div id="syntaxSource" hidden>
           <p id="ruleNote"></p>
           <div id="ruleRefs"></div>
@@ -120,6 +134,6 @@
     </section>
   </section>
 </main>
-<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="guide-data.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="modern.js"></script><script src="curriculum.js"></script><script src="syntax-steps.js"></script><script src="question-bank.js"></script><script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
+<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="guide-data.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="modern.js"></script><script src="fusion.js"></script><script src="companions.js"></script><script src="companions-advanced.js"></script><script src="algorithm-practice.js"></script><script src="syntax-practice.js"></script><script src="curriculum.js"></script><script src="course-groups.js"></script><script src="course-topics.js"></script><script src="syntax-steps.js"></script><script src="question-bank.js"></script><script src="algorithm-quizzes.js"></script><script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
 </body>
 </html>

@@ -155,7 +155,26 @@ if(typeof chapters!=='undefined'){
     18:'零表示票号缺失，走默认分支输出 -1。',
     25:'输入与基准相等，两个比较结果都为假。',
     28:'零个任务没有占用许可，也没有等待者。',
-    31:'第 0 行第 1 列的偏移为 1，对应元素为 4。'
+    31:'第 0 行第 1 列的偏移为 1，对应元素为 4。',
+    32:'步长 1 已经等于 x，外层循环一次也不执行。',
+    33:'第一次调用就到达递归终点，直接返回 0。',
+    34:'2026 中只有第二个字符是 0。',
+    35:'耗时 1 小于 4，编号 2 排在前面。',
+    36:'删除刚加入的 1 后，链表只剩 0 和 3。',
+    37:'三个键都是 2，去重后它的频次仍是 3。',
+    38:'排序后是 1、1、3、3，从开头能数到两个 1。',
+    39:'翻倍后得到 0、2、4，相加得到 6。',
+    40:'两个 5 都被擦除，只剩两个 2。',
+    41:'路径 tickets/0.csv 的主名是字符 0，减去字符 0 得到整数 0。',
+    42:'9 超出最大值，两个边界都在尾后，距离为 0。',
+    43:'最小两项是 0 和 2，相加得到 2。',
+    44:'归并得到 1、2、3，交集为空，保留全部三项。',
+    45:'跳过首项 9，剩下 0 和 3，和为 3。',
+    46:'三个平方分别为 0、1、4，合并得到 5。',
+    47:'购买 0 张票，金额为 0。',
+    48:'新增的 4 等于父节点，无需上浮，堆顶仍为 6。',
+    49:'原子加一返回旧值 0，随后读到 1，两者之和为 1。',
+    50:'9 表示待支付，optional 为空，进入输出 0 的分支。'
   };
   for(const c of chapters){
     const [first,edit]=c.tests;
@@ -163,6 +182,11 @@ if(typeof chapters!=='undefined'){
     const refs=c.refs.split(' ');
     const notes=refs.map(ref=>guideUnits.flatMap(u=>u.items).find(item=>item[0]===ref));
     lessonNotes.set(c.id,notes);
+    if(c.edit){
+      const {from,to,output,why}=c.edit;
+      syntaxStep(c.id,c.refs,c.step+'。'+c.action+'。',c.bad,c.good,from,to,output,why);
+      continue;
+    }
     syntaxStep(c.id,c.refs,c.rows[2][4],c.bad,c.good,'int x = '+first[0]+';','int x = '+edit[0]+';',edit[1],editReason[c.n]??c.why+'。');
   }
 }

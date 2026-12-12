@@ -1126,6 +1126,7 @@ int main() {
 int main() {
     int used = 1;
     bool closed = false;
+    // T 在截止点取单，C 表示停收；已有订单始终优先处理。
     for (char e : std::string("TTCT")) {
         if (e == 'C') closed = true;
         else if (used) { --used; std::cout << "TAKE "; }
