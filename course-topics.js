@@ -6,11 +6,11 @@ const topicLabels={
   139:'函数|函数参数',58:'声明与定义|函数签名',32:'重载',193:'默认参数|inline',
   169:'时间复杂度|O(n)|O(n log n)',274:'枚举',194:'模拟',71:'前缀频数',170:'递归|递归出口',75:'递推',
   140:'引用|指针',39:'值传递|引用传参',195:'nullptr|解引用',196:'数组|下标边界',
-  171:'std::string|字符串遍历',197:'字符串查找|substr|字符串拼接',198:'范围 for|字符引用',74:'ASCII 字符统计',7:'最长公共前缀',
+  171:'std::string|字符串遍历',197:'字符串查找|string::substr|字符串拼接',198:'范围 for|字符引用',74:'ASCII 字符统计',7:'最长公共前缀',
   5:'双指针|回文',199:'字符串递归',2:'读写指针',72:'连续上升段',
   142:'类与对象|构造函数',30:'成员初始化列表',200:'this|初始化顺序',57:'访问控制|public|private',
   117:'对象生命周期|析构函数',31:'静态成员',149:'默认成员初始化',201:'= default|= delete',33:'拷贝构造|拷贝赋值',120:'副本与别名',
-  141:'std::vector|push_back',43:'size|capacity|动态数组扩容',202:'顺序表|reserve|resize',
+  141:'std::vector|push_back',43:'vector::size|vector::capacity|动态数组扩容',202:'顺序表|vector::reserve|vector::resize',
   143:'继承|多态|virtual',35:'虚函数|基类引用',207:'override|final',144:'运算符重载',34:'operator+',
   145:'作用域',203:'命名空间|namespace|using 别名',204:'enum class',205:'std::pair',206:'std::tuple|std::get',
   172:'自定义类型排序|std::tie',15:'多关键字排序',
@@ -77,4 +77,5 @@ const topicLabels={
   317:'std::future|std::shared_future|share',318:'std::stop_token|std::stop_source|request_stop',
   319:'co_return|return_value|最终暂停点'
 };
+for(const [id,lab] of ticketLabs)topicLabels[id]=lab.terms;
 const topicsFor=id=>topicLabels[id].split('|');

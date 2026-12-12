@@ -1,37 +1,60 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>选择题与阶段综合测试 · C++ 训练站</title>
-<link rel="stylesheet" href="style.css">
-<header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html" aria-current="page">测验</a><a href="mistakes.html">错题本</a></nav><strong id="score" aria-live="polite"></strong></header>
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>选择题与阶段综合测试 · C++ 训练站</title>
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="assessment.css">
+</head>
+<body class="assessment-page">
+<header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html" aria-current="page">测验</a><a href="mistakes.html">错题本</a></nav></header>
 <main id="quizPage">
   <div class="quiz-intro"><h1>学习测验</h1>
     <nav class="quiz-modes" aria-label="测验类型">
-      <a id="topicMode" href="?lesson=0">知识点选择题</a>
+      <a id="topicMode" href="?">知识点选择题</a>
       <a id="examMode" href="?exam=1000">阶段综合测试</a>
     </nav>
   </div>
-  <aside>
-    <p class="quiz-link"><a id="back" href="courses.html">← 返回课程</a></p>
-    <label id="setLabel" for="set">选择知识点</label>
-    <button type="button" id="set" aria-haspopup="dialog" aria-expanded="false" aria-controls="quizChooser" aria-labelledby="setLabel currentSet">
-      <span id="currentSet"></span><span aria-hidden="true">⌄</span>
-    </button>
-    <div id="picker"><strong id="jumpLabel">跳转到题目</strong><div id="question" role="group" aria-labelledby="jumpLabel"></div></div>
+  <aside aria-label="答题导航">
+    <div class="quiz-meter">
+      <strong id="score"></strong><progress id="quizMeter" aria-label="答题进度"></progress>
+      <div id="quizProgress" role="status"></div>
+    </div>
+    <div class="set-select">
+      <label id="setLabel" for="set">选择知识点</label>
+      <button type="button" id="set" aria-haspopup="dialog" aria-expanded="false" aria-controls="quizChooser" aria-labelledby="setLabel currentSet">
+        <span id="currentSet"></span><span class="switch-icon" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div id="picker"><strong id="jumpLabel">答题卡</strong><div id="question" role="group" aria-labelledby="jumpLabel"></div></div>
+    <button id="findQuestion" type="button" hidden></button>
+    <button id="gradeNow" type="submit" form="quiz" hidden>交卷评分</button>
+    <a id="back" href="courses.html">返回课程</a>
   </aside>
-  <section class="quiz-work"><article>
-    <h2 id="heading"></h2>
-    <p id="examFocus" hidden></p><p id="instruction"></p>
-    <p id="quizProgress" role="status"></p><form id="quiz">
+  <section class="quiz-work" aria-labelledby="heading">
+    <div class="quiz-heading">
+      <p id="scope"></p>
+      <h2 id="heading"></h2>
+      <p id="examFocus" hidden></p>
+      <p id="instruction"></p>
+    </div>
+    <div id="results" tabindex="-1" hidden>
+      <div>
+        <strong id="feedback" role="status"></strong>
+        <div id="revisit"></div>
+      </div>
+      <button id="retry" hidden>重新测试</button>
+    </div>
+    <form id="quiz">
       <div id="items"></div>
-      <button id="examSubmit" type="submit" disabled>提交答案</button>
+      <div class="quiz-finish">
+        <button id="examSubmit" type="submit" hidden disabled>交卷评分</button>
+        <a id="continue" hidden></a>
+      </div>
     </form>
-    <p role="status" id="feedback"></p>
-
-    <button id="retry" hidden>重新测试</button>
-    <p class="quiz-link"><a id="continue" hidden></a></p>
-  </article></section>
+  </section>
 </main>
 <dialog id="quizChooser" aria-labelledby="chooserTitle">
   <div class="chooser-body">
@@ -40,13 +63,36 @@
       <button type="button" id="closeChooser" aria-label="关闭选择窗口">×</button>
     </div>
     <input id="quizSearch" type="search" aria-label="搜索测验" autocomplete="off" placeholder="输入知识点、课名或阶段" autofocus>
-    <div class="chooser-status"><span id="quizMatches" role="status"></span><button id="locateSet" type="button">定位当前测验</button></div>
+    <div class="chooser-status"><span id="quizMatches" role="status"></span>
+      <label><input id="onlyOpen" type="checkbox">只看未完成</label><button id="locateSet" type="button">定位当前测验</button></div>
     <div id="quizList"></div>
   </div>
 </dialog>
-<script src="modern.js"></script><script src="fusion.js"></script><script src="companions.js"></script><script src="companions-advanced.js"></script><script src="algorithm-practice.js"></script><script src="syntax-practice.js"></script><script src="curriculum.js"></script><script src="course-groups.js"></script><script src="course-topics.js"></script>
-<script src="question-bank.js"></script><script src="algorithm-quizzes.js"></script>
+<dialog id="retryDialog" aria-labelledby="retryTitle">
+  <div class="retry-body">
+    <h2 id="retryTitle">重新测试这一阶段？</h2>
+    <p>重新开始会清空本次测试的答案和成绩，错题本中的记录仍会保留。</p>
+    <form method="dialog">
+      <button value="cancel" autofocus>保留成绩</button>
+      <button value="retry">重新开始</button>
+    </form>
+  </div>
+</dialog>
+<script src="modern.js"></script>
+<script src="fusion.js"></script>
+<script src="companions.js"></script>
+<script src="companions-advanced.js"></script>
+<script src="algorithm-practice.js"></script>
+<script src="syntax-practice.js"></script>
+<script src="ticket-labs.js"></script>
+<script src="curriculum.js"></script>
+<script src="course-groups.js"></script>
+<script src="course-topics.js"></script>
+<script src="question-bank.js"></script>
+<script src="algorithm-quizzes.js"></script>
 <script src="mistake-store.js"></script>
 <script src="review-catalog.js"></script>
 <script src="quiz.js"></script>
+<script src="site.js"></script>
+</body>
 </html>

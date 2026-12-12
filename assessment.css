@@ -1,0 +1,546 @@
+/* Shared surfaces for knowledge checks and review. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.assessment-page{
+  margin:0;
+  font-size:15px;
+  line-height:1.6;
+  background:var(--surface);
+  --hairline:#e5e5ea;
+  --success-wash:#eaf7ef;
+  --mistake:#b43823;
+  --mistake-wash:#fff0ec;
+  --lift:0 2px 5px #25304c03;
+  --space:clamp(18px,2vw,28px);
+  color:#1d1d1f;
+}
+aside,section,article,fieldset{min-width:0}
+fieldset,legend,h2,h3{padding:0;margin:0;border:0}
+a{color:var(--blue);text-decoration:none}
+button{
+  font:inherit;
+  font-size:14px;
+  color:var(--ink);
+  padding:8px 16px;
+  border:0;
+  border-radius:99px;
+  background:#e8e8ed;
+  cursor:pointer;
+}
+button:hover:enabled{filter:brightness(.97)}
+button:disabled{cursor:default;color:#6d6d73;background:#efeff2}
+:where(#quiz button,#startRound,#redoSubmit,#retryRoundMisses):enabled,.action-link{
+  background:var(--accent);color:white;border-radius:99px
+}
+h3{font-size:15px}
+small{color:var(--muted);font-size:13px}
+#quizPage,#notebook{
+  display:grid;
+  width:min(var(--page-width),calc(100% - 2 * var(--gutter)));
+  margin:0 auto;
+  padding:36px 0 80px;
+  grid-template-columns:clamp(242px,24vw,296px) minmax(0,1fr);
+  gap:26px var(--space);
+  align-items:start;
+}
+.assessment-page :where(main,dialog) a:hover{text-decoration:underline}
+.assessment-page :where(main,dialog) :is(h1,h2,h3,strong){line-height:1.4}
+.assessment-page :where(main,dialog) :is(label,button,summary,a){-webkit-tap-highlight-color:transparent}
+#quizPage .quiz-intro,#notebook .book-intro{
+  grid-column:1/-1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  margin:0;
+  padding:0;
+}
+:is(.quiz-intro,.book-intro) h1{font-size:34px;font-weight:650;letter-spacing:-.03em;margin:0;line-height:1.25}
+#quizPage .quiz-modes,#bookStatus{
+  display:flex;
+  background:#e7e7eb;
+  border:0;
+  border-radius:99px;
+  padding:4px;
+  margin:0;
+  gap:2px;
+}
+#quizPage .quiz-modes a,#bookStatus label span{
+  display:flex;
+  align-items:center;
+  padding-inline:18px;
+  min-height:36px;
+  font-size:14px;
+  font-weight:500;
+  line-height:1.5;
+  color:#424248;
+  text-decoration:none;
+  white-space:nowrap;
+  border-radius:99px;
+}
+#quizPage .quiz-modes a[aria-current],#bookStatus input:checked+span{
+  color:#005cb8;
+  background:white;
+  box-shadow:0 1px 4px #1f284019;
+  font-weight:600;
+}
+#quizPage .quiz-modes a:hover,#bookStatus label:hover span{color:#0066c9}
+#quizPage aside,#bookFilters,#quizPage .quiz-card,#notebook .mistake-card,#redoView,#roundSummary,.empty-book,#results{
+  border:1px solid var(--hairline);
+  background:white;
+  border-radius:20px;
+  box-shadow:var(--lift);
+}
+#quizPage>aside,#bookFilters{
+  position:sticky;
+  top:80px;
+  padding:20px;
+  max-height:calc(100vh - 100px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#quizPage>aside{display:flex;flex-direction:column;gap:20px}
+#quizPage>aside>*{flex-shrink:0}
+#quizPage :is(#setLabel,#jumpLabel),#bookFilters legend,#bookFilters label[for=bookQuery]{
+  display:block;
+  font-size:14px;
+  font-weight:600;
+  padding:0;
+}
+#quizPage :is(#set,#question button,#findQuestion,#gradeNow),#bookFilters button{transition:background .15s,border-color .15s}
+
+/* The question list remains in view even on a long stage exam. */
+.quiz-meter{display:grid;gap:9px;border-bottom:1px solid var(--hairline);padding-bottom:16px}
+#score{font-variant-numeric:tabular-nums;font-size:17px;font-weight:600}
+#quizMeter,#roundMeter{width:100%;height:6px;border:0;background:#ececf1;border-radius:8px;overflow:hidden;appearance:none}
+:is(#quizMeter,#roundMeter)::-webkit-progress-bar{background:#ececf1}
+:is(#quizMeter,#roundMeter)::-webkit-progress-value{background:#0071e3;border-radius:8px}
+:is(#quizMeter,#roundMeter)::-moz-progress-bar{background:#0071e3;border-radius:8px}
+#quizProgress{font-size:13px;font-weight:400;color:var(--muted);line-height:1.5}
+#currentSet{min-width:0;overflow-wrap:anywhere}
+#quizPage #set{
+  display:flex;
+  width:100%;
+  min-height:44px;
+  align-items:center;
+  justify-content:space-between;
+  text-align:left;
+  margin-top:8px;
+  color:#1d1d1f;
+  background:white;
+  border:1px solid #d3d3da;
+  border-radius:11px;
+  font:inherit;
+  font-size:14px;
+  padding:11px 14px;
+  gap:12px;
+}
+#quizPage #set:is(:hover,:focus-visible){border-color:#0071e3;background:#f7fbff}
+.switch-icon{
+  display:inline-grid;
+  gap:3px;
+  color:var(--blue);
+  flex-shrink:0;
+}
+.switch-icon:before,.switch-icon:after{
+  display:block;
+  width:6px;
+  height:6px;
+  content:"";
+  border:solid currentColor;
+  border-width:1.5px 1.5px 0 0;
+  transform:rotate(-45deg);
+}
+.switch-icon:after{transform:rotate(135deg)}
+#quizPage #picker{margin:0}
+#quizPage #question{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(34px,1fr));
+  gap:6px;
+  max-height:clamp(134px,33vh,285px);
+  overflow:auto;
+  padding:4px;
+  margin:8px -4px -4px;
+}
+#quizPage #question button{
+  min-height:36px;
+  font-variant-numeric:tabular-nums;
+  color:#353539;
+  background:#f1f1f5;
+  padding:0;
+  min-width:0;
+  line-height:1;
+  font-size:14px;
+  font-weight:500;
+  border-radius:10px;
+  position:relative;
+}
+#quizPage #question button.answered{color:#0055a7;background:#e3f1ff}
+#quizPage #question button.right{background:var(--success-wash);color:var(--success)}
+#quizPage #question button.miss{background:var(--mistake-wash);color:var(--mistake)}
+#quizPage #question button:is(.right,.miss):after{
+  content:"✓";
+  position:absolute;
+  top:3px;
+  right:3px;
+  font-size:9px;
+}
+#quizPage #question button.miss:after{content:"×";font-size:12px;top:1px}
+#quizPage #question button[aria-current=step]{box-shadow:0 0 0 1.5px var(--accent)}
+#quizPage #question button:is(:hover,:focus-visible){background:#0071e3;color:white}
+#findQuestion,#gradeNow{color:#005cb8;background:#ebf4ff;min-height:38px}
+#gradeNow{background:#0071e3;color:white}
+#quizPage #back{display:block;text-align:center;color:var(--accent);font-size:14px;border-top:1px solid var(--hairline);padding-top:15px}
+#quizPage #back:before{content:"← ";font-size:1.05em}
+.quiz-heading{padding:2px 4px 20px}
+#quizPage #scope,#quizPage #heading,#quizPage #instruction,#quizPage #examFocus{margin:0}
+#quizPage #scope,.question-number{font-size:13px;font-weight:550;color:#0063bf}
+#quizPage #heading{font-size:clamp(22px,2.1vw,28px);letter-spacing:-.02em;font-weight:630;margin-top:6px;text-wrap:pretty}
+#quizPage #instruction,#quizPage #examFocus{font-size:15px;color:var(--muted);margin-top:8px}
+#quizPage #examFocus{font-weight:400;border:0;background:none;padding:0;max-width:none;color:#333336}
+#items{display:grid;gap:16px}
+#quizPage .quiz-card{padding:var(--space);scroll-margin-top:6px}
+#quizPage .quiz-card:focus-visible{outline:2px solid #0071e3;outline-offset:3px}
+#quizPage .quiz-card .drill-source{display:inline-block;margin:0 0 10px;padding:0;font-size:14px}
+#quizPage #quiz legend,#redoPrompt{
+  padding:0;
+  font-size:17px;
+  line-height:1.65;
+  font-weight:600;
+  letter-spacing:0;
+  margin:0 0 15px;
+  max-width:100%;
+  text-wrap:pretty;
+}
+.question-number{display:block;margin-bottom:7px}
+#quizPage .choices,#redoChoices{display:grid;gap:9px}
+#quizPage .choices label,#redoChoices label{
+  cursor:pointer;
+  position:relative;
+  margin:0;
+  min-height:49px;
+  padding:10px 14px;
+  display:flex;
+  gap:12px;
+  align-items:center;
+  font-size:15px;
+  line-height:1.55;
+  color:#28282e;
+  background:#f6f6f8;
+  border-radius:12px;
+  border:1px solid transparent;
+  transition:background-color .15s,border-color .15s;
+  overflow-wrap:anywhere;
+}
+:is(#quizPage,#redoView) .choices input{
+  position:absolute;
+  width:24px;
+  height:24px;
+  margin:0;
+  opacity:0;
+  cursor:inherit;
+}
+.choice-letter{
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  height:24px;
+  width:24px;
+  color:#53535c;
+  background:white;
+  border:1px solid #dcdce1;
+  border-radius:50%;
+  font:500 13px/1 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+}
+:is(#quizPage,#redoView) .choices label:has(:disabled){cursor:default}
+:is(#quizPage,#redoView) .choices label:has(:enabled):hover{background:#edf3fc;border-color:#bfdcff}
+:is(#quizPage,#redoView) .choices label:has(input:focus-visible){outline:2px solid #0071e3;outline-offset:2px}
+:is(#quizPage,#redoView) .choices label:has(:checked){background:#ebf4ff;border-color:#1977e4}
+.choices input:checked+.choice-letter{background:#0071e3;color:white;border-color:transparent}
+:is(#quizPage,#redoView) .choices label.is-answer{background:var(--success-wash);border-color:#99d2b6;color:var(--success)}
+:is(#quizPage,#redoView) .choices label.is-answer .choice-letter{color:white;background:#187a55;border-color:transparent}
+:is(#quizPage,#redoView) [data-result=miss] label:has(:checked){background:var(--mistake-wash);border-color:#f5bbaa;color:var(--mistake)}
+[data-result=miss] input:checked+.choice-letter{background:var(--mistake);border-color:transparent}
+#quizPage .quiz-card button,#examSubmit,#retry,#redoSubmit,#roundNext{font-size:14px;min-height:38px;padding:8px 20px}
+#quizPage .quiz-card button,#redoSubmit{margin-top:17px}
+#quizPage .quiz-answer:not(:empty),#redoFeedback:not(:empty){
+  padding:15px 0 0;
+  margin:17px 0 0;
+  border-top:1px solid var(--hairline);
+  font-size:15px;
+}
+:is(.quiz-answer,#redoFeedback) strong{color:var(--success)}
+#quiz [data-result=miss] .quiz-answer strong,#redoFeedback[data-result=miss] strong{color:var(--mistake)}
+:is(.quiz-answer,#redoFeedback) p{margin:5px 0 0;color:#39393e;line-height:1.75}
+#quizPage .quiz-answer a{display:inline-block;margin-top:8px;font-weight:500;line-height:1.75}
+#results{margin-bottom:18px;padding:16px var(--space);display:flex;align-items:start;gap:12px;justify-content:space-between}
+#results strong{font-size:16px}
+#results summary{cursor:pointer;color:var(--accent);font-size:14px;margin-top:6px}
+#results a{display:block;padding-top:8px}
+#results button{flex-shrink:0}
+.quiz-finish{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;align-items:center;margin-top:10px}
+/* Searchable picker. Plain links preserve normal browser keyboard navigation. */
+#quizChooser{
+  width:min(630px,92vw);
+  max-height:88vh;
+  padding:0;
+  overflow:hidden;
+  border:0;
+  border-radius:24px;
+  background:white;
+  color:var(--ink);
+  box-shadow:0 24px 96px #12172d35;
+}
+#quizChooser::backdrop,#retryDialog::backdrop{background:#12151c57;backdrop-filter:blur(6px)}
+body:has(dialog[open]){overflow:hidden}
+.chooser-body{display:flex;flex-direction:column;height:min(670px,86vh);padding:24px 24px 16px}
+.chooser-heading,.chooser-status,#quizList a{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.chooser-heading h2{font-size:25px}
+#closeChooser{padding:0 0 3px;background:#ededf1;color:#3a3a3c;width:36px;height:36px;font-size:23px;line-height:1}
+#quizSearch{margin-top:16px;background:var(--surface);border:1px solid transparent;border-radius:12px;font:inherit;padding:11px 15px}
+#quizSearch:focus{outline:2px solid var(--accent);outline-offset:1px}
+#locateSet{font:inherit;color:var(--blue);background:transparent;padding:8px 0}
+#quizList{flex:1;min-height:96px;overflow:auto;overscroll-behavior:contain;scroll-padding-top:48px;border-top:1px solid var(--line)}
+#quizList h3{background:white;padding:12px 10px 8px;color:var(--muted);font-size:14px;position:sticky;top:0;z-index:1}
+#quizList a{padding:10px 12px;line-height:1.6;min-height:44px;color:var(--ink);border-radius:10px;overflow-wrap:anywhere}
+#quizList small{flex-shrink:0}
+#quizList [aria-current],#quizList [aria-current] small{background:#e7f3ff;color:#005bb5;font-weight:600}
+#quizList a:is(:hover,:focus-visible){background:#f0f1f5;outline-offset:-2px;text-decoration:none}
+#quizChooser .chooser-status{font-size:14px;margin:4px 0;color:var(--muted);flex-wrap:wrap;gap:6px 12px}
+#quizChooser .chooser-status label{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;cursor:pointer;margin-left:auto}
+#onlyOpen{accent-color:#0071e3;cursor:pointer}
+#retryDialog{background:white;border:0;border-radius:20px;width:min(430px,90vw);padding:0;color:#1d1d1f}
+.retry-body{padding:28px}
+.retry-body h2{margin:0;font-size:21px}
+.retry-body p{color:#484850;line-height:1.7}
+.retry-body form{display:flex;gap:10px;justify-content:flex-end}
+.retry-body button[value=retry]{background:#0071e3;color:white}
+
+/* Review list, source filters and saved code. */
+#notebook #bookCount{margin:0}
+#bookStatus label{position:relative;cursor:pointer}
+#bookStatus input{position:absolute;opacity:0}
+#bookStatus input:focus-visible+span{outline:2px solid var(--accent)}
+#bookFilters[hidden]+section{grid-column:1/-1;width:min(100%,800px);margin-inline:auto}
+#notebook #bookStatus label span{display:flex;justify-content:center;align-items:center;gap:8px;min-width:106px}
+#bookStatus b,#bookFilters b{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+#bookSource{padding:0;border:0;margin:0;min-width:0}
+#bookSource label{display:block;position:relative;cursor:pointer;font-size:14px;font-weight:400;margin-top:4px}
+#bookSource label:has(:disabled){cursor:default}
+#bookSource legend{margin-bottom:4px}
+#bookSource input{position:absolute;opacity:0}
+#bookSource span,#bookTopic button{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  min-height:38px;
+  padding:8px 11px;
+  background:transparent;
+  color:#343437;
+  font-size:14px;
+  text-align:left;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+  border-radius:10px;
+}
+#bookSource span b,#bookTopic button b{color:var(--muted)}
+#bookSource input:disabled+span,#bookSource input:disabled+span b{color:#83838b}
+#bookSource label:hover input:enabled+span,#bookTopic button:hover{background:#f6f6f8;filter:none}
+#bookSource input:focus-visible+span{outline:2px solid #0071e3;outline-offset:1px}
+#bookSource label input:checked+span,#bookTopic button[aria-pressed=true]{
+  color:#005ab2;
+  background:#eaf3ff;
+  font-weight:550;
+}
+#bookSource input:checked+span b,#bookTopic button[aria-pressed=true] b{color:inherit}
+.topic-filter{border-top:1px solid var(--hairline);padding:17px 0 12px;margin-top:15px}
+#bookQuery{
+  width:100%;
+  margin:10px 0 4px;
+  padding:9px 12px;
+  font:inherit;
+  font-size:14px;
+  border:1px solid #d3d3da;
+  background:white;
+  color:#1d1d1f;
+  border-radius:10px;
+}
+#bookTopic{position:relative;display:grid;gap:4px;padding:4px;margin:5px -4px 0;max-height:28vh;overflow:auto}
+#bookTopic button:focus-visible{outline:2px solid #0071e3;outline-offset:1px}
+#notebook #bookFilters p{
+  margin:0;
+  border-top:1px solid var(--hairline);
+  padding:14px 0 0;
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.65;
+}
+#notebook #bookTopic p{border:0;text-align:center;padding:10px}
+#notebook .book-intro:has([hidden]){max-width:800px;width:100%;justify-self:center}
+.empty-book{text-align:center;padding:clamp(30px,6vw,78px) var(--space)}
+.book-illustration{margin:0 auto 22px}
+#bookList .empty-book h2{margin:0 0 12px;font-size:25px}
+.empty-book p{max-width:485px;margin:0 auto 24px;color:var(--muted);line-height:1.85}
+.empty-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:14px}
+#bookList .empty-actions :is(button,a){
+  display:inline-flex;
+  align-items:center;
+  border-radius:99px;
+  padding:0 20px;
+  border:1px solid #0071e3;
+  height:40px;
+  min-height:0;
+  font-size:15px;
+  text-decoration:none;
+  color:#06c;
+}
+#bookList .empty-actions :first-child{background:#0071e3;color:white}
+#bookList .empty-actions :hover{background:#06c;color:white}
+#notebook #roundMenu{
+  display:flex;
+  margin-bottom:20px;
+  justify-content:space-between;
+  align-items:center;
+  gap:24px;
+  padding:var(--space);
+  background:linear-gradient(112deg,#e3effe,#eef0fb);
+  color:#152b48;
+  box-shadow:inset 0 0 0 1px #136fc810;
+  border-radius:20px;
+}
+#roundMenu h2{font-size:21px;font-weight:620}
+#roundOffer{margin:8px 0 0;color:#45566b;font-size:14px;max-width:29em;line-height:1.65}
+#roundMeter{margin-top:10px;background:white}
+.round-actions{display:grid;gap:6px;justify-items:center;flex:none}
+#notebook #roundMenu :is(a,button){display:block;margin:0;text-align:center;font-size:14px;min-height:0}
+#notebook #roundMenu :is(.action-link,#startRound){padding:9px 20px;line-height:1.6;white-space:nowrap;text-decoration:none}
+#notebook #roundMenu :is(#finishRound,#openRound:not(.action-link)){border:0;background:transparent;color:#005cb8;padding:2px 8px}
+#notebook #roundMenu :is(#finishRound,#openRound:not(.action-link)):hover{text-decoration:underline}
+#bookList .book-group h2{
+  display:flex;
+  align-items:baseline;
+  gap:12px;
+  margin:24px 2px 12px;
+  color:#1d1d1f;
+  font-size:20px;
+  font-weight:610;
+}
+#bookList .book-group:first-child h2{margin-top:0}
+#bookList h2 small{font-size:14px;color:var(--muted);font-weight:400;white-space:nowrap;letter-spacing:normal}
+#notebook .book-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+/* Defer layout of offscreen cards while preserving browser find and tab order. */
+#bookList .mistake-card{content-visibility:auto;contain-intrinsic-block-size:auto 195px}
+#notebook .mistake-card{padding:20px var(--space) 10px}
+.mistake-meta{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:#0063bf;font-size:13px;font-weight:550}
+.mistake-meta small{font-size:13px;font-weight:400;color:var(--muted);white-space:nowrap}
+.mistake-prompt{font-weight:600;font-size:17px;margin:10px 0 16px;line-height:1.65;white-space:pre-line}
+.mistake-actions{
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:8px 18px;
+  border-bottom:1px solid var(--hairline);
+  padding-bottom:16px;
+}
+#notebook .mistake-actions>a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:7px 17px;
+  min-height:36px;
+  font-size:14px;
+  line-height:1.5;
+  background:#ebf4ff;
+  color:#005bb8;
+  border-radius:99px;
+  text-decoration:none;
+}
+#notebook .mistake-actions>a:hover{background:#0071e3;color:white}
+#notebook .review-lessons{display:flex;align-items:baseline;gap:10px 18px;flex-wrap:wrap}
+#notebook .review-lessons>div,#notebook .review-lessons details>div{display:flex;flex-wrap:wrap;gap:0 18px;margin:0;align-items:baseline}
+#notebook .review-lessons :is(a,summary){min-height:0;line-height:1.65;margin:0;padding:5px 0;font-size:14px;color:var(--blue)}
+#notebook .review-lessons details{margin:0}
+#notebook .review-lessons details[open]{flex-basis:100%}
+#notebook .review-lessons details>div{border-top:1px solid var(--hairline);padding:5px 0}
+#notebook .review-lessons span{min-width:13em;flex:1;color:#3a3a3e}
+#notebook .mistake-card>details{margin:0}
+#notebook .mistake-card>details>summary{
+  min-height:0;
+  padding:12px 0;
+  line-height:1.55;
+  font-size:14px;
+  color:#4d4d54;
+  font-weight:500;
+}
+#notebook .mistake-card summary:hover{color:var(--blue)}
+.review-answer{font-size:15px}
+.review-answer p{margin:0 0 10px;color:#38383f;line-height:1.7}
+.review-answer p:not(:last-child){display:flex;gap:12px;align-items:baseline;margin-bottom:6px}
+.review-answer p span{font-size:13px;white-space:nowrap;color:var(--muted)}
+.review-answer p strong{font-weight:550;color:var(--mistake)}
+.review-answer p+p strong{color:var(--success)}
+.review-answer p:last-child{margin:12px 0 15px}
+.saved-case{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.saved-case h3{margin:0}
+#notebook .saved-case pre{margin:7px 0}
+#notebook .mistake-card pre{
+  background:var(--surface);
+  color:var(--ink);
+  border-radius:12px;
+  padding:12px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  max-height:22rem;
+  overflow:auto;
+  font:14px/1.55 var(--mono);
+}
+.case-history summary{padding:10px 0;line-height:1.5;overflow-wrap:anywhere}
+.case-history .attempt-row{margin:8px 0;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:white;color:var(--ink)}
+.case-history .attempt-row[data-passed=true]>summary{color:var(--success)}
+.case-history h4{margin:8px 0 0}
+.case-history .attempt-row pre{margin:4px 0 10px}
+#notebook .attempt-row :is(.diff-add,.diff-remove){margin:2px 0;padding:6px 10px;border-radius:6px}
+#notebook .attempt-row .diff-add{color:var(--success);background:var(--success-wash)}
+#notebook .attempt-row .diff-remove{color:var(--mistake);background:var(--mistake-wash)}
+#redoView,#roundSummary{padding:clamp(20px,3vw,34px);scroll-margin-top:12px}
+#redoTopic,#summaryTitle{font-size:24px;margin:18px 0 5px}
+#redoSource,#roundProgress{font-size:14px;margin:6px 0;color:var(--muted)}
+#redoForm fieldset{margin:20px 0 0}
+#notebook :is(#redoSubmit,#roundNext,#retryRoundMisses,#tryAgain){font-size:15px;min-height:40px;padding:8px 20px}
+#notebook :is(#tryAgain,#roundNext){margin:12px 0 0;background:#0071e3;color:white}
+#redoLinks{margin-top:25px;border-top:1px solid var(--hairline);padding-top:14px}
+#roundScore{color:#4e4e57}
+#roundMisses{margin-top:22px}
+#roundMisses article{margin:10px 0 16px}
+@keyframes assessment-enter{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(.quiz-enter,.book-enter):not(:focus-within){animation:assessment-enter .4s ease-out var(--entry-delay,0ms) backwards}
+}
+
+@media(max-width:930px){
+  #quizPage>aside,#bookFilters{padding:18px}
+  #notebook #roundMenu{gap:14px}
+  #notebook #roundMenu :is(.action-link,#startRound){padding-inline:16px}
+}
+@media(max-width:760px){
+  #quizPage,#notebook{display:block;padding-top:22px}
+  #quizPage .quiz-work,#notebook>section{margin-top:20px}
+  #quizPage>aside,#bookFilters{position:static;max-height:none;margin-top:18px}
+  #quizPage>aside{gap:14px}
+  #quizPage .quiz-intro,#notebook .book-intro{gap:10px}
+  #notebook #roundMenu{align-items:start;flex-direction:column}
+  .round-actions{display:flex;align-items:center;flex-wrap:wrap}
+  #notebook #bookStatus label span,#quizPage .quiz-modes a{padding-inline:12px}
+  #results{flex-wrap:wrap}
+  .saved-case{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .assessment-page *{transition:none!important}
+}

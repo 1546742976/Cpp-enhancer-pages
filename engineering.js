@@ -102,12 +102,19 @@ ros2 action send_goal --feedback /navigate_to_pose nav2_msgs/action/NavigateToPo
       ['如何核对结果','距离单位为米，取自规划路径。每次反馈数值可能不同；进入目标容差后即可成功。以最终 SUCCEEDED 和 error_code: 0 验收。返回终端 A，按 Ctrl+C 停止仿真。']]
   }
 ];
+const engineeringGuide={
+  CMake:'只考虑当前目标是否使用这项依赖。把作用域改成 INTERFACE，再比较 PRIVATE 和 PUBLIC 对当前目标与下游各有什么影响。',
+  OpenCV:'先从恰好等于阈值的灰度像素开始。把灰度值加一，比较二值化前后的结果，找出前景判定的边界。',
+  Eigen:'先在坐标纸上画出原向量和旋转后的向量，再核对两个分量的顺序和符号。用一个落在坐标轴上的点检查方向。',
+  'ROS 2':'网页用容量为 2 的队列表示尚未取走的读数。新读数 30 到达后，预测哪个元素会被移除，哪个元素成为队首。',
+  Nav2:'对比距离反馈与最终结果事件。把字符串 0 换成 SUCCEEDED，观察什么事件才让程序离开 RUNNING 状态。'
+};
 const engineeringStart = problems.length;
 for(const lab of engineeringLabs){
   const complexity=lab.name==='ROS 2'?['O(n)，扫描全部读数。','O(k)，保存最近的读数。']:
     ['OpenCV','Nav2'].includes(lab.name)?['O(n)，扫描输入。','O(1)，输入标记长度有界。']:['O(1)。','O(1)。'];
   addPractice('官方文档',lab.name,lab.url,lab.title,lab.name,lab.task,lab.tests,{...lab,method:lab.reason},
-    '修改示例中的数据，在浏览器运行标准 C++，对照本课状态推演。',lab.demo,lab.expected,
+    engineeringGuide[lab.name],lab.demo,lab.expected,
     lab.pitfall,lab.solution,lab.trace,...complexity,lab.headers);
 }
 

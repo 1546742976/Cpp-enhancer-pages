@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="workbench.css">
 </head>
 <body class="workbench-page">
 <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html" aria-current="page">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav><strong id="progress"></strong></header>
@@ -14,60 +18,78 @@
       <div id="drillNumbers" aria-label="本模块编程题"></div>
       <div class="drill-links"><a id="drillTest">模块自测</a><a href="lesson.html" id="drillExit">继续主线 ›</a></div>
     </div>
-    <details id="coursePicker" open><summary>课程导航</summary>
-      <label for="track">筛选专题</label><select id="track"><option value="">全部课程 · 按学习顺序</option></select>
-      <label for="lesson">选择课程</label><select id="lesson"></select>
-    </details>
+    <div id="coursePicker">
+      <button type="button" id="chooseLesson" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+        切换课程<kbd class="shortcut">/</kbd>
+      </button>
+      <select id="lesson" aria-label="当前课程" hidden></select>
+    </div>
     <div id="moduleOverview"><small><a id="unit" href="courses.html"></a></small><h2 id="moduleName"></h2><p id="moduleGoal"></p>
       <p id="moduleProgress"></p><progress id="moduleMeter" aria-label="模块编程练习进度"></progress>
-      <details id="relatedLessons">
+      <details id="relatedLessons" open>
         <summary>本类课程</summary><ol id="relatedList"></ol>
       </details>
-      <a id="moduleTest">阶段综合测试 →</a></div>
+      <details id="quickCheck"><summary>模块自检</summary><p id="checkQuestion"></p>
+        <details><summary>查看解析</summary><p id="checkExplanation"></p></details>
+      </details>
+      <details id="lessonNotesPanel"><summary>本课笔记</summary>
+        <label for="studyNote" class="sr-only">笔记会自动保存到本机</label>
+        <textarea id="studyNote" rows="5" placeholder="记录疑问或关键步骤，自动保存在本机。"></textarea>
+      </details>
+      <a id="moduleTest">阶段综合测试 ›</a></div>
     <div id="exercise" hidden>
       <section class="exercise-card question-brief" aria-labelledby="title">
       <h1 id="title"></h1><a id="originLink" hidden target="_blank" rel="noopener">查看平台原题 ↗</a>
       <p id="statement"></p><details id="practiceModule" hidden><summary>已提供的模块接口 · fare.cppm</summary><pre id="practiceInterface"></pre></details><a class="mobile-jump" href="#workspace">写代码 ↓</a>
       </section>
-      <section class="exercise-card" aria-labelledby="sampleTitle"><h2 id="sampleTitle">输入输出样例</h2>
+      <section class="exercise-card" aria-labelledby="sampleTitle">
+      <div class="sample-heading"><h2 id="sampleTitle">输入输出样例</h2>
+        <div id="sampleChoice" role="group" aria-label="切换样例"><button data-example="0">样例 1</button><button data-example="1">样例 2</button></div>
+      </div>
       <div class="sample-pair"><div><h3>样例输入</h3><pre id="example"></pre></div><div><h3>样例输出</h3><pre id="expected"></pre></div></div>
+      <button type="button" id="useSample">填入标准输入</button><span id="loadedSample" role="status"></span>
       </section>
       <details class="exercise-card exercise-disclosure"><summary>解题提示</summary><p id="hint"></p><details><summary>回顾相关原理</summary><p id="hintDetail"></p></details></details>
-      <details class="exercise-card exercise-disclosure"><summary>参考题解</summary><p id="solutionMethod"></p><h3>样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details>
+      <details class="exercise-card exercise-disclosure"><summary>参考题解</summary><p id="solutionMethod"></p><h3 id="solutionTrace">样例推演</h3><p>输入</p><pre id="traceInput"></pre><ol id="traceSteps"></ol><p>输出</p><pre id="traceOutput"></pre><h3>复杂度</h3><p>时间：<span id="timeCost"></span></p><p>空间：<span id="spaceCost"></span></p><h3>带注释的 C++ 实现</h3><pre id="solutionCode" tabindex="0" aria-label="C++ 参考实现"></pre></details>
       <details class="exercise-notes"><summary>复盘与延伸阅读</summary><p id="reading"></p><p id="reviewPrompt"></p><label for="note">我的笔记</label><textarea id="note" placeholder="记下关键步骤或一个容易出错的输入"></textarea></details>
     </div>
-    <div class="rail-actions"><button id="review" hidden>← 回看知识点</button><button id="nextLesson">下一课 →</button></div>
+    <div class="rail-actions"><button id="prevLesson" hidden>‹ 上一课</button><button id="review" hidden>‹ 返回讲解</button><button id="nextLesson">下一课 ›</button></div>
   </aside>
   <section id="study">
-    <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例代码</a><button type="button" id="jumpPractice">编程练习 →</button></nav>
+    <nav class="lesson-links" aria-label="本课内容"><a href="#studyTitle" aria-current="location">知识讲解</a><a href="#visualStart">动画推演</a><a href="#labStart">示例代码</a><button type="button" id="jumpPractice">编程练习 ›</button></nav>
     <article class="study-cards">
       <section class="study-card concept-card" aria-labelledby="studyTitle">
       <small id="topic"></small><a id="studyOrigin" hidden target="_blank" rel="noopener">查看平台原题 ↗</a><h1 id="studyTitle"></h1>
       <div class="explain-panel">
-        <details id="lifetimePath" hidden>
-          <summary id="ticketSummary"></summary>
-          <nav id="ticketGroups" aria-label="Ticket 课程目录"></nav>
-        </details>
-
         <p id="concept" class="explain-lead"></p>
-        <details id="syntaxCompanions" hidden>
-          <summary></summary>
-          <ol id="companionList"></ol>
-          <div><a id="companionCatalog"></a><a id="companionQuiz">整组自测 ›</a></div>
-        </details>
         <div id="syntaxSource" hidden>
           <p id="ruleNote"></p>
-          <div id="ruleRefs"></div>
           <div id="codeCompare" class="explain-grid" hidden>
             <section><h3>容易写错</h3><pre id="wrongCode"></pre></section>
             <section><h3>推荐写法</h3><pre id="rightCode"></pre></section>
           </div>
-          <details id="ruleMore"><summary></summary><div id="ruleRows"></div></details>
         </div>
-        <details id="nativeLab" hidden><summary>本地工具与 API 实验</summary><p id="nativeIntro"></p><div id="nativeFiles"></div><p><a href="projects/map_target_nav/index.html">综合项目 · 让机器人走到地图上的红点 ›</a></p></details>
-        <div class="explain-grid">
+        <div class="explain-grid explanation">
           <section class="explain-card" id="reasonCard"><h3>为什么这样写</h3><p id="reason"></p></section>
-          <section class="explain-card explain-pitfall" id="pitfallCard" hidden><h3>常见踩坑</h3><p id="pitfall"></p></section>
+          <section class="explain-card explain-pitfall" id="pitfallCard" hidden><h3>常见错误</h3><p id="pitfall"></p></section>
+        </div>
+        <div id="further">
+          <details id="ruleCitations" hidden>
+            <summary></summary><div id="ruleRefs"></div>
+            <details id="ruleMore"><summary></summary><div id="ruleRows"></div></details>
+            <a class="all-rules" href="guidelines.html">查看全部规范与已读进度 ›</a>
+          </details>
+          <details id="lifetimePath" hidden>
+            <summary id="ticketSummary"></summary>
+            <nav id="ticketGroups" aria-label="Ticket 课程目录"></nav>
+          </details>
+          <details id="syntaxCompanions" hidden>
+            <summary></summary>
+            <ol id="companionList"></ol>
+            <div><a id="companionCatalog"></a><a id="companionQuiz">整组自测 ›</a></div>
+          </details>
+          <details id="nativeLab" hidden><summary>本地工具与 API 实验</summary><p id="nativeIntro"></p><div id="nativeFiles"></div><p><a href="projects/map_target_nav/index.html">综合项目 · 让机器人走到地图上的红点 ›</a></p></details>
         </div>
       </div>
       </section>
@@ -81,9 +103,10 @@
       </div>
       <a id="retryBack" href="mistakes.html" hidden>← 返回错题本</a>
 <figure id="lessonFilm" class="lesson-film" hidden aria-labelledby="filmTitle">
-  <figcaption id="filmTitle">知识点动画</figcaption>
+  <figcaption id="filmTitle">样例推演</figcaption>
   <svg id="filmGraph" viewBox="0 0 360 108" role="img" hidden></svg>
-  <small id="filmPosition"></small><p id="filmOperation"></p>
+  <small id="filmPosition"></small><div id="filmSteps" class="step-track" aria-hidden="true"></div><p id="filmOperation"></p>
+  <div id="filmCode" hidden><button type="button" id="goToLine"></button><code></code></div>
   <div id="filmBoard"></div>
   <fieldset id="filmQuestion" hidden><legend id="filmPrompt"></legend><div id="filmAnswers"></div></fieldset>
   <p id="filmFeedback" role="status"></p>
@@ -92,11 +115,13 @@
   <h3>对照两份教材</h3><dl id="ownershipBooks"></dl>
   <figure class="ownership-lab" aria-labelledby="ownershipTitle">
     <figcaption id="ownershipTitle">所有权如何变化</figcaption>
+    <div id="ownershipSteps" class="step-track" aria-hidden="true"></div>
     <label id="scenarioLabel" for="ownershipScenario">比较情形</label><select id="ownershipScenario"></select>
     <p class="ownership-key"><span>━━ 持有</span><span>┄┄ 观察</span></p>
     <svg id="ownershipGraph" viewBox="0 0 410 162" role="img" aria-label="指针与对象的所有权关系"></svg>
     <div class="ownership-step" aria-live="polite" aria-atomic="true">
-      <small id="ownershipCount"></small><pre id="ownershipLine"></pre>
+      <div class="ownership-position"><small id="ownershipCount"></small><button type="button" id="ownershipGoto" hidden></button></div>
+      <pre id="ownershipLine"></pre>
     </div>
     <fieldset class="ownership-question"><legend id="ownershipPrompt"></legend><div id="ownershipChoices"></div></fieldset>
     <p id="ownershipText" role="status"></p>
@@ -106,34 +131,91 @@
       <details class="trace-reading" id="traceReading"><summary>对照文字推演</summary><p id="walkthrough"></p></details>
       </section>
       <section class="study-card lab-card" aria-labelledby="labStart">
-      <h2 id="labStart">示例代码</h2><p id="demoGuide"></p>
-      <div id="editTask" hidden><strong>动手改一处</strong> · 先运行原例，再把 <code id="editFrom"></code> 换成 <code id="editTo"></code>，预测输出并再次运行。终端会核对修改后的输出。</div>
-      <p id="concurrencyNote" hidden>本实验用单线程 C++ 重放事件或核验结果。可调整事件顺序观察状态变化；本页的输出无法证明真实多线程程序没有数据竞争。</p>
+      <h2 id="labStart">示例代码</h2><p id="lineInfo" role="status" hidden></p><p id="demoGuide"></p>
+      <div id="editTask" hidden>
+        <div class="edit-header"><strong>动手改一处</strong><button id="applyEdit" type="button" disabled>应用改写</button></div>
+        <dl class="edit-diff"><dt>原示例</dt><dd><code id="editFrom"></code></dd><dt>改写后</dt><dd><code id="editTo"></code></dd></dl>
+        <span id="editStatus" role="status"></span>
+      </div>
+      <p id="concurrencyNote" hidden>网页用单线程重放事件或核对结果。可以改变事件顺序，观察状态变化。要验证线程调度和锁竞争，请运行本地实验。</p>
       <details id="threadNative" hidden><summary>本地实验 · 运行真实 C++ 线程</summary><p>将下列程序保存为 ticket.cpp，在 Linux 终端编译运行。</p><pre><code>g++ -std=c++17 -pthread ticket.cpp -o ticket &amp;&amp; ./ticket</code></pre><pre><code id="threadSource"></code></pre><p>预期输出</p><pre><code id="threadExpected"></code></pre></details>
-      <div class="demo-console"><div class="editor-tab">main.cpp <label class="cpp-version">Clang 22 <select id="demoStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></label></div>
+      <div class="demo-console"><div class="editor-tab">main.cpp <div class="cpp-version">Clang 22 <select id="demoStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></div></div>
       <details id="moduleEditor" hidden><summary>fare.cppm · 模块接口，可编辑</summary><textarea id="moduleCode" aria-label="fare.cppm" rows="5" spellcheck="false"></textarea></details>
       <details id="previousDemo" hidden><summary>查看升级前保存的示例</summary><pre id="previousCode"></pre></details><div id="demoEditor"></div>
       <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
-      <footer><button id="demoRun" disabled>▷ 运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset">还原示例</button></footer>
+      <footer><button id="demoRun" disabled title="Ctrl / ⌘ + Enter">运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset" disabled>还原示例</button></footer>
       <details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details>
-      <h3>终端输出</h3><pre id="demoOutput" role="status"></pre></div>
+      <h3>终端输出</h3><div id="demoIssue" class="compiler-issue" role="status" hidden></div><pre id="demoOutput" role="status"></pre></div>
       </section>
       <section class="study-card practice-card" aria-labelledby="practiceHeading"><h2 id="practiceHeading">对应练习</h2><p id="practiceBrief"></p>
-      <div class="lesson-actions"><a id="lessonQuiz" hidden>本课自测 · 2 道选择题</a><button id="practice">进入对应练习 →</button></div>
+      <div class="lesson-actions"><a id="lessonQuiz" hidden>本课自测 · 2 道选择题</a><button id="practice">进入练习 ›</button></div>
       </section>
     </article>
   </section>
   <section id="workspace" hidden>
-    <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><label class="cpp-version">Clang 22 <select id="practiceStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></label><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
+    <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><div class="cpp-version">Clang 22 <select id="practiceStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></div><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
     <div id="cppKeys" aria-label="常用 C++ 符号" role="group" hidden></div>
-    <footer><button id="run" disabled>▷ 编译运行</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
-    <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><button type="button" id="restoreInput">恢复样例输入</button><h3>终端输出</h3><pre id="terminal" role="status">就绪</pre></article>
+    <footer><button id="run" title="Ctrl / ⌘ + Enter" disabled>编译运行</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" title="Ctrl / ⌘ + Shift + Enter" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
+    <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><button type="button" id="restoreInput">恢复样例输入</button><h3>终端输出</h3><div id="practiceIssue" class="compiler-issue" role="status" hidden></div><pre id="terminal" role="status">就绪</pre></article>
     <section id="judgeResults" hidden aria-labelledby="judgeHeading">
       <div class="result-head"><h2 id="judgeHeading">判题结果</h2><button type="button" id="editAgain">返回编辑器修改</button></div>
       <p id="judgeSummary" role="status"></p><div id="caseList"></div>
+      <div id="afterJudge" hidden><a id="afterQuiz">本课自测</a><button type="button" id="afterNext">继续学习 ›</button></div>
     </section>
   </section>
 </main>
-<script src="vendor/vs/loader.js"></script><script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="guide-data.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="modern.js"></script><script src="fusion.js"></script><script src="companions.js"></script><script src="companions-advanced.js"></script><script src="algorithm-practice.js"></script><script src="syntax-practice.js"></script><script src="curriculum.js"></script><script src="course-groups.js"></script><script src="course-topics.js"></script><script src="syntax-steps.js"></script><script src="question-bank.js"></script><script src="algorithm-quizzes.js"></script><script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script><script src="ownership.js"></script><script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="app.js"></script>
+<dialog id="lessonChooser" aria-labelledby="chooseTitle">
+  <div class="chooser-top"><h2 id="chooseTitle">切换课程</h2><button id="closeChooser" aria-label="关闭选课窗口">×</button></div>
+  <input id="lessonSearch" type="search" placeholder="搜索课程、关键字或规则编号" autocomplete="off" aria-label="搜索课程" autofocus>
+  <nav id="track" aria-label="选择课程范围">
+    <button data-scope="path">学习路线</button>
+    <button data-scope="syntax">语法</button>
+    <button data-scope="algorithms">算法</button>
+    <button data-scope="projects">阶段实战</button>
+    <button data-scope="modules">模块练习</button>
+  </nav>
+  <div class="chooser-caption"><span id="choiceCount" role="status"></span><label><input type="checkbox" id="onlyTodo"> 仅待完成</label></div>
+  <div id="lessonResults" aria-label="课程列表"></div>
+</dialog>
+<script src="vendor/vs/loader.js"></script>
+<script src="problems.js"></script>
+<script src="volume.js"></script>
+<script src="lessons.js"></script>
+<script src="demos.js"></script>
+<script src="solutions.js"></script>
+<script src="platform.js"></script>
+<script src="guide-data.js"></script>
+<script src="engineering.js"></script>
+<script src="lifetime-course.js"></script>
+<script src="capstone.js"></script>
+<script src="modern.js"></script>
+<script src="fusion.js"></script>
+<script src="workshop-notes.js"></script>
+<script src="companions.js"></script>
+<script src="companions-advanced.js"></script>
+<script src="algorithm-practice.js"></script>
+<script src="syntax-practice.js"></script>
+<script src="ticket-labs.js"></script>
+<script src="curriculum.js"></script>
+<script src="course-groups.js"></script>
+<script src="module-checks.js"></script>
+<script src="course-topics.js"></script>
+<script src="syntax-steps.js"></script>
+<script src="example-edits.js"></script>
+<script src="question-bank.js"></script>
+<script src="algorithm-quizzes.js"></script>
+<script src="mistake-store.js"></script>
+<script src="case-history.js"></script>
+<script src="review-round.js"></script>
+<script src="ownership.js"></script>
+<script src="visual-lessons.js"></script>
+<script src="lesson-film.js"></script>
+<script src="course-search.js"></script>
+<script src="legacy-lines.js"></script>
+<script src="study-steps.js"></script>
+<script src="compiler-help.js"></script>
+<script src="app.js"></script>
+<script src="lesson-picker.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

@@ -184,7 +184,7 @@ std::cout << u.size() << ' ' << common.size();`,
 'O(n+m)，两个有序区间各扫描常数次。','O(n+m)，存放输出。');
 workshop(241,'set_difference 与对称差集','SL.1 ES.1',
 '左差集 A−B 从 A 的重数中扣掉能和 B 配对的份数，下限为零。对称差集还保留 B 中未配对的部分，所以每个值剩下两侧重数之差的绝对值。先明确是否区分方向，再挑算法。',
-'// 要保留双方独有项，却只计算了 A−B','std::set_symmetric_difference(a.begin(),a.end(),b.begin(),b.end(),out);','algorithm iterator vector','',
+'std::set_difference(a.begin(),a.end(),b.begin(),b.end(),out); // 漏掉右侧独有项','std::set_symmetric_difference(a.begin(),a.end(),b.begin(),b.end(),out);','algorithm iterator vector','',
 `std::vector<int> a{1,2,2}, b, left, either;
 for (int n; in >> n; ) b.push_back(n);
 // 左差集有方向，对称差集保留双方无法配对的元素
@@ -250,7 +250,7 @@ function localThreads(id,source,expected,description){
 }
 workshop(245,'noexcept：先检查回调契约','F.6 E.12',
 'noexcept 写在函数声明上，表示异常不能逃出该函数。noexcept(表达式) 是另一种用法，编译期判断表达式是否潜在抛出，不真正执行它。线程入口必须自己处理可能逃出的异常，外层 join 不会代替它捕获。',
-'void run() noexcept { might_throw(); }','void run() { might_throw(); } // 让调用处处理错误','',
+'void run() noexcept { might_throw(); }','void run() { might_throw(); } // 同步调用方负责捕获异常','',
 `int fast(int n) noexcept { return n+1; }
 int normal(int n) { return n+1; }`,
 `// 仅检查声明，两个表达式都不改变 x
@@ -335,7 +335,7 @@ int main() {
 }`,'7','本地将写入端移动给工作线程。即使主线程先调用 get，工作线程也能完成交付。');
 workshop(249,'并发任务划分：分段计算再合并','CP.2 CP.3',
 '给每个任务一个半开下标区间。两个区间在中点衔接，既不重叠也不遗漏。工作者各自保存局部和，最后由主线程汇总，避免多个线程同时写同一普通变量。网页验证分段与归并，本地用两个异步任务执行。',
-'// 两个工作线程同时写 total += v','// 两个任务分别返回自己的局部和','vector numeric','',
+'total += v; // 两个线程无同步地修改同一变量','int left = a.get();\nint right = b.get();\nint total = left + right; // 主线程合并','vector numeric','',
 `std::vector<int> a;
 for (int n; in >> n; ) a.push_back(n);
 auto mid = a.begin()+a.size()/2;
@@ -457,7 +457,7 @@ std::cout << add(x,scale);`,
 '哪个函数允许普通运行时实参调用？|constexpr 的 add|consteval 的 twice|两个都不行|constexpr 函数可以在运行时执行。','把运行时变量改成 const 就能调用立即函数吗？|不一定|一定|只有奇数可以|只读属性不能让运行时读取的值变成常量表达式。');
 workshop(257,'jthread 与 stop_token：合作停止','CP.25 CP.23',
 'jthread 能把 stop_token 交给线程函数。request_stop 只发出请求，工作者负责在合适的边界检查并收尾。可连接的 jthread 析构时先请求停止，再等待线程退出。网页运行停止源与令牌，本地实验启动真实工作线程。',
-'// 请求停止后立即销毁工作者还在读取的数据','worker.request_stop(); worker.join();','stop_token','',
+'worker.request_stop();\ndata.clear(); // 线程可能还在读取','worker.request_stop();\nworker.join();\ndata.clear();','stop_token','',
 `std::stop_source source;
 auto token = source.get_token();
 int done = 0;
@@ -490,7 +490,7 @@ int main(){
 }`,'2 1','通过两个一次性信号固定检查点，避免用睡眠猜测线程进度。');
 workshop(258,'counting_semaphore：限制同时进入的任务','CP.40 CP.43',
 '信号量保存可用许可数，acquire 需要一个许可，release 归还许可。计数归零时继续 acquire 可能阻塞，应确保另一个执行者能够归还。信号量没有互斥锁那样的线程所有权。网页只领取确定存在的许可，本地实验让第三名工作者等待。',
-'// 只有两个许可，同一线程连续 acquire 三次再 release','// 任务结束后及时 release，让下一个任务进入','semaphore','',
+'slots.acquire(); // 初始许可数为 2\nslots.acquire();\nslots.acquire(); // 没有其他线程归还','slots.acquire();\nrun_task(); // 保证不会抛异常\nslots.release();','semaphore','',
 `std::counting_semaphore<2> slots(2);
 int active = 0;
 // 单线程只申请初始可用的两个许可
@@ -524,7 +524,7 @@ int main(){
 }`,'2 3','三个任务共享两个许可。第一次输出已进入的任务数，放行后输出最终累计进入的任务数。');
 workshop(259,'latch：等一批任务全部就绪','CP.31 CP.40',
 'latch 在创建时设置剩余计数。每个任务完成后 count_down 一次，等待者调用 wait，在计数归零后继续。它只能使用一次，不可在归零之后再减。网页逐个交付准备结果，本地让两个工作者独立写入。',
-'// 归零后再次调用 gate.count_down()','// 新一批任务构造新的 latch','latch','',
+'gate.wait();\ngate.count_down(); // 已经归零','gate.wait();\nstd::latch nextBatch(count); // 下一批另建','latch','',
 `std::latch ready(x);
 int sum = 0;
 for (int i=1; i<=x; ++i) {
@@ -550,7 +550,7 @@ int main(){
 }`,'10','两个线程各写一个独立位置，主线程等所有结果交付后再汇总。');
 workshop(260,'barrier：分轮推进与完成回调','CP.2 CP.40',
 'barrier 适合反复对齐多个任务的阶段。参与者调用 arrive_and_wait，最后一次到达触发本轮完成，完成回调结束后进入下一轮。每轮参与次数必须匹配。网页用一个参与者演示回调，本地用两名工作者重复会合。',
-'// 一名参与者提前返回，其余参与者一直等待','gate.arrive_and_drop(); // 永久退出并降低后续人数','barrier','',
+'if (finished) return; // 其他线程仍在等它','if (finished) {\n    gate.arrive_and_drop();\n    return;\n}','barrier','',
 `int rounds = 0;
 std::barrier gate(1,[&]() noexcept { ++rounds; });
 // 只有一名参与者，每次到达都完成一轮
@@ -687,7 +687,7 @@ std::cout << view.get();`,
 '显式对象参数应排第几个？|第一个|最后一个|任意位置|该参数代表发起成员调用的对象。','为什么此处返回 auto&？|保留成员引用|确保复制|方便修改 const 对象|返回普通 auto 会得到副本，无法通过返回值修改原成员。');
 workshop(267,'C++23 std::mdspan：二维下标与行优先布局','F.24 SL.con.3',
 'mdspan 在一维数据上建立多维索引映射。默认的 layout_right 让最后一个下标连续变化。对 2 行 3 列的矩阵，位置 (r,c) 对应 r×3+c。先检查每一维，再访问元素。视图不拥有数据，数组必须一直存活。',
-'return grid[r,c]; // 未检查下标','if (r>=0 && r<2 && c>=0 && c<3) return grid[r,c];','mdspan','',
+'return grid[r,c]; // 未检查下标','if (r<0 || r>=2 || c<0 || c>=3) return -1;\nreturn grid[r,c];','mdspan','',
 `int a[]{10,20,30,40,50,60};
 std::mdspan grid(a,2,3);
 int r,c;
@@ -791,7 +791,7 @@ TEST(Price, Rejected){
 }`,'[  PASSED  ] 2 tests.');
 workshop(271,'Boost.Asio：事件循环与 TCP 消息边界','CP.31 I.1',
 'TCP 提供连续的字节流，一次读取可能只得到半条消息，也可能含有多条。用换行作为边界，保留未完成的尾部。Boost.Asio 的异步调用安排操作，io_context.run 驱动完成回调。网页以逗号练习拆分文本，本地程序用回环地址收发真实的换行消息。',
-'// 每次收到数据就假定得到了一条完整消息','// 累积到分隔符后再取出一条消息','string','',
+'handle(chunk); // 一次接收不一定恰好是一条消息','for (char c : chunk) {\n    if (c == \',\') {\n        handle(pending);\n        pending.clear();\n    } else pending += c;\n}','string','',
 `int messages = 0;
 std::string pending;
 for (char c : x) {

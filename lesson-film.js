@@ -20,8 +20,8 @@ function makeCheckpoint(lesson,{fields,frames,cue},step,laneIndex){
       const label=fields[lane-1];
       return {
         id:'film-'+lesson+'-'+i,lessonIds:[lesson],step:i,label,before:frames[i-1][lane],correct,
-        why:frames[i][0]+'。'+label+'从「'+frames[i-1][lane]+'」变为「'+correct+'」。',
-        prompt:'下一步：'+cue+'。执行后，「'+label+'」会变成什么？',
+        why:frames[i][0].replace(/[。！]$/,'')+'。',
+        prompt:cue.replace(/[。？！]$/,'')+'。此时「'+label+'」是什么？',
         source:'知识点动画 · 第 '+(i+1)+' 步',choices:alternatives,answer:alternatives.indexOf(correct)
       };
     }
@@ -40,7 +40,20 @@ for(const [lesson,story] of visualLessons){
     if(!q.choices.length)q.choices.push('没有输出');
     q.answer=lesson%(q.choices.length+1);
     q.choices.splice(q.answer,0,q.correct);
-    q.why=story.frames.at(-2)[0]+'。'+story.frames.at(-1)[0]+'，因此输出 '+q.correct+'。';
+  }
+  // Historical records stored an option index. Rebuild the original positions
+  // first, then replace distractors in place without moving the answer key.
+  for(const [i,q] of questions.entries()){
+    const prediction=story.predictions?.[i];
+    if(!prediction||!q)continue;
+    const [prompt,why,...alternatives]=prediction;
+    q.prompt=prompt;
+    q.why=why;
+    if(alternatives.length){
+      q.legacyChoices=q.choices;
+      q.choices=alternatives;
+      q.choices.splice(q.answer,0,q.correct);
+    }
   }
   filmQuestions.set(lesson,questions.filter(Boolean));
 }
@@ -105,6 +118,7 @@ function paintFrame(animate){
     filmEl('filmGraph').querySelectorAll('g[data-vertex]').forEach((node,i)=>node.classList.toggle('active',filmGraph.active[filmStep].includes(i)));
   }
   filmEl('filmPosition').textContent='步骤 '+(filmStep+1)+' / '+film.frames.length;
+  if(typeof paintStudySteps==='function')paintStudySteps(filmLesson,filmStep,film.frames.length);
   filmEl('filmOperation').textContent=frame[0];
   filmEl('filmPrev').disabled=filmStep===0;
   filmEl('filmNext').disabled=filmStep===film.frames.length-1;
@@ -148,8 +162,11 @@ function showFilmAnswer(index,animate){
   filmStep=checkpoint.step;
   paintFrame(animate);
   const right=index===checkpoint.answer;
-  filmEl('filmFeedback').textContent=(right?'答对了。':'你选了「'+checkpoint.choices[index]+'」。')+
-    '这一步让「'+checkpoint.label+'」从「'+checkpoint.before+'」变为「'+checkpoint.correct+'」。'+(right?'':' 这一步已记入错题本。');
+  const previous=!animate&&!right?mistakeFor(checkpoint):null;
+  const picked=previous?.wrong===index?previous.wrongText:checkpoint.choices[index];
+  filmEl('filmOperation').textContent=checkpoint.prompt;
+  filmEl('filmFeedback').textContent=(right?'答对了。':'你选了「'+picked+'」，正确答案是「'+checkpoint.correct+'」。')+
+    checkpoint.why+(right?'':' 这一步已记入错题本。');
 }
 function selectFilm(id){
   pauseFilm();endQuestion();

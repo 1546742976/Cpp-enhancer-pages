@@ -1,32 +1,73 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>错题本 · C++ 训练站</title><link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>错题本 · C++ 训练站</title>
+  <link rel="stylesheet" href="study.css"><link rel="stylesheet" href="assessment.css">
 </head>
-<body>
+<body class="assessment-page">
   <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html" aria-current="page">错题本</a></nav></header>
   <main id="notebook">
-    <div class="book-intro"><h1>错题本</h1><p id="bookCount" role="status"></p></div>
-    <aside id="bookFilters">
-      <fieldset id="bookStatus"><legend>复习状态</legend>
-        <label><input type="radio" name="status" value="pending" checked><span>待复习</span></label>
-        <label><input type="radio" name="status" value="mastered"><span>已掌握</span></label>
+    <div class="book-intro">
+      <h1>错题本</h1>
+      <div id="bookStatusWrap">
+        <fieldset id="bookStatus"><legend class="sr-only">复习状态</legend>
+          <label><input type="radio" name="status" value="pending" checked><span>待复习 <b id="pendingCount">0</b></span></label>
+          <label><input type="radio" name="status" value="mastered"><span>已掌握 <b id="masteredCount">0</b></span></label>
+        </fieldset>
+      </div>
+      <p id="bookCount" class="sr-only" role="status"></p>
+    </div>
+    <aside id="bookFilters" aria-label="筛选错题">
+      <fieldset id="bookSource">
+        <legend>题目来源</legend>
+        <label><input type="radio" name="source" value="all" checked><span>全部来源</span></label>
+        <label><input type="radio" name="source" value="lesson"><span>知识点自测</span></label>
+        <label><input type="radio" name="source" value="exam"><span>阶段综合测试</span></label>
+        <label><input type="radio" name="source" value="animation"><span>动画预测</span></label>
+        <label><input type="radio" name="source" value="program"><span>编程练习</span></label>
       </fieldset>
-      <label for="bookTopic">知识点</label><select id="bookTopic"><option value="">全部知识点</option></select>
-      <p>记录保存在当前浏览器。答对的错题归入“已掌握”，再次答错会回到“待复习”。</p>
+      <div class="topic-filter">
+        <label for="bookQuery">知识点</label>
+        <input id="bookQuery" type="search" placeholder="搜索知识点" autocomplete="off" aria-controls="bookTopic">
+        <div id="bookTopic" role="group" aria-label="按知识点筛选"></div>
+      </div>
+      <p>记录保存在当前浏览器。重做答对后，题目会移到“已掌握”。</p>
     </aside>
     <section aria-label="错题复习"><article>
       <div id="roundMenu" class="round-panel">
-        <h2>错题专项复习</h2>
-        <p id="roundOffer"></p>
-        <button type="button" id="startRound">开始本轮复习</button>
-        <a id="openRound" hidden></a>
-        <button type="button" id="finishRound" hidden>提前结束本轮</button>
+        <div>
+          <h2 id="roundTitle">本轮复习</h2>
+          <p id="roundOffer"></p>
+          <progress id="roundMeter" aria-label="本轮进度" hidden></progress>
+        </div>
+        <div class="round-actions">
+          <button type="button" id="startRound">开始本轮复习</button>
+          <a id="openRound" hidden></a>
+          <button type="button" id="finishRound" hidden>提前结束本轮</button>
+        </div>
       </div>
       <div id="bookList"></div>
+      <template id="bookEmpty">
+        <div class="empty-book">
+          <div class="book-illustration" aria-hidden="true">
+            <svg width="126" height="112" viewBox="0 0 126 112" fill="none">
+              <rect x="7" y="16" width="72" height="83" rx="10" transform="rotate(-11 7 16)" fill="#d3e7ff"/>
+              <rect x="29" y="7" width="75" height="91" rx="11" transform="rotate(6 29 7)" fill="#81baff"/>
+              <rect x="29" y="6" width="69" height="88" rx="10" fill="#fff" stroke="#1773d7" stroke-width="2.8"/>
+              <path d="M45 29h34M45 43h24M45 57h14" stroke="#78aee6" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="92" cy="77" r="24" fill="#0071e3" stroke="white" stroke-width="4"/>
+              <path d="M82 77l7 7 13-14" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h2></h2><p></p>
+          <div class="empty-actions"></div>
+        </div>
+      </template>
       <section id="roundSummary" hidden aria-labelledby="summaryTitle">
-        <a href="mistakes.html#bookTopic">← 返回错题本选择知识点</a>
+        <a href="mistakes.html">← 返回错题本</a>
         <h2 id="summaryTitle">本轮复习结果</h2>
         <p id="roundScore"></p>
         <button type="button" id="retryRoundMisses" hidden></button>
@@ -35,16 +76,33 @@
       <div id="redoView" hidden>
         <a href="mistakes.html" id="backToBook">← 返回错题列表</a>
         <p id="roundProgress" hidden></p><h2 id="redoTopic"></h2><p id="redoSource"></p>
-        <form id="redoForm"><fieldset><legend id="redoPrompt"></legend><div class="choices" id="redoChoices"></div></fieldset><button id="redoSubmit" disabled>提交重做答案</button></form>
-        <p role="status" id="redoFeedback"></p>
+        <form id="redoForm"><fieldset><legend id="redoPrompt"></legend><div class="choices" id="redoChoices"></div></fieldset><button id="redoSubmit" disabled>提交答案</button></form>
+        <div role="status" id="redoFeedback"></div>
+        <button type="button" id="tryAgain" hidden>再试一次</button>
         <button type="button" id="roundNext" hidden></button><div id="redoLinks"></div>
       </div>
     </article></section>
   </main>
-  <script src="modern.js"></script><script src="fusion.js"></script><script src="companions.js"></script><script src="companions-advanced.js"></script><script src="algorithm-practice.js"></script><script src="syntax-practice.js"></script><script src="curriculum.js"></script><script src="course-groups.js"></script><script src="question-bank.js"></script><script src="algorithm-quizzes.js"></script>
-  <script src="mistake-store.js"></script><script src="case-history.js"></script><script src="review-round.js"></script>
-  <script src="review-catalog.js"></script>
-  <script src="visual-lessons.js"></script><script src="lesson-film.js"></script><script src="ownership.js"></script>
-  <script src="mistakes.js"></script>
+<script src="modern.js"></script>
+<script src="fusion.js"></script>
+<script src="companions.js"></script>
+<script src="companions-advanced.js"></script>
+<script src="algorithm-practice.js"></script>
+<script src="syntax-practice.js"></script>
+<script src="ticket-labs.js"></script>
+<script src="curriculum.js"></script>
+<script src="course-groups.js"></script>
+<script src="course-topics.js"></script>
+<script src="question-bank.js"></script>
+<script src="algorithm-quizzes.js"></script>
+<script src="mistake-store.js"></script>
+<script src="case-history.js"></script>
+<script src="review-round.js"></script>
+<script src="review-catalog.js"></script>
+<script src="visual-lessons.js"></script>
+<script src="lesson-film.js"></script>
+<script src="ownership.js"></script>
+<script src="mistakes.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

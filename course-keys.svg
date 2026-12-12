@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 280" fill="none">
+  <defs>
+    <linearGradient id="wall">
+      <stop stop-color="#2862c7"/><stop offset=".046" stop-color="#5799ff"/>
+      <stop offset=".16" stop-color="#306dee"/><stop offset=".74" stop-color="#063399"/>
+      <stop offset=".91" stop-color="#012573"/><stop offset="1" stop-color="#154fb2"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".06" y1="0" x2=".78" y2="1">
+      <stop stop-color="#5baaff"/><stop offset=".28" stop-color="#298bff"/>
+      <stop offset=".73" stop-color="#0e67ef"/><stop offset="1" stop-color="#0851cd"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".1" y1="0" x2=".87" y2="1">
+      <stop stop-color="#e3f6ff"/><stop offset=".41" stop-color="#6dbaff"/>
+      <stop offset=".73" stop-color="#3d9cff"/><stop offset="1" stop-color="#1f7dff"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1=".38" x2=".72" y2="1">
+      <stop stop-color="#fff"/><stop offset=".67" stop-color="#f4f8ff"/><stop offset="1" stop-color="#dfe9fa"/>
+    </linearGradient>
+    <linearGradient id="side">
+      <stop stop-color="#95afd8"/><stop offset=".07" stop-color="#c2d9fb"/>
+      <stop offset=".2" stop-color="#adc2e9"/><stop offset=".79" stop-color="#9cb0d5"/>
+      <stop offset=".92" stop-color="#7c94bb"/><stop offset="1" stop-color="#afc4e8"/>
+    </linearGradient>
+    <filter id="shadow" x="-55%" y="-80%" width="220%" height="300%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="2" dy="16" stdDeviation="13" flood-color="#163e82" flood-opacity=".25"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#184179" flood-opacity=".16"/>
+    </filter>
+    <filter id="lip" x="-20%" y="-30%" width="140%" height="160%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#123778" flood-opacity=".36"/>
+    </filter>
+    <g id="key">
+      <rect x="0" y="1" width="120" height="121" rx="29" fill="url(#side)" stroke="#88a1c8"/>
+      <rect x="1.2" y="1" width="117.6" height="101" rx="28" fill="url(#porcelain)" stroke="white" stroke-width="1.7" filter="url(#lip)"/>
+    </g>
+  </defs>
+  <g filter="url(#shadow)" transform="translate(30 94) rotate(-23 60 60) skewX(-3)">
+    <use href="#key"/>
+    <path d="M47 30Q38 30 38 40T31 51Q38 52 38 62T47 72M73 30Q82 30 82 40T89 51Q82 52 82 62T73 72" stroke="#4870af" stroke-width="6.5" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#shadow)" transform="translate(405 40) rotate(15 60 50) skewX(3)">
+    <use href="#key"/>
+    <path d="M85 33V50Q85 58 78 58H34M49 43 34 58 49 73" stroke="#4671b4" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(133 70) rotate(-10 134 72) skewX(3)" filter="url(#shadow)">
+    <rect x="0" y="1" width="286" height="154" rx="42" fill="url(#wall)" stroke="#1250b4" stroke-width="1.2"/>
+    <rect x="1.8" y="1.6" width="282" height="122" rx="40" fill="url(#face)" stroke="url(#rim)" stroke-width="2.4" filter="url(#lip)"/>
+    <path d="M12 20 Q22 3 45 3 H238" stroke="#fff" opacity=".48" stroke-linecap="round" stroke-width="1.25"/>
+    <g fill="white">
+      <path d="M126 46C123 32 111 24 94 24 70 24 56 40 56 64 56 88 70 103 94 103 111 103 124 94 127 78L111 75C109 84 103 89 94 89 81 89 73 80 73 64 73 47 81 38 94 38 103 38 109 43 111 50Z"/>
+      <path d="M151 43H163V58H178V70H163V85H151V70H136V58H151Z M203 43H215V58H230V70H215V85H203V70H188V58H203Z"/>
+    </g>
+  </g>
+</svg>

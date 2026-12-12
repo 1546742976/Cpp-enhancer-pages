@@ -1,338 +1,530 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>C++ 训练站</title><link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>C++ 训练站</title>
+  <meta name="description" content="从第一行 C++ 代码开始，按阶段学习语法、标准库与算法。动手修改示例，在浏览器内编译并提交练习。">
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="home.css">
 </head>
 <body>
 <header class="site-header"><a class="brand" href="./" aria-current="page" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav></header>
-<div id="homeShowcase" role="main">
+<main id="homeShowcase">
   <section class="product-hero" aria-labelledby="homeTitle">
     <h1 id="homeTitle">C++ 训练站</h1>
-    <p>从基础语法到标准库与算法，分 13 个阶段练习。</p>
-    <div class="hero-actions"><a id="homeLearn" href="lesson.html">开始学习</a><a href="courses.html">浏览课程</a></div>
+    <p>从第一行代码到完整项目，在浏览器里边学边练。</p>
+    <div class="hero-actions">
+      <a id="homeLearn" href="lesson.html">开始学习</a>
+      <a href="courses.html">浏览课程</a>
+    </div>
     <div class="key-studio" aria-hidden="true"><div class="keycap"><i>C++</i></div></div>
   </section>
-  <section class="syntax-feature" aria-labelledby="syntaxTitle">
+  <nav class="home-topics" aria-label="首页专题">
+    <a href="#syntax">语法与标准库</a>
+    <a href="#algorithms">算法专题</a>
+    <a href="#advanced">现代 C++ 与工程实践</a>
+    <a href="#ticket">售票系统实战</a>
+  </nav>
+  <section class="syntax-feature" id="syntax" aria-labelledby="syntaxTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="syntaxTitle">C++ 语法与标准库</h2><a href="courses.html?mode=syntax">全部语法配套课 ›</a></div>
-      <div class="syntax-grid">
-      <a class="syntax-tile object" href="lesson.html?lesson=138#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">main()</span>
-        <h3>变量与条件判断<span aria-hidden="true"> ↗</span></h3><p>从程序入口开始，跟踪变量赋值、分支判断和输出。</p>
-      </a>
-      <a class="syntax-tile overload" href="lesson.html?lesson=32#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">f(int)</span>
-        <h3>函数重载<span aria-hidden="true"> ↗</span></h3><p>从实参类型判断，编译器会选择哪个函数。</p>
-      </a>
-      <a class="syntax-tile reference" href="lesson.html?lesson=39#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">T&amp;</span>
-        <h3>引用传参<span aria-hidden="true"> ↗</span></h3><p>比较按值与按引用传参，看看哪次交换会改变原变量。</p>
-      </a>
-      <a class="syntax-tile reference" href="lesson.html?lesson=43#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">vector</span>
-        <h3>容器与容量<span aria-hidden="true"> ↗</span></h3><p>先预留空间再添加元素，比较大小和容量的变化。</p>
-      </a>
-      <a class="syntax-tile object" href="lesson.html?lesson=30#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">class</span>
-        <h3>类与对象<span aria-hidden="true"> ↗</span></h3><p>用构造函数初始化坐标，通过成员函数访问对象。</p>
-      </a>
-      <a class="syntax-tile pointer" href="lesson.html?lesson=117#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">~Ticket()</span>
-        <h3>对象生命周期<span aria-hidden="true"> ↗</span></h3><p>从作用域、RAII 到智能指针，追踪每一次领取与归还。</p>
-      </a>
-      <a class="syntax-tile pointer" href="lesson.html?lesson=40#visualStart">
-        <span class="syntax-mark" aria-hidden="true">unique_ptr</span>
-        <h3>智能指针<span aria-hidden="true"> ↗</span></h3><p>跟随一次移动，观察对象的所有权交给了谁。</p>
-      </a>
-      <a class="syntax-tile capture" href="lesson.html?lesson=37#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">[*this]</span>
-        <h3>Lambda 捕获<span aria-hidden="true"> ↗</span></h3><p>对照 this 与 *this，观察成员更新前后的读数。</p>
-      </a>
-      <a class="syntax-tile template" href="lesson.html?lesson=36#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">&lt;T&gt;</span>
-        <h3>函数模板<span aria-hidden="true"> ↗</span></h3><p>从两个实参推导类型，理解模板何时能匹配。</p>
-      </a>
+      <div class="syntax-heading">
+        <h2 id="syntaxTitle">语法与标准库</h2>
+        <a href="courses.html?mode=syntax">全部语法课程 ›</a>
+      </div>
+      <div class="topic-group" data-topic="basics" id="syntax-basics">
+        <div class="topic-heading"><h3 id="syntax-basics-heading">语言基础</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=320#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">main()</span>
+            <h4>第一个程序</h4>
+            <p>在 main 函数里输出一张票的票号。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=138&amp;module=syntax-138#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">if / else</span>
+            <h4>变量与条件判断</h4>
+            <p>读懂类型和表达式，判断程序会走哪条分支。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=32&amp;module=syntax-139#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">f(int)</span>
+            <h4>函数重载</h4>
+            <p>看实参的类型，判断编译器会调用哪个函数。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="types" id="syntax-types">
+        <div class="topic-heading"><h3 id="syntax-types-heading">引用、类与容器</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=39&amp;module=syntax-140#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">T&amp;</span>
+            <h4>引用传参</h4>
+            <p>比较按值和按引用传参，找出能修改原变量的写法。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=30&amp;module=syntax-142#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">class</span>
+            <h4>类与对象</h4>
+            <p>用构造函数设置初始坐标，再用成员函数读取坐标。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=43&amp;module=syntax-141#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">vector</span>
+            <h4>容器与容量</h4>
+            <p>预留空间再添加元素，观察大小和容量如何变化。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="lifetime" id="syntax-lifetime">
+        <div class="topic-heading"><h3 id="syntax-lifetime-heading">资源管理</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile pointer" href="lesson.html?lesson=117&amp;module=syntax-142#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">~Ticket()</span>
+            <h4>对象生命周期</h4>
+            <p>跟着一张票走进和离开作用域，观察构造与析构的顺序。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=150&amp;module=syntax-150#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">std::move</span>
+            <h4>移动语义</h4>
+            <p>比较移动构造和移动赋值，追踪资源交给了谁。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=40&amp;module=syntax-151#visualStart">
+            <span class="syntax-mark" aria-hidden="true">unique_ptr</span>
+            <h4>智能指针</h4>
+            <p>分步观察所有权转移，判断哪个指针变为空。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="template" id="syntax-template">
+        <div class="topic-heading"><h3 id="syntax-template-heading">模板与回调</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile template" href="lesson.html?lesson=36&amp;module=syntax-156#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">&lt;T&gt;</span>
+            <h4>函数模板</h4>
+            <p>从两个参数推导类型，判断函数模板能否匹配。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=37&amp;module=syntax-152#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">[*this]</span>
+            <h4>Lambda 捕获</h4>
+            <p>比较捕获 this 和 *this 后，成员变化能否被看见。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=153&amp;module=syntax-153#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">callback</span>
+            <h4>回调函数</h4>
+            <p>用 std::function 保存操作，按需切换处理方式。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="stl" id="syntax-stl">
+        <div class="topic-heading"><h3 id="stlTitle">STL 算法</h3><a href="courses.html#stage-5">STL 算法课程 ›</a></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=175&amp;module=algo-175#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">sort</span>
+            <h4>排序与查找</h4>
+            <p>把数据排好序，找到目标值，再统计出现次数。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=176&amp;module=algo-220#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">Σ</span>
+            <h4>变换与求和</h4>
+            <p>用 Lambda 逐项处理数据，再把结果累加起来。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=177&amp;module=algo-177#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">erase</span>
+            <h4>移除元素</h4>
+            <p>找出 remove 返回的位置，再用 erase 真正缩短容器。</p>
+          </a>
+        </div>
       </div>
     </div>
   </section>
-  <section class="syntax-feature" aria-labelledby="stlTitle">
+  <section class="syntax-feature" id="algorithms" aria-labelledby="algorithmTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="stlTitle">STL 算法</h2><a href="courses.html#stage-5">从入门开始 ›</a></div>
-      <div class="syntax-grid">
-      <a class="syntax-tile reference" href="lesson.html?lesson=175#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">sort</span>
-        <h3>排序与查找 ↗</h3><p>复制一组数据，排序后找到目标并统计出现次数。</p>
-      </a>
-      <a class="syntax-tile template" href="lesson.html?lesson=176#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">Σ</span>
-        <h3>变换与求和 ↗</h3><p>用 Lambda 将每一项翻倍，再把结果累加起来。</p>
-      </a>
-      <a class="syntax-tile overload" href="lesson.html?lesson=177#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">erase</span>
-        <h3>移除元素 ↗</h3><p>跟踪 remove 返回的逻辑末尾，再用 erase 缩短容器。</p>
-      </a>
+      <div class="syntax-heading">
+        <h2 id="algorithmTitle">算法专题</h2>
+        <a href="courses.html?mode=algorithms">按算法练习 ›</a>
+      </div>
+      <div class="topic-group" data-topic="fundamentals" id="algorithms-fundamentals">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-fundamentals-heading">基础方法</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile object" href="lesson.html?lesson=169&amp;module=algo-169#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">O(n)</span>
+            <h4>复杂度</h4>
+            <p>统计循环次数，估算输入翻倍后的工作量。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=170&amp;module=algo-170#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">sum(n)</span>
+            <h4>递归</h4>
+            <p>从倒计时开始，观察递归何时停止、每一层怎样返回结果。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=70&amp;module=algo-70#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">a ^ b</span>
+            <h4>位运算</h4>
+            <p>利用异或抵消成对出现的数，找到落单的元素。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="sorting" id="algorithms-sorting">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-sorting-heading">排序与二分</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile capture" href="lesson.html?lesson=15&amp;module=algo-175#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">std::sort</span>
+            <h4>排序</h4>
+            <p>让高分排在前面，同分时再按姓名排序。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=76&amp;module=algo-17#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">[lo, hi)</span>
+            <h4>二分查找</h4>
+            <p>比较中点并缩小区间，找出目标值的插入位置。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=19&amp;module=algo-19#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">ok(mid)</span>
+            <h4>二分答案</h4>
+            <p>判断包裹能否按时送完，找出满足时限的最小运力。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="arrays" id="algorithms-arrays">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-arrays-heading">数组与字符串</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile pointer" href="lesson.html?lesson=5&amp;module=algo-5#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">i, j</span>
+            <h4>双指针</h4>
+            <p>从两端向中间移动，跳过标点，判断一段文字是否为回文。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=9&amp;module=algo-8#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">[l, r]</span>
+            <h4>滑动窗口</h4>
+            <p>遇到重复字符就移动左边界，找出最长无重复子串。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=4&amp;module=algo-4#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">P[i]</span>
+            <h4>前缀和</h4>
+            <p>预先计算每个前缀的和，再用一次减法回答区间查询。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=10&amp;module=algo-174#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">find(key)</span>
+            <h4>哈希表</h4>
+            <p>查找能与当前值配对的数，再记下当前值的位置。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=272&amp;module=algo-7#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">KMP</span>
+            <h4>字符串匹配</h4>
+            <p>利用已匹配的前缀，找到文本中重叠出现的模式串。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=46&amp;module=algo-74#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">map</span>
+            <h4>频数统计</h4>
+            <p>用 std::map 统计词频，再按单词的字典序输出。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="structures" id="algorithms-structures">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-structures-heading">数据结构</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile template" href="lesson.html?lesson=12&amp;module=algo-45#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">([])</span>
+            <h4>括号匹配</h4>
+            <p>用栈保存左括号，遇到右括号就检查栈顶。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=13&amp;module=algo-13#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">top()</span>
+            <h4>单调栈</h4>
+            <p>把日期存入栈，遇到更暖的一天就算出等了几天。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=14&amp;module=algo-44#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">FIFO</span>
+            <h4>队列</h4>
+            <p>按时间顺序加入请求，及时移除过期记录。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=87&amp;module=algo-276#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">min-heap</span>
+            <h4>堆与优先队列</h4>
+            <p>每次取出最轻的两堆果子，合并后再放回堆中。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=21&amp;module=algo-20#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">level</span>
+            <h4>二叉树遍历</h4>
+            <p>从根节点开始，用队列逐层访问二叉树。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=85&amp;module=algo-85#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">find(x)</span>
+            <h4>并查集</h4>
+            <p>合并两个集合，比较根节点以判断元素是否连通。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="greedy" id="algorithms-greedy">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-greedy-heading">贪心与区间</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile object" href="lesson.html?lesson=84&amp;module=algo-69#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">greedy</span>
+            <h4>贪心</h4>
+            <p>把刚好够大的饼干分给胃口最小的孩子，看看能满足几人。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=16&amp;module=algo-16#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">[l, r]</span>
+            <h4>区间合并</h4>
+            <p>按左端点排序，合并相交的闭区间，遇到空隙再分段。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=297&amp;module=algo-90#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">+1 −1</span>
+            <h4>扫描线</h4>
+            <p>分别记录进站和离站时间，计算高峰期要用几个站台。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="search" id="algorithms-search">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-search-heading">搜索与回溯</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile template" href="lesson.html?lesson=78&amp;module=algo-78#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">BFS</span>
+            <h4>广度优先搜索</h4>
+            <p>从一个像素出发，用队列逐层填满相连的同色区域。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=298&amp;module=algo-298#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">DFS</span>
+            <h4>深度优先搜索</h4>
+            <p>用栈沿一条路径深入，找出彼此连通的节点。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=86&amp;module=algo-86#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">path</span>
+            <h4>回溯</h4>
+            <p>选入一个数，沿分支继续探索，再撤销选择并尝试下一项。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="graphs" id="algorithms-graphs">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-graphs-heading">图论</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile overload" href="lesson.html?lesson=94&amp;module=algo-94#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">indegree</span>
+            <h4>拓扑排序</h4>
+            <p>从没有先修要求的课程开始，判断所有课程能否修完。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=96&amp;module=algo-96#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dist[v]</span>
+            <h4>最短路</h4>
+            <p>用 Dijkstra 算法求非负权图中起点到各点的最短距离。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=98&amp;module=algo-98#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">Kruskal</span>
+            <h4>最小生成树</h4>
+            <p>按造价挑选道路，跳过会形成环的边，连通所有村庄。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="dp" id="algorithms-dp">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-dp-heading">动态规划与背包</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile overload" href="lesson.html?lesson=77&amp;module=algo-25#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[i]</span>
+            <h4>动态规划</h4>
+            <p>求连续子数组的最大和，决定接上前一段还是重新开始。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=26&amp;module=algo-26#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[r][c]</span>
+            <h4>网格动态规划</h4>
+            <p>比较从上方和左方到达的代价，逐格求出最小路径和。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=278&amp;module=algo-278#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">memo[v]</span>
+            <h4>记忆化搜索</h4>
+            <p>缓存每个格子的最长递增路径，避免重复搜索。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=80&amp;module=algo-80#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">best[t]</span>
+            <h4>0-1 背包</h4>
+            <p>每株草药只能采一次。倒序更新各个时间预算下的最大价值。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=81&amp;module=algo-81#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[s]</span>
+            <h4>完全背包</h4>
+            <p>硬币可重复使用。按金额递增推算最少需要几枚硬币。</p>
+          </a>
+          <a class="syntax-tile reference" href="lesson.html?lesson=106&amp;module=algo-106#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">k ≤ stock</span>
+            <h4>多重背包</h4>
+            <p>在库存与容量限制内枚举物品件数，比较不同选择的总价值。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="sequence" id="algorithms-sequence">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-sequence-heading">序列动态规划</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile overload" href="lesson.html?lesson=102&amp;module=algo-102#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[i]</span>
+            <h4>最长递增子序列</h4>
+            <p>固定最后一个数，向前寻找能接到它前面的最长递增子序列。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=104&amp;module=algo-104#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">LCS</span>
+            <h4>最长公共子序列</h4>
+            <p>比较两个前缀的末字符，决定延长匹配还是跳过一个字符。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=103&amp;module=algo-103#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[i][j]</span>
+            <h4>编辑距离</h4>
+            <p>对齐字符串前缀，比较插入、删除和替换需要的步数。</p>
+          </a>
+        </div>
+      </div>
+      <div class="topic-group" data-topic="advanced" id="algorithms-advanced">
+        <div class="topic-heading"><h3 class="algorithm-group" id="algorithms-advanced-heading">动态规划进阶</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile capture" href="lesson.html?lesson=105&amp;module=algo-105#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[l][r]</span>
+            <h4>区间动态规划</h4>
+            <p>枚举木棍的第一刀，把左右两段的最小切割成本合起来。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=107&amp;module=algo-107#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">take / skip</span>
+            <h4>树形动态规划</h4>
+            <p>从下属算到上司，分别记录出席与缺席时的最优选择。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=110&amp;module=algo-110#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">reroot</span>
+            <h4>换根动态规划</h4>
+            <p>沿树边移动根，利用子树大小更新到其余节点的距离和。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=108&amp;module=algo-108#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">dp[mask]</span>
+            <h4>状态压缩动态规划</h4>
+            <p>用二进制位记录已选数字，合并状态相同的排列前缀。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=109&amp;module=algo-109#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">tight</span>
+            <h4>数位动态规划</h4>
+            <p>逐位构造整数，统计二进制中没有连续两个 1 的方案数。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=111&amp;module=algo-111#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">P(r, c)</span>
+            <h4>概率动态规划</h4>
+            <p>把概率分配给八种走法，求骑士仍留在棋盘上的概率。</p>
+          </a>
+        </div>
       </div>
     </div>
   </section>
-  <section class="syntax-feature" aria-labelledby="algorithmTitle">
+  <section class="syntax-feature" id="advanced" aria-labelledby="advancedTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="algorithmTitle">通用算法</h2><a href="courses.html?mode=algorithms">按算法练习 ›</a></div>
-      <h3 class="algorithm-group">基础方法</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile object" href="lesson.html?lesson=169#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">O(n)</span>
-          <h4>复杂度<span aria-hidden="true"> ↗</span></h4><p>用循环次数比较线性扫描和成倍增长的工作量。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=20#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">depth()</span>
-          <h4>递归<span aria-hidden="true"> ↗</span></h4><p>空树的深度为 0。分别求出左右子树的深度，取较大值加 1，就是整棵树的深度。</p>
-        </a>
-        <a class="syntax-tile overload" href="lesson.html?lesson=70#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">a ^ b</span>
-          <h4>位运算<span aria-hidden="true"> ↗</span></h4><p>把数组中的数依次异或，成对的数相互抵消，留下只出现一次的数。</p>
-        </a>
+      <div class="syntax-heading">
+        <h2 id="advancedTitle">现代 C++ 与工程实践</h2>
+        <a href="courses.html#stage-10">并发课程 ›</a>
       </div>
-      <h3 class="algorithm-group">排序与二分</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile capture" href="lesson.html?lesson=15#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">std::sort</span>
-          <h4>排序<span aria-hidden="true"> ↗</span></h4><p>用比较函数排列成绩：高分在前，同分时按姓名的字典序排列。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=76#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">[lo, hi)</span>
-          <h4>二分查找<span aria-hidden="true"> ↗</span></h4><p>搜索插入位置：每比较一次中点，就缩小一次候选区间。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=19#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">ok(mid)</span>
-          <h4>二分答案<span aria-hidden="true"> ↗</span></h4><p>试一个运输容量，看能否按时运完包裹，再缩小范围，找到最小可行容量。</p>
-        </a>
+      <div class="topic-group" data-topic="threads" id="advanced-threads">
+        <div class="topic-heading"><h3 id="threadsTitle">线程与同步</h3></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=164&amp;module=syntax-164#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">join()</span>
+            <h4>多线程与同步</h4>
+            <p>用锁保护共享状态，用 future 接收任务结果。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=131&amp;module=syntax-164#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">wait()</span>
+            <h4>线程安全队列</h4>
+            <p>跟踪一笔订单，观察窗口何时等待、何时被唤醒。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=135&amp;module=syntax-164#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">wait_for</span>
+            <h4>超时与退出</h4>
+            <p>比较等待时长和截止时间，判断唤醒后能否继续。</p>
+          </a>
+        </div>
       </div>
-      <h3 class="algorithm-group">数组与字符串</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile pointer" href="lesson.html?lesson=1#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">i, j</span>
-          <h4>双指针<span aria-hidden="true"> ↗</span></h4><p>合并有序数组时，两个指针各看一个序列，每次取走较小的数。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=9#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">[l, r]</span>
-          <h4>滑动窗口<span aria-hidden="true"> ↗</span></h4><p>向右扩展子串，遇到重复字符就移动左边界，找出最长的无重复子串。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=4#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">P[i]</span>
-          <h4>前缀和<span aria-hidden="true"> ↗</span></h4><p>先记下前 i 个数的总和，再用两项之差求出任意区间的和。</p>
-        </a>
-        <a class="syntax-tile overload" href="lesson.html?lesson=10#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">find(key)</span>
-          <h4>哈希表<span aria-hidden="true"> ↗</span></h4><p>寻找两数之和时，先查与当前数配对的数是否出现过，再记下当前下标。</p>
-        </a>
-        <a class="syntax-tile template" href="lesson.html?lesson=272#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">KMP</span>
-          <h4>字符串匹配<span aria-hidden="true"> ↗</span></h4><p>利用已匹配的前缀，找到文本中重叠出现的模式串。</p>
-        </a>
-        <a class="syntax-tile overload" href="lesson.html?lesson=46#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">map</span>
-          <h4>频数统计<span aria-hidden="true"> ↗</span></h4><p>按键统计单词出现次数，比较有序表和哈希表的遍历方式。</p>
-        </a>
+      <div class="topic-group" data-topic="modern" id="advanced-modern">
+        <div class="topic-heading"><h3 id="modernTitle">C++20 与 C++23</h3><a href="courses.html#stage-11">C++20 课程 ›</a></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile pointer" href="lesson.html?lesson=165&amp;module=syntax-165#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">jthread</span>
+            <h4>C++20 并发</h4>
+            <p>用停止令牌、信号量和屏障协调工作线程。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=166&amp;module=syntax-166#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">co_yield</span>
+            <h4>协程</h4>
+            <p>跟随一次暂停与恢复，观察协程如何保留状态。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=168&amp;module=syntax-168#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">C++23</span>
+            <h4>现代 C++ 实践</h4>
+            <p>查询二维表格，处理越界错误并格式化输出。</p>
+          </a>
+        </div>
       </div>
-      <h3 class="algorithm-group">常用数据结构</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile template" href="lesson.html?lesson=12#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">([])</span>
-          <h4>括号匹配<span aria-hidden="true"> ↗</span></h4><p>把左括号压入栈。遇到右括号时，检查它能否闭合最近一个尚未配对的左括号。</p>
-        </a>
-        <a class="syntax-tile template" href="lesson.html?lesson=13#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">top()</span>
-          <h4>单调栈<span aria-hidden="true"> ↗</span></h4><p>把等待升温的日期压入栈，遇到更暖的一天就出栈，算出等了几天。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=14#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">FIFO</span>
-          <h4>队列<span aria-hidden="true"> ↗</span></h4><p>按时间顺序加入请求，及时移除过期记录。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=87#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">min-heap</span>
-          <h4>堆与优先队列<span aria-hidden="true"> ↗</span></h4><p>用小顶堆取出最轻的两堆果子，合并后放回队列，让总搬运量最小。</p>
-        </a>
-        <a class="syntax-tile pointer" href="lesson.html?lesson=21#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">level</span>
-          <h4>二叉树遍历<span aria-hidden="true"> ↗</span></h4><p>从根节点开始，用队列逐层访问二叉树，同一层按从左到右的顺序输出。</p>
-        </a>
-        <a class="syntax-tile capture" href="lesson.html?lesson=85#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">find(x)</span>
-          <h4>并查集<span aria-hidden="true"> ↗</span></h4><p>合并两个集合，再查找各自的根，判断两个元素是否已经连通。</p>
-        </a>
+      <div class="topic-group" data-topic="engineering" id="advanced-engineering">
+        <div class="topic-heading"><h3 id="engineeringTitle">工程实践</h3><a href="courses.html#stage-12">工程进阶课程 ›</a></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=112&amp;module=112#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">target</span>
+            <h4>CMake</h4>
+            <p>从目标与依赖开始，构建第一个多文件程序。</p>
+          </a>
+          <a class="syntax-tile overload" href="lesson.html?lesson=113&amp;module=113#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">cv::Mat</span>
+            <h4>OpenCV</h4>
+            <p>读懂灰度像素，用阈值生成掩膜。</p>
+          </a>
+          <a class="syntax-tile template" href="lesson.html?lesson=114&amp;module=113#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">R × p</span>
+            <h4>Eigen</h4>
+            <p>把二维旋转写成矩阵与向量的乘法。</p>
+          </a>
+          <a class="syntax-tile pointer" href="lesson.html?lesson=115&amp;module=113#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">topic</span>
+            <h4>ROS 2</h4>
+            <p>通过话题发送和接收有类型的消息。</p>
+          </a>
+          <a class="syntax-tile capture" href="lesson.html?lesson=184&amp;module=271#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">JSON</span>
+            <h4>异步票价服务</h4>
+            <p>用 Boost.Asio 处理请求，记录日志并测试计价逻辑。</p>
+          </a>
+          <a class="syntax-tile object" href="lesson.html?lesson=116&amp;module=113#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">action</span>
+            <h4>Nav2</h4>
+            <p>在仿真中观察目标、反馈与最终状态。</p>
+          </a>
+        </div>
       </div>
-      <h3 class="algorithm-group">贪心与区间</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile object" href="lesson.html?lesson=84#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">greedy</span>
-          <h4>贪心<span aria-hidden="true"> ↗</span></h4><p>分发饼干：把刚好够大的饼干留给胃口最小的孩子，让更多孩子吃饱。</p>
-        </a>
-        <a class="syntax-tile capture" href="lesson.html?lesson=16#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">[l, r]</span>
-          <h4>区间合并<span aria-hidden="true"> ↗</span></h4><p>按左端点排序，把相交的闭区间并成一段；遇到空隙时再开始下一段。</p>
-        </a>
-        <a class="syntax-tile capture" href="lesson.html?lesson=297#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">+1 −1</span>
-          <h4>扫描线<span aria-hidden="true"> ↗</span></h4><p>把区间拆成到达和离开事件，找出同时占用的站台峰值。</p>
-        </a>
-      </div>
-      <h3 class="algorithm-group">搜索与回溯</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile template" href="lesson.html?lesson=78#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">BFS</span>
-          <h4>广度优先搜索<span aria-hidden="true"> ↗</span></h4><p>图像渲染：用队列从一个像素出发，逐层填满相连的同色区域。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=298#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">DFS</span>
-          <h4>深度优先搜索<span aria-hidden="true"> ↗</span></h4><p>从未访问的节点开始，用显式栈找出连在一起的节点。</p>
-        </a>
-        <a class="syntax-tile pointer" href="lesson.html?lesson=86#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">path</span>
-          <h4>回溯<span aria-hidden="true"> ↗</span></h4><p>组合：选入一个数，沿分支继续探索，再撤销选择，试试下一个数。</p>
-        </a>
-      </div>
-      <h3 class="algorithm-group">图论</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile overload" href="lesson.html?lesson=94#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">indegree</span>
-          <h4>拓扑排序<span aria-hidden="true"> ↗</span></h4><p>从没有先修要求的课程开始，逐步解除依赖，判断能否修完全部课程。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=96#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dist[v]</span>
-          <h4>最短路<span aria-hidden="true"> ↗</span></h4><p>用 Dijkstra 算法从起点出发，在非负权图中逐个确定到各点的最短距离。</p>
-        </a>
-        <a class="syntax-tile template" href="lesson.html?lesson=98#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">Kruskal</span>
-          <h4>最小生成树<span aria-hidden="true"> ↗</span></h4><p>按造价从低到高挑选道路，跳过会形成环的边，用最低总价连通所有村庄。</p>
-        </a>
-      </div>
-      <h3 class="algorithm-group">动态规划与背包</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile overload" href="lesson.html?lesson=77#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[i]</span>
-          <h4>动态规划<span aria-hidden="true"> ↗</span></h4><p>连续子数组的最大和：遇到下一个数，是接上前一段，还是重新开始？</p>
-        </a>
-        <a class="syntax-tile capture" href="lesson.html?lesson=26#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[r][c]</span>
-          <h4>网格动态规划<span aria-hidden="true"> ↗</span></h4><p>比较从上方和左方到达的代价，逐格算出到右下角的最小路径和。</p>
-        </a>
-        <a class="syntax-tile pointer" href="lesson.html?lesson=278#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">memo[v]</span>
-          <h4>记忆化搜索<span aria-hidden="true"> ↗</span></h4><p>记住从每个格子出发的最长递增路径，下次搜索遇到它时直接复用。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=80#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">best[t]</span>
-          <h4>0-1 背包<span aria-hidden="true"> ↗</span></h4><p>每株草药只能采一次。倒序更新剩余时间预算，找出有限时间内的最大价值。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=81#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[s]</span>
-          <h4>完全背包<span aria-hidden="true"> ↗</span></h4><p>每种硬币都能重复使用。按金额从小到大递推，算出凑齐目标金额的最少硬币数。</p>
-        </a>
-        <a class="syntax-tile reference" href="lesson.html?lesson=106#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">k ≤ stock</span>
-          <h4>多重背包<span aria-hidden="true"> ↗</span></h4><p>在库存与容量限制内枚举每种物品的件数，比较这些选择能带来的总价值。</p>
-        </a>
-      </div>
-      <h3 class="algorithm-group">序列动态规划</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile overload" href="lesson.html?lesson=102#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[i]</span>
-          <h4>最长递增子序列<span aria-hidden="true"> ↗</span></h4><p>固定最后一个数，向前寻找能接到它前面的最长递增子序列。</p>
-        </a>
-        <a class="syntax-tile pointer" href="lesson.html?lesson=104#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">LCS</span>
-          <h4>最长公共子序列<span aria-hidden="true"> ↗</span></h4><p>比较两个前缀的末字符，决定是接上一次匹配，还是跳过一个字符。</p>
-        </a>
-        <a class="syntax-tile template" href="lesson.html?lesson=103#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[i][j]</span>
-          <h4>编辑距离<span aria-hidden="true"> ↗</span></h4><p>对齐两个字符串的前缀，比较插入、删除和替换各需要多少步。</p>
-        </a>
-      </div>
-      <h3 class="algorithm-group">动态规划进阶</h3>
-      <div class="syntax-grid">
-        <a class="syntax-tile capture" href="lesson.html?lesson=105#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[l][r]</span>
-          <h4>区间动态规划<span aria-hidden="true"> ↗</span></h4><p>枚举木棍的第一刀，把左右两段的最小切割成本合起来。</p>
-        </a>
-        <a class="syntax-tile overload" href="lesson.html?lesson=107#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">take / skip</span>
-          <h4>树形动态规划<span aria-hidden="true"> ↗</span></h4><p>先算下属，再算上司：为每棵子树保留出席与缺席两种最优方案。</p>
-        </a>
-        <a class="syntax-tile pointer" href="lesson.html?lesson=110#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">reroot</span>
-          <h4>换根动态规划<span aria-hidden="true"> ↗</span></h4><p>沿树边移动根，利用子树大小更新距离和，一次求出所有起点的答案。</p>
-        </a>
-        <a class="syntax-tile template" href="lesson.html?lesson=108#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">dp[mask]</span>
-          <h4>状态压缩动态规划<span aria-hidden="true"> ↗</span></h4><p>用二进制位记录已选数字，把用掉同一组数字的排列前缀合并计数。</p>
-        </a>
-        <a class="syntax-tile object" href="lesson.html?lesson=109#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">tight</span>
-          <h4>数位动态规划<span aria-hidden="true"> ↗</span></h4><p>逐位构造不超过上界的整数，统计二进制中没有连续两个 1 的方案数。</p>
-        </a>
-        <a class="syntax-tile capture" href="lesson.html?lesson=111#studyTitle">
-          <span class="syntax-mark" aria-hidden="true">P(r, c)</span>
-          <h4>概率动态规划<span aria-hidden="true"> ↗</span></h4><p>跟随骑士的八种走法逐步分配概率，算出它仍留在棋盘上的可能性。</p>
-        </a>
+      <div class="topic-group" data-topic="projects" id="advanced-projects">
+        <div class="topic-heading"><h3 id="projectTitle">导航项目</h3><a href="courses.html#stage-12">进阶课程 ›</a></div>
+        <div class="syntax-grid">
+          <a class="syntax-tile reference" href="lesson.html?lesson=137&amp;module=137#studyTitle">
+            <span class="syntax-mark" aria-hidden="true">BFS</span>
+            <h4>网格路径规划</h4>
+            <p>转换红点坐标，在有障碍的地图上计算最少步数。</p>
+          </a>
+          <a class="syntax-tile object" href="projects/map_target_nav/index.html">
+            <span class="syntax-mark" aria-hidden="true">Nav2</span>
+            <h4>地图目标导航</h4>
+            <p>在仿真地图上点选红点，对比预览路径与实际导航轨迹。</p>
+          </a>
+          <a class="syntax-tile template" href="quiz.html?exam=1012">
+            <span class="syntax-mark" aria-hidden="true">quiz</span>
+            <h4>阶段 12 综合测试</h4>
+            <p>检验协程与模块、图搜索、动态规划和工程实践。</p>
+          </a>
+        </div>
       </div>
     </div>
   </section>
-  <section class="syntax-feature" aria-labelledby="threadsTitle">
-    <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="threadsTitle">并发、协程与 C++23</h2><a href="courses.html#stage-10">查看模块 ›</a></div>
-      <div class="syntax-grid">
-      <a class="syntax-tile reference" href="lesson.html?lesson=164#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">join()</span>
-        <h3>多线程与同步<span aria-hidden="true"> ↗</span></h3><p>从两个售票窗口出发，学习线程、锁、原子操作与死锁。</p>
-      </a>
-      <a class="syntax-tile template" href="lesson.html?lesson=131#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">wait_for</span>
-        <h3>线程安全队列<span aria-hidden="true"> ↗</span></h3><p>跟踪订单从入队到出票，理解容量限制、超时与停收。</p>
-      </a>
-      <a class="syntax-tile overload" href="lesson.html?lesson=135#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">50 ms</span>
-        <h3>超时与退出 ↗</h3><p>比较相对等待和绝对截止点，判断唤醒后能否继续。</p>
-      </a>
-      <a class="syntax-tile pointer" href="lesson.html?lesson=165#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">jthread</span>
-        <h3>C++20 并发 ↗</h3><p>用停止令牌、信号量和屏障协调工作线程。</p>
-      </a>
-      <a class="syntax-tile capture" href="lesson.html?lesson=166#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">yield</span>
-        <h3>协程与模块 ↗</h3><p>从协程的暂停和恢复，学到模块接口的导出与导入。</p>
-      </a>
-      <a class="syntax-tile object" href="lesson.html?lesson=168#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">C++23</span>
-        <h3>现代 C++ 实践 ↗</h3><p>查询二维表格，处理越界错误并格式化输出。</p>
-      </a>
+  <section class="ticket-feature" id="ticket" aria-labelledby="ticketTitle">
+    <div class="ticket-copy">
+      <h2 id="ticketTitle">Ticket 售票系统</h2>
+      <p>从计算票价到多个窗口同时售票，每学完一个阶段，就为售票系统添一项功能。</p>
+      <a href="courses.html?mode=projects">查看阶段实战</a>
+    </div>
+    <div class="ticket-illustration" aria-hidden="true">
+      <div class="project-ticket">
+        <span>Ticket</span>
+        <svg viewBox="0 0 240 26" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M10 13h220"/>
+          <g fill="white"><circle cx="10" cy="13" r="6"/><circle cx="83" cy="13" r="6"/><circle cx="156" cy="13" r="6"/><circle cx="230" cy="13" r="6"/></g>
+        </svg>
       </div>
     </div>
   </section>
-  <section class="syntax-feature" aria-labelledby="engineeringTitle"><div class="syntax-wrap">
-    <div class="syntax-heading"><h2 id="engineeringTitle">工程实践</h2><a href="courses.html#stage-12">查看模块 ›</a></div>
-    <div class="syntax-grid">
-      <a class="syntax-tile reference" href="lesson.html?lesson=112#studyTitle"><span class="syntax-mark" aria-hidden="true">target</span><h3>CMake ↗</h3><p>从目标与依赖开始，构建第一个多文件程序。</p></a>
-      <a class="syntax-tile overload" href="lesson.html?lesson=113#studyTitle"><span class="syntax-mark" aria-hidden="true">cv::Mat</span><h3>OpenCV ↗</h3><p>读懂灰度像素，用阈值生成掩膜。</p></a>
-      <a class="syntax-tile template" href="lesson.html?lesson=114#studyTitle"><span class="syntax-mark" aria-hidden="true">R × p</span><h3>Eigen ↗</h3><p>把二维旋转写成矩阵与向量的乘法。</p></a>
-      <a class="syntax-tile pointer" href="lesson.html?lesson=115#studyTitle"><span class="syntax-mark" aria-hidden="true">topic</span><h3>ROS 2 ↗</h3><p>通过话题发送和接收有类型的消息。</p></a>
-      <a class="syntax-tile capture" href="lesson.html?lesson=184#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">JSON</span>
-        <h3>异步票价服务 ↗</h3><p>用 Boost.Asio 处理请求，用 spdlog 记录结果，再用 GoogleTest 验证票价。</p>
-      </a>
-      <a class="syntax-tile object" href="lesson.html?lesson=116#studyTitle"><span class="syntax-mark" aria-hidden="true">action</span><h3>Nav2 ↗</h3><p>在仿真中观察目标、反馈与最终状态。</p></a>
-
-    </div></div>
-  </section>
-  <section class="syntax-feature" aria-labelledby="projectTitle"><div class="syntax-wrap">
-    <div class="syntax-heading"><h2 id="projectTitle">综合</h2><a href="courses.html#stage-12">查看模块 ›</a></div>
-    <div class="syntax-grid">
-      <a class="syntax-tile reference" href="lesson.html?lesson=137#studyTitle"><span class="syntax-mark" aria-hidden="true">BFS</span><h3>网格路径规划 ↗</h3><p>转换红点坐标，在障碍地图中计算最少步数。</p></a>
-      <a class="syntax-tile object" href="projects/map_target_nav/index.html"><span class="syntax-mark" aria-hidden="true">map</span><h3>地图目标导航 ↗</h3><p>从红点像素到机器人的导航终点。</p></a>
-      <a class="syntax-tile template" href="quiz.html?exam=1012"><span class="syntax-mark" aria-hidden="true">✓</span><h3>综合测试 ↗</h3><p>复习异步回调、模块接口与地图搜索。</p></a>
-    </div>
-  </div></section>
-</div>
+</main>
+<footer class="home-footer"><span>学习进度保存在当前浏览器中。</span><a href="#homeShowcase">回到顶部 ↑</a></footer>
 <script src="home.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ std::cout << dp[goal];`,
 'O(nS)，S 是目标和。','O(n+S)，存放输入和一维状态。');
 workshop(282,'完全背包：硬币组合计数','ES.71 SL.con.3',
 '每种硬币可以无限使用。dp[s] 表示凑成金额 s 的组合数，空金额只有一种空组合。先枚举面额，再正序遍历金额，允许重复使用当前面额。这个顺序只统计组合，不区分取币顺序。',
-'// 先枚举金额再枚举硬币，会区分取币顺序','for (int coin : coins) for (int s=coin;s<=target;++s) dp[s]+=dp[s-coin];','vector','',
+'for (int s=1;s<=target;++s)\n    for (int v:coins) if (s>=v)\n        dp[s]+=dp[s-v]; // 同组不同顺序会重计','for (int v:coins)\n    for (int s=v;s<=target;++s)\n        dp[s]+=dp[s-v];','vector','',
 `int target; in>>target;
 std::vector<long long> dp(target+1);
 dp[0]=1;
@@ -68,8 +68,8 @@ std::cout << std::accumulate(dp.begin()+1,dp.end(),0);`,
 '为什么保留 old 表？|防止超过本轮件数限制|为了改变总容量|为了让每张都必须使用|旧表只代表先前类别，不含本轮新结果。','统计正金额时是否包含 dp[0]？|不包含|包含|仅第一轮包含|零只是递推所需的空组合。',
 'O(nCk)，k 为每类最大可用数量。','O(C)，当前表与快照各一份。');
 workshop(284,'最长递增子序列：用二分维护最小结尾','SL.1 Per.1',
-'tails[k] 记录长度 k+1 的严格递增子序列可以达到的最小结尾。遇到新值，在有序的 tails 中找到第一个不小于它的位置并替换；若不存在就追加。较小的尾值更容易接上未来数字。tails 的长度是答案，内容未必是原序列中的一条合法路径。',
-'auto it=std::upper_bound(t.begin(),t.end(),x); // 允许相等项延长','auto it=std::lower_bound(t.begin(),t.end(),x);','vector algorithm','',
+'数组 `t` 按子序列长度保存最小结尾。`t[k]` 表示长度为 k+1 的严格递增子序列能达到的最小尾值。读入 n 后，找到第一个不小于 n 的位置并写入 n。找不到就把 n 追加到末尾。\n\n例如依次读入 3、5、1，表会变成 [1, 5]。长度 2 是正确答案，但 1 在原序列中排在 5 之后。要还原一条真实的子序列，还需要保存前驱。',
+'auto it=std::upper_bound(\n    t.begin(), t.end(), n);','auto it=std::lower_bound(\n    t.begin(), t.end(), n);','vector algorithm','',
 `std::vector<int> t;
 for (int n; in>>n; ) {
     auto it=std::lower_bound(t.begin(),t.end(),n);
@@ -99,7 +99,7 @@ std::cout << n+m-2*dp[n][m];`,
 'O(nm)，计算每一对前缀。','O(nm)，保留二维长度表。');
 workshop(286,'编辑距离：替换代价不再固定','SL.str.1 ES.71',
 '令 dp[i][j] 表示把第一个串前 i 个字符变成第二个串前 j 个字符的最小代价。插入和删除各花 1，替换花 c。即使最后两个字符不同，也应比较替换与先删后插的成本。空前缀的代价为另一个前缀的长度。',
-'if (a[i-1]!=b[j-1]) return dp[i-1][j-1]+c;','// 同时考虑删除、插入、替换，取最小值','vector string algorithm','',
+'if (a[i-1]!=b[j-1])\n    return d[i-1][j-1]+cost;','int sub = a[i-1]==b[j-1] ? 0 : cost;\nd[i][j]=std::min({d[i-1][j]+1,\n    d[i][j-1]+1,d[i-1][j-1]+sub});','vector string algorithm','',
 `int cost; std::string a,b; in>>cost>>a>>b;
 int n=a.size(),m=b.size();
 std::vector<std::vector<int>> d(n+1,std::vector<int>(m+1));
@@ -117,7 +117,7 @@ std::cout << d[n][m];`,
 'O(nm)，每个单元比较三项。','O(nm)，存储前缀距离。');
 workshop(287,'区间动态规划：相邻石子合并','ES.71 SL.con.3',
 '令 dp[l][r] 表示把第 l 到第 r 堆合成一堆的最低代价。枚举最后一次合并的断点 k，两边必须已经各是一堆，因此转移为两个子区间的最小代价加上整个区间的石子数。先算短区间，前缀和可以在常数时间取出区间总量。',
-'// 任意合并最小的两堆，可能违反相邻约束','// 断点 k 只能分出 [l,k] 和 [k+1,r] 两段','vector algorithm','',
+'int x = heap.top(); heap.pop();\nint y = heap.top(); // 两堆未必相邻','for (int k=l;k<r;++k)\n    dp[l][r]=std::min(dp[l][r],\n        dp[l][k]+dp[k+1][r]+sum[r+1]-sum[l]);','vector algorithm','',
 `int n; in >> n;
 std::vector<int> sum(n+1);
 for (int i=1;i<=n;++i) { in>>sum[i]; sum[i]+=sum[i-1]; }
@@ -277,7 +277,7 @@ for (int x;in>>x;) {
     first=false;
 }`,
 'stream','输入 1～10000 个正整数，每个不超过 10⁹。对每一项，输出左边离它最近且严格大于它的值。不存在时输出 −1，各项用空格分隔。','5 2 2 4|-1 5 5 5;1 2 3|-1 -1 -1;3 2 1|-1 3 2;7|-1;4 8 6 5|-1 -1 8 6',
-'读完 5 和第一个 2，栈从底到顶为|5 2|第二个 2 弹出相等项，找到更大值|5|末项 4 也会弹出 2，仍然找到 5','递增序列中，每个新元素都会清空已有的候选。',
+'读完 5 和第一个 2，观察栈内从底到顶的顺序|5 2|第二个 2 弹出相等项，找到更大值|5|末项 4 也会弹出 2，仍然找到 5','递增序列中，每个新元素都会清空已有的候选。',
 '相等的栈顶要不要保留作为当前答案？|不保留|保留|只有第一项保留|相等不满足严格大于。','为何 while 弹栈的总成本是线性的？|每项至多入栈和出栈各一次|栈永远只有一项|数据必须已经排序|一次可能弹很多项，但之后这些项不会再次入栈。',
 'O(n)，每个元素最多压入和弹出各一次。','O(n)，递减序列会全部留在栈中。');
 workshop(296,'区间合并：统计覆盖总长度','SL.1 ES.71',
@@ -302,7 +302,7 @@ std::cout << total+right-left;`,
 'O(n log n)，排序后线性合并。','O(n)，保存区间。');
 workshop(297,'扫描线：站台高峰','SL.1 ES.71',
 '每辆列车到达时增加一个占用，离开时减少一个占用。把事件写成时间和变化量的数对排序。同一时刻先处理离开，再处理到达，符合 [到达,离开) 的定义。按时间累计得到当前占用，记录最大值就是最少站台数。',
-'// 同一时间先到后走会高估站台数','// 用 -1 表示离开，数对排序时它排在 +1 之前','vector algorithm utility','',
+'++used; // 同时到发，先计入到达\npeak = std::max(peak,used);\n--used;','events.emplace_back(a,1);\nevents.emplace_back(b,-1);\nstd::sort(events.begin(),events.end());','vector algorithm utility','',
 `std::vector<std::pair<int,int>> events;
 for (int a,b;in>>a>>b;) {
     events.emplace_back(a,1);
@@ -316,12 +316,12 @@ for (auto [time,delta]:events) {
 }
 std::cout << peak;`,
 'stream','输入 1～10000 对列车的到达时刻 a 和离开时刻 b，0 ≤ a < b ≤ 10⁶。离开的同一时刻站台可以复用。输出不必等待的最少站台数。','1 4 2 5 4 6|2;1 3 3 4|1;5 8|1;1 4 1 3 1 5|3;2 4 0 2 0 2 2 4|2',
-'时刻 1、2 连续到达后占用站台数为|2|时刻 4 先离开再到达|2 → 1 → 2|同一时刻可复用，峰值没有增加','两列车在时刻 3 交接，同一站台就够了。',
+'记录时刻 1、2 连续到站后的站台占用数|2|时刻 4 先离开再到达|2 → 1 → 2|同一时刻可复用，峰值没有增加','两列车在时刻 3 交接，同一站台就够了。',
 '同一时刻哪个事件排在前面？|离开|到达|丢弃两者|先释放站台，才能按题意复用。','为什么记录累计值的最大值？|它表示同时停靠最多的列车数|它是区间总长度|它是最后时刻的空位数|只要能容纳高峰时的列车，其他时刻也能容纳。',
 'O(n log n)，对 2n 个事件排序。','O(n)，每列车保存两个事件。');
 workshop(298,'深度优先搜索：有几组相连的节点','SL.con.3 ES.71',
 '用邻接表保存无向边，再扫描所有顶点。遇到一个还没访问过的点，就从这里发起一次 DFS，用栈反复取出最近发现的点，直到整块区域都被标记。每次新启动的搜索对应一个连通分量，孤立的点也单独算一个。',
-'// 只从 0 出发会遗漏其他分量','// 遍历所有顶点，在未访问的点启动新搜索','vector','',
+'dfs(0); // 只访问一个分量','for (int u=0;u<n;++u)\n    if (!seen[u]) { ++count; dfs(u); }','vector','',
 `int n; in>>n;
 std::vector<std::vector<int>> adj(n);
 for (int a,b;in>>a>>b;) {
@@ -351,7 +351,7 @@ std::cout << count;`,
 'O(n+m)，每个顶点入栈一次，每条边检查两端。','O(n+m)，保存邻接表、访问标记和栈。');
 workshop(299,'深度优先搜索：从起点能到哪些格子','F.2 SL.con.3',
 '把二维地图看成图，每个可走格子与上下左右的可走邻居相连。递归进入一个格子先检查边界和障碍，再就地做访问标记，计入当前格并递归求四个方向新发现的格子数。访问标记在回溯时保留，以免从其他路径再次计数。',
-'// 返回时恢复格子会重复统计同一位置','grid[r][c]=1; // 首次进入就永久标记','vector',
+'g[r][c]=0; // 返回时撤销会让别的路径重复计数','g[r][c]=1; // 首次进入就永久标记','vector',
 `using Grid=std::vector<std::vector<int>>;
 int visit(Grid& g,int r,int c) {
     if (r<0 || c<0 || r>=int(g.size()) || c>=int(g[0].size()) || g[r][c]) return 0;

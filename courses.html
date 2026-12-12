@@ -1,22 +1,89 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>课程中心 · C++ 训练站</title><link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>课程中心 · C++ 训练站</title>
+  <link rel="stylesheet" href="study.css">
+  <link rel="stylesheet" href="courses.css">
 </head>
 <body class="catalog-page">
   <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html" aria-current="page">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav></header>
   <main id="catalog">
-    <div class="catalog-top"><div><h1>课程中心</h1><p id="catalogSummary"></p></div><a id="resumeCourse" class="action-link" href="lesson.html">开始学习</a></div>
-    <div class="catalog-controls">
-      <nav aria-label="学习方式" class="quiz-modes"><a id="pathMode" href="courses.html">按顺序学习</a><a id="syntaxMode" href="courses.html?mode=syntax">语法配套课</a><a id="algorithmMode" href="courses.html?mode=algorithms">算法专题</a><a id="drillMode" href="courses.html?mode=modules">按模块练习</a></nav>
-      <a id="lastCourse" href="lesson.html" hidden></a>
+    <div class="catalog-top">
+      <div><h1>课程中心</h1><p id="catalogSummary"></p></div>
+      <label class="course-search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5.5 5.5"/></svg>
+        <input type="search" id="courseSearch" aria-label="搜索课程" aria-controls="catalogStages" aria-describedby="searchKeys" autocomplete="off" placeholder="搜索课程、知识点或规则编号">
+        <kbd class="shortcut">/</kbd>
+        <span class="sr-only" id="searchKeys">输入关键词后，用上下方向键选择课程，按回车打开。</span>
+      </label>
     </div>
-    <p id="modeHint"></p>
-    <nav id="stageLinks" class="stage-index" aria-label="学习路线"></nav>
-    <div class="catalog-tools"><span id="catalogHelp">展开各阶段的知识点索引，或直接搜索课程。</span><label for="courseSearch">搜索课程<input id="courseSearch" type="search" placeholder="如 std::any、堆、F.17" autocomplete="off"></label></div>
-    <p id="resultsCount" role="status" hidden></p><div id="catalogStages"></div>
+    <section id="courseSpotlight" aria-labelledby="spotTitle">
+      <div>
+        <p id="spotStage"></p>
+        <h2 id="spotTitle"></h2>
+        <p id="spotGoal"></p>
+        <div class="spot-actions"><a id="resumeCourse" href="lesson.html">开始学习</a><a id="lastCourse" href="lesson.html" hidden></a></div>
+      </div>
+      <img src="course-keys.svg" width="560" height="280" alt="" fetchpriority="high">
+    </section>
+    <div class="catalog-controls" id="browse">
+      <nav class="mode-tabs" aria-label="学习方式">
+        <a id="pathMode" href="courses.html">学习路线</a>
+        <a id="syntaxMode" href="courses.html?mode=syntax">语法配套课</a>
+        <a id="algorithmMode" href="courses.html?mode=algorithms">算法专题</a>
+        <a id="projectMode" href="courses.html?mode=projects">阶段实战</a>
+        <a id="drillMode" href="courses.html?mode=modules">按模块练习</a>
+      </nav>
+      <div id="filters" role="group" aria-label="按编程练习进度筛选">
+        <button data-status="all" aria-pressed="true">全部</button>
+        <button data-status="todo" aria-pressed="false">待完成</button>
+        <button data-status="done" aria-pressed="false">已通过</button>
+      </div>
+    </div>
+    <div class="catalog-content">
+      <aside class="directory">
+        <div class="directory-title"><h2 id="indexTitle"></h2><span id="passCount"></span></div>
+        <progress id="catalogProgress" aria-label="编程练习通过进度"></progress>
+        <nav id="stageLinks" aria-labelledby="indexTitle"></nav>
+      </aside>
+      <div class="stage-contents">
+        <div id="findBanner" hidden><p id="resultsCount" role="status"></p><button id="resetSearch">清除筛选</button></div>
+        <div id="catalogStages"></div>
+        <div id="emptyResults" hidden><h2>没有匹配的课程</h2><p>试试「引用」「二分」或「F.17」，也可以切换到学习路线搜索全部课程。</p><a href="courses.html?search=1">搜索全部课程 ›</a></div>
+      </div>
+    </div>
+    <footer id="catalogFooter"><span id="modeHint"></span><a href="guidelines.html">C++ Core Guidelines 规则索引 ›</a></footer>
   </main>
-  <script src="problems.js"></script><script src="volume.js"></script><script src="lessons.js"></script><script src="demos.js"></script><script src="solutions.js"></script><script src="platform.js"></script><script src="engineering.js"></script><script src="lifetime-course.js"></script><script src="capstone.js"></script><script src="modern.js"></script><script src="fusion.js"></script><script src="companions.js"></script><script src="companions-advanced.js"></script><script src="algorithm-practice.js"></script><script src="syntax-practice.js"></script><script src="curriculum.js"></script><script src="course-groups.js"></script><script src="course-topics.js"></script><script src="guide-data.js"></script><script src="syntax-steps.js"></script><script src="question-bank.js"></script><script src="algorithm-quizzes.js"></script><script src="courses.js"></script>
+<script src="problems.js"></script>
+<script src="volume.js"></script>
+<script src="lessons.js"></script>
+<script src="demos.js"></script>
+<script src="solutions.js"></script>
+<script src="platform.js"></script>
+<script src="engineering.js"></script>
+<script src="lifetime-course.js"></script>
+<script src="capstone.js"></script>
+<script src="modern.js"></script>
+<script src="fusion.js"></script>
+<script src="companions.js"></script>
+<script src="companions-advanced.js"></script>
+<script src="algorithm-practice.js"></script>
+<script src="syntax-practice.js"></script>
+<script src="ticket-labs.js"></script>
+<script src="curriculum.js"></script>
+<script src="course-groups.js"></script>
+<script src="module-checks.js"></script>
+<script src="course-topics.js"></script>
+<script src="guide-data.js"></script>
+<script src="syntax-steps.js"></script>
+<script src="example-edits.js"></script>
+<script src="question-bank.js"></script>
+<script src="algorithm-quizzes.js"></script>
+<script src="course-search.js"></script>
+<script src="courses.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

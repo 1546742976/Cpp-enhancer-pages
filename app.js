@@ -1,14 +1,15 @@
 const $=id=>document.getElementById(id);
-function setLessonText(element, value){
-  const parts=value.split(/(`[^`\n]+`)/g);
+function setLessonText(element,value){
+  // Lessons are plain text. Mark explicit code spans and qualified C++ names
+  // without interpreting input, code examples or comparison operators as HTML.
+  const parts=value.split(/(`[^`\n]+`|\b(?:std|views|ranges)::\w+(?:::\w+)*\b)/g);
   element.replaceChildren(...parts.map((part,index)=>{
     if(index%2===0)return document.createTextNode(part);
     const code=document.createElement('code');
-    code.textContent=part.slice(1,-1);
+    code.textContent=part.startsWith('`')?part.slice(1,-1):part;
     return code;
   }));
 }
-const groups=['数组与引用','字符串与滑动窗口','容器选择','排序与二分','树与图','动态规划与综合训练'];
 const pages=[164,205,619,641,171,619];
 const starter='#include <iostream>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    \n    return 0;\n}\n';
 let day;
@@ -23,7 +24,10 @@ function showProgress(){
   $('progress').textContent=passed+' / '+problems.length+' 已通过';
   const ids=currentUnit[1];
   const complete=ids.filter(id=>localStorage['passed'+id]==='1').length;
-  $('moduleProgress').textContent='本模块已通过 '+complete+' / '+ids.length+' 道编程练习';
+  $('moduleProgress').textContent='编程练习 · 已通过 '+complete+' / '+ids.length;
+  [...$('relatedList').children].forEach((item,i)=>{
+    item.classList.toggle('passed',lessonPassed(ids[i]));
+  });
   $('moduleMeter').max=ids.length;
   $('moduleMeter').value=complete;
   if(drill){
@@ -35,14 +39,13 @@ function showProgress(){
 const menu=$('lesson');
 const params=new URLSearchParams(location.search);
 const requested=params.get('lesson');
-const candidateUnit=drillUnit(params.get('module'));
+const candidateUnit=drillUnit(params.get('module'),requested);
 const drill=candidateUnit&&candidateUnit[1].some(id=>String(id)===requested)?candidateUnit:null;
 const drillName=drill?drillLabel(drill):'模块';
 if(drill){
   $('drillBar').hidden=false;
   $('drillBack').textContent='← 返回'+drillName+'列表';
   $('drillTest').textContent=drillName+'自测';
-  $('coursePicker').hidden=true;
   $('drillBack').href=drillCatalog(drill);
   $('drillTest').href=drillQuiz(drill);
   document.querySelector('.site-header a[href="courses.html"]').href=drillCatalog(drill);
@@ -70,7 +73,52 @@ day=savedLesson!==null && /^\d+$/.test(savedLesson) && problems[Number(savedLess
 let retryCase=mistakeFor({id:caseId(day,Number(params.get('case')))});
 if(!/^\d+$/.test(params.get('case')??'') || retryCase?.lesson!==day)retryCase=null;
 function draftKey(){return retryCase?'draft-'+caseId(day,retryCase.index):'code'+day;}
-function practiceCode(){return localStorage.getItem(draftKey())??retryCase?.code??starter;}
+const starterFiles={
+  320:`#include <iostream>
+
+int main() {
+    int x{};
+    std::cin >> x; // 已为你读入票号。请在下一行输出 Ticket、空格和 x。
+
+}
+`,
+  321:`#include <iostream>
+
+int main() {
+    int x{}; // 先读入张数，再计算总价并输出
+
+}
+`,
+  322:`#include <iostream>
+
+int main() {
+    int x{};
+    std::cin >> x;
+    int left = 5;
+    // 比较申请张数和库存，选择正确的输出
+
+}
+`
+};
+function practiceCode(){return localStorage.getItem(draftKey())??retryCase?.code??starterFiles[day]??starter;}
+let sampleIndex=0;
+function selectSample(index){
+  sampleIndex=index;
+  const [input,expected]=problems[day][2+index].split('|');
+  $('example').textContent=input||'（空行）';
+  $('expected').textContent=expected;
+  $('loadedSample').textContent='';
+  for(const option of $('sampleChoice').children){
+    option.setAttribute('aria-pressed',String(Number(option.dataset.example)===index));
+  }
+}
+for(const choice of $('sampleChoice').children)choice.onclick=()=>selectSample(Number(choice.dataset.example));
+$('useSample').onclick=()=>{
+  $('stdin').value=problems[day][2+sampleIndex].split('|')[0];
+  $('stdin').dispatchEvent(new Event('input'));
+  $('loadedSample').textContent='已填入样例 '+(sampleIndex+1);
+  $('stdin').focus();
+};
 function showCaseReview(){
   $('caseReview').hidden=$('rerunCase').hidden=!retryCase;
   if(!retryCase)return;
@@ -86,7 +134,7 @@ function showCaseReview(){
 // Reviewing a saved mistake should not replace the learner's main course.
 function rememberLesson(){
   const query=new URLSearchParams(location.search);
-  if(drill || retryCase || query.has('retry') || query.has('round'))return;
+  if(drill || retryCase || query.has('retry') || query.has('round') || query.has('review'))return;
   localStorage.lesson=day;
   localStorage.setItem('lessonSection',location.hash);
 }
@@ -107,7 +155,7 @@ window.addEventListener('hashchange',()=>{
   if(!retryCase && practice===$('workspace').hidden)showPractice(practice);
   rememberLesson();
 });
-if(matchMedia('(max-width:760px)').matches)$('coursePicker').open=false;
+
 function updateTicketDirectory(id){
   const section=ticketSection(id);
   const directory=$('lifetimePath');
@@ -139,9 +187,15 @@ function moduleExam(){
   const test=assessmentFor(day);
   return test[1].at(-1)===day ? 'quiz.html?exam='+moduleId(test) : '';
 }
+$('prevLesson').onclick=()=>{
+  if(menu.selectedIndex<=0)return;
+  menu.selectedIndex--;
+  menu.dispatchEvent(new Event('change'));
+  window.scrollTo(0,0);
+};
 function updateNext(){
   if(drill){
-    $('nextLesson').textContent=nextLesson()?(drillInfo.get(drill).mode!=='modules'&&$('exercise').hidden?'下一课 →':'下一题 →'):'返回'+drillName+'列表 →';
+    $('nextLesson').textContent=nextLesson()?($('exercise').hidden?'下一课 →':'下一题 →'):'返回'+drillName+'列表 →';
     $('nextLesson').disabled=false;
     return;
   }
@@ -157,7 +211,7 @@ $('nextLesson').onclick=()=>{
   if(drill){
     const next=nextLesson();
     if(!next){location.href=drillCatalog(drill);return;}
-    const practicing=drillInfo.get(drill).mode==='modules'||!$('exercise').hidden;
+    const practicing=!$('exercise').hidden;
     menu.value=next.value;
     menu.dispatchEvent(new Event('change'));
     if(practicing)enterPractice();
@@ -169,44 +223,11 @@ $('nextLesson').onclick=()=>{
   const next=nextLesson();
   if(next){menu.value=next.value; menu.dispatchEvent(new Event('change'));$('studyTitle').scrollIntoView({block:'start'});}
 };
-// Use the same ordered directories here and in the course center. Entering a
-// practice group changes the URL so refreshing preserves the group's scope.
-function trackOptions(label,choices){
-  const group=document.createElement('optgroup');
-  group.label=label;
-  for(const [name,value] of choices)group.append(new Option(name,value));
-  $('track').append(group);
-}
-if(!drill){
-  trackOptions('主线阶段',courseStages.map(s=>[s.name,'stage-'+s.number]));
-  trackOptions('语法配套课',syntaxUnits.map(unit=>[unit[0],drillKey(unit)]));
-  for(const section of algorithmFamilies)trackOptions('算法 · '+section.title,
-    section.units.map(unit=>[unit[0],drillKey(unit)]));
-  $('track').onchange=()=>{
-    const selected=$('track').value;
-    const group=drillUnit(selected);
-    if(group){
-      const first=group[1].find(id=>!lessonPassed(id))??group[1][0];
-      location.href=drillLesson(group,first,'studyTitle');
-      return;
-    }
-    const stage=courseStages.find(s=>selected==='stage-'+s.number);
-    for(const option of menu.options){
-      option.hidden=Boolean(stage)&&!stage.exam[1].includes(Number(option.value));
-      option.disabled=option.hidden;
-    }
-    for(const group of menu.children)group.hidden=[...group.children].every(o=>o.hidden);
-    if(stage&&!stage.exam[1].includes(day)){
-      menu.value=stage.exam[1][0];
-      menu.dispatchEvent(new Event('change'));
-    }
-    updateNext();
-  };
-}
 function showPractice(active){
   if(active) pauseFilm();
   $('workbench').classList.toggle('practicing',active);
   $('moduleOverview').hidden=active;
+  $('prevLesson').hidden=active||menu.selectedIndex===0;
   $('study').hidden=active;
   $('workspace').hidden=!active;
   $('exercise').hidden=!active;
@@ -219,8 +240,7 @@ function showPractice(active){
 function enterPractice(){
   setLessonSection('#exercise');
   showPractice(true);
-  if(drill)window.scrollTo(0,0);
-  else $('title').scrollIntoView({block:'start'});
+  window.scrollTo(0,0);
 }
 $('practice').onclick=enterPractice;
 $('jumpPractice').onclick=enterPractice;
@@ -333,15 +353,22 @@ function renderSyntax(id,requested){
   const refs=step?.refs??(fallback?[fallback[1]]:[]);
   const focus=refs.map(ref=>notes.find(row=>row[0]===ref)??guideUnits.flatMap(u=>u.items).find(row=>row[0]===ref)).filter(Boolean);
   const extra=notes.filter(([ref])=>!refs.includes(ref));
-  $('syntaxSource').hidden=!focus.length&&!extra.length;
-  $('ruleNote').textContent=step?.lesson??fallback?.[3]??'';
+  $('syntaxSource').hidden=!step&&!fallback;
+  // Chapter traces describe a particular example, not a general rule.
+  const note=id<=capstoneId?(step?.lesson??fallback?.[3]??''):'';
+  setLessonText($('ruleNote'),note);
+  const sources=$('ruleCitations');
+  sources.hidden=!focus.length&&!extra.length;
+  sources.open=Boolean(requested&&[...focus,...extra].some(row=>row[0]===requested));
+  sources.querySelector('summary').textContent='相关编程规范 · C++ Core Guidelines';
   $('ruleNote').hidden=!$('ruleNote').textContent;
   $('codeCompare').hidden=$('editTask').hidden=!step;
+  $('editStatus').textContent='';
   if(step){
     $('wrongCode').textContent=step.bad;
     $('rightCode').textContent=step.good;
-    $('editFrom').textContent=step.from;
-    $('editTo').textContent=step.to;
+    $('editFrom').textContent=step.from.replaceAll('\n    ','\n');
+    $('editTo').textContent=step.to.replaceAll('\n    ','\n');
   }
   function ruleRow([ref,anchor,text,state]){
     const row=document.createElement('div'),link=document.createElement('a');
@@ -351,15 +378,36 @@ function renderSyntax(id,requested){
     link.rel='noopener';
     link.title='C++ Core Guidelines · 查看原文';
     if(requested===ref)row.id='ruleFocus';
-    row.append(link,' '+(state?'〔'+state+'〕':'')+text);
+    const box=document.createElement('input'),body=document.createElement('span');
+    const key=guidelineReadKey(ref,anchor);
+    box.type='checkbox';
+    box.checked=localStorage.getItem(key)==='1';
+    box.title='标记已读';
+    box.setAttribute('aria-label','已读 '+ref);
+    box.dataset.ruleKey=key;
+    box.onchange=()=>{
+      if(box.checked)localStorage.setItem(key,'1');
+      else localStorage.removeItem(key);
+    };
+    body.append(link,(state?'〔'+state+'〕':'')+text);
+    row.append(box,body);
     return row;
   }
   $('ruleRefs').replaceChildren(...focus.map(ruleRow));
   $('ruleRows').replaceChildren(...extra.map(ruleRow));
   $('ruleMore').hidden=!extra.length;
-  $('ruleMore').open=extra.some(([ref])=>ref===requested);
-  $('ruleMore').querySelector('summary').textContent='本课相关规则与术语 · '+extra.length;
+  $('ruleMore').open=!focus.length||extra.some(([ref])=>ref===requested);
+  $('ruleMore').querySelector('summary').textContent='更多规范与术语 · '+extra.length;
 }
+function refreshRuleStatus(){
+  for(const box of document.querySelectorAll('#ruleCitations [data-rule-key]')){
+    box.checked=localStorage.getItem(box.dataset.ruleKey)==='1';
+  }
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshRuleStatus();});
+window.addEventListener('storage',event=>{
+  if(!event.key||event.key.startsWith('cpp-guide-read:'))refreshRuleStatus();
+});
 function refreshSyntaxLinks(){
   for(const a of $('companionList').querySelectorAll('[data-lesson]')){
     a.textContent=lessonPassed(Number(a.dataset.lesson))?'已通过 · 再练':'编程练习';
@@ -392,6 +440,8 @@ function showSyntaxCompanions(){
   $('companionQuiz').href=drillQuiz(group);
 }
 function update(){
+  clearCompilerHelp(true);
+  clearCompilerHelp(false);
   showCaseReview();
   const [title,statement,sample]=problems[day], group=Math.floor(day/5);
   $('lesson').value=day;
@@ -399,30 +449,38 @@ function update(){
   showSyntaxCompanions();
   const [label,ids]=currentUnit;
   const test=assessmentFor(day);
-  const [goal,review]=moduleGuides[moduleId(test)];
+  const [goal,review,explanation]=moduleCheck(currentUnit);
+  $('quickCheck').open=$('quickCheck').querySelector('details').open=false;
+  setLessonText($('checkQuestion'),review);
+  setLessonText($('checkExplanation'),explanation);
   const chapter=day>capstoneId?chapterOf.get(day):null;
-  $('unit').textContent=test[0]+' · 第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
-  const stage=courseStages.find(s=>s.exam===test);
-  $('unit').href='courses.html#stage-'+stage.number;
+  $('unit').textContent='‹ '+test[0];
+  $('unit').href='courses.html#module-'+drillKey(currentUnit);
   $('moduleName').textContent=label;
-  $('relatedLessons').querySelector('summary').textContent='本类课程 · '+ids.length;
+  $('relatedLessons').querySelector('summary').textContent='本模块课程 · '+ids.length;
   $('relatedList').replaceChildren(...ids.map(id=>{
     const li=document.createElement('li'), a=document.createElement('a');
     a.href=drill?drillLesson(drill,id,'studyTitle'):'?lesson='+id+'#studyTitle';
-    a.textContent=syntaxTopics[id]?.[0]??problems[id][0];
+    a.textContent=courseName(id);
     a.title=topicsFor(id).join(' · ');
     if(id===day)a.setAttribute('aria-current','page');
+    a.dataset.order=String(ids.indexOf(id)+1).padStart(2,'0');
     li.append(a);
     return li;
   }));
   $('moduleGoal').textContent=goal;
-  $('moduleTest').textContent='阶段综合测试 →';
+  const highlighted=$('relatedList').querySelector('[aria-current]');
+  requestAnimationFrame(()=>{
+    if(!highlighted?.isConnected)return;
+    const list=$('relatedList');
+    list.scrollTop=Math.max(0,highlighted.offsetTop-list.clientHeight/2);
+  });
+  $('moduleTest').textContent='阶段综合测试 ›';
   $('moduleTest').href='quiz.html?exam='+moduleId(test)+'&from='+day;
   if(drill){
     $('unit').href=drillCatalog(drill);
     const section=drillInfo.get(drill).section;
-    $('unit').textContent=section.name+' · 第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
-    $('moduleGoal').textContent=section.goal;
+    $('unit').textContent=section.name;
     $('moduleTest').textContent=drillName+'自测 →';
     $('moduleTest').href=drillQuiz(drill);
     $('drillTitle').textContent=label+' · 第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 题';
@@ -436,7 +494,7 @@ function update(){
       return a;
     }));
   }
-  $('reviewPrompt').textContent=chapter?(chapter.rows[2]??chapter.rows[1])[0]:review;
+  $('reviewPrompt').textContent='复习时想一想，'+review;
   const url=new URL(location.href);
   if(url.searchParams.get('lesson')!==String(day)){
     url.searchParams.delete('rule');
@@ -444,21 +502,18 @@ function update(){
   }
   url.searchParams.set('lesson',day);
   history.replaceState(null,'',url);
-  document.title=title+' · C++ 训练站';
+  document.title=courseName(day)+' · C++ 训练站';
   updateNext();
   const topicQuiz=topicSets.get(day);
   $('lessonQuiz').hidden=false;
   $('lessonQuiz').textContent=topicQuiz?'本课自测 · '+topicQuiz.items.length+' 道选择题':'阶段综合测试';
-  $('lessonQuiz').href=topicQuiz?'quiz.html?lesson='+day:$('moduleTest').href;
-  if(drill){
-    $('lessonQuiz').href=drillQuiz(drill)+'#lesson-'+day;
-    $('lessonQuiz').textContent='本课自测 · 2 道选择题';
-  }
+  $('lessonQuiz').href=topicQuiz?topicQuizLink(day,drill):$('moduleTest').href;
   $('title').textContent=title;
   const topic=syntaxTopics[day];
   $('studyTitle').textContent=topic?.[0]??title;
-  $('filmCue').hidden=!topic;
-  $('filmCue').textContent=topic?.[1]??'';
+  $('lineInfo').hidden=true;
+  $('filmCue').hidden=!topic||Boolean(ownershipLessons[day]);
+  $('filmCue').textContent=chapter?'先观察样例。遇到预测题时，选出你认为的下一步，再查看变化和解释。':topic?.[1]??'';
   $('practiceHeading').textContent=topic?'对应练习 · '+title:'对应练习';
   $('practiceBrief').textContent=statement;
   revealStudyCards();
@@ -484,16 +539,16 @@ function update(){
   selectFilm(day);
   // Keep the animation deep link immediately before the active figure in both lesson layouts.
   const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
-  animation.before($('visualStart'));
+  animation.before($('visualStart'),$('filmCue'));
   loadAnimationReview(url,animation);
   setLessonText($('reason'),demos[day].reason||'');
   $('reasonCard').hidden=!demos[day].reason;
   setLessonText($('pitfall'),demos[day].pitfall||'');
   $('pitfallCard').hidden=!demos[day].pitfall;
   $('traceReading').open=false;
-  $('concurrencyNote').hidden=!(day>=126&&day<=136||day>=48&&day<=55||day===68);
-  const standard=localStorage.getItem('standard-'+day)??(day>=160&&day<168||day>=250&&day<=263||day>=313&&day<=319?'20':'23');
-  $('demoStandard').value=$('practiceStandard').value=standard;
+  $('concurrencyNote').hidden=!(day>=126&&day<=136||day>=48&&day<=55||[68,343,344].includes(day));
+  const standard=localStorage.getItem('standard-'+day)??defaultCppStandard(day);
+  setCppStandard(standard);
   const iface=nativeChapters.get(day)?.interfaceCode;
   $('moduleEditor').hidden=$('practiceModule').hidden=!iface;
   $('moduleEditor').open=Boolean(iface);
@@ -512,12 +567,13 @@ function update(){
     184:'网页验证核心计价函数。展开本地实验可运行 JSON、日志、单元测试和事件循环。',
     168:'选择 C++23 后直接运行 expected、显式对象参数、mdspan 和 print。'
   };
-  setLessonText($('demoGuide'),guides[day]??(syntaxSteps.has(day)&&!chapter?.edit?'对照刚才的推演，观察原例的输出。':demos[day].guide));
+  setLessonText($('demoGuide'),[demos[day].guide,guides[day]].filter(Boolean).join('\n'));
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
   $('demoInput').value=localStorage.getItem('demoInput'+day)??'';
   demoEditor?.setValue(currentDemo());
+  refreshEditTask();
   const v=day-originalCount;
   const external=platformLessons[day-platformStart];
   const lifetime=lifetimeCourse[day-lifetimeStart];
@@ -537,12 +593,19 @@ function update(){
       anchor.textContent=lab?'阅读官方文档 ↗':'查看平台原题 ↗';
     }
   }
-  $('topic').textContent=day>capstoneId?test[0]:day===capstoneId?'综合 · 导航任务':lifetime?.native?'多线程 · '+lifetime.topic:lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
-  if(drill)$('topic').textContent=drillName+' · '+label+(external?' · '+external.source+' '+external.id:'');
+  const labInfo=ticketLabs.get(day);
+  let context=label;
+  if(drill)context=drillName+' · '+label+(external?' · '+external.source+' '+external.id:'');
+  else if(labInfo?.milestone!=null)context='Ticket · '+labInfo.part+' / '+label;
+  else if(day===capstoneId)context='综合项目 · 地图导航';
+  else if(lifetime)context=label+' · '+lifetime.topic;
+  else if(external)context=external.source+' / '+external.id+' · '+external.topic;
+  else if(volume[v])context='卷一 / '+volumeNumber(v)+' · '+volume[v][1];
+  $('topic').textContent=context+'  /  第 '+(ids.indexOf(day)+1)+' 课';
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   setLessonText($('hint'),demos[day].hint);
-  setLessonText($('hintDetail'),syntaxSteps.get(day)?.lesson??lessons[day][0]);
+  setLessonText($('hintDetail'),lessons[day][0]);
   const solution=solutions[day];
   setLessonText($('solutionMethod'),solution.method);
   $('traceSteps').replaceChildren(...solution.trace.map(step=>{
@@ -556,10 +619,14 @@ function update(){
   const [input,expected]=sample.split('|');
   $('traceInput').textContent=input||'（空行）';
   $('traceOutput').textContent=expected;
-  $('example').textContent=input||'（空行）';$('expected').textContent=expected;
+  // Reserve at least one unseen judge case, even for binary-choice exercises.
+  $('sampleChoice').hidden=problems[day].length<5;
+  $('solutionTrace').textContent=$('sampleChoice').hidden?'样例推演':'样例 1 推演';
+  selectSample(0);
   $('stdin').value=localStorage.getItem(inputKey())??input;$('note').value=localStorage['note'+day]||'';
-  $('reading').textContent=lifetime?'沿 Ticket 主线复盘。在每个作用域边界标出仍存活的持有人、票面对象和可以安全读取的引用。':lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
-  if(day>capstoneId)$('reading').textContent=chapterOf.get(day).rows[0][4];
+  $('reading').textContent=lifetime?'沿 Ticket 主线复盘。在每个作用域边界标出仍存活的持有人、票面对象和可以安全读取的引用。':lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先手算样例，再提交程序。和平台原题对照，检查输入格式和边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。把你对样例的预测和运行结果写进笔记，记录产生差异的那一步。':'阅读《C++20实践入门》第 '+pages[group]+' 页的相关内容。尝试找一个能检验边界处理的输入。';
+  if(day>capstoneId)$('reading').textContent=labInfo?.goal??goal;
+  $('studyNote').value=$('note').value;
   if(day===capstoneId)$('reading').textContent=moduleGuides[day][0];
   if(lifetime?.native)$('reading').textContent='记录每个线程读写的共享状态、持有的锁和退出条件。对照本地实验，区分调度顺序可能改变的输出与每次都应满足的条件。';
   if(ownershipLessons[day]){
@@ -575,6 +642,7 @@ function setCaseStatus(card,state,label){
   card.querySelector('.case-status').textContent=label;
 }
 function prepareResults(tests){
+  $('afterJudge').hidden=true;
   $('judgeResults').hidden=!tests;
   caseCards=(tests??[]).map((test,i)=>{
     const card=document.createElement('article'),heading=document.createElement('h3'),status=document.createElement('span');
@@ -627,6 +695,7 @@ function finish(text,interrupted='已中止'){
     $('judgeSummary').textContent=text.split('\n')[0];
   }
   worker?.terminate();worker=null;clearTimeout(timer);
+  if(retryCase)showCaseReview();
   $(outputPanel).textContent=text;
   $('stop').hidden=$('demoStop').hidden=true;
   $('demoRun').disabled=!demoEditor;
@@ -634,6 +703,8 @@ function finish(text,interrupted='已中止'){
 }
 function execute(judge, demo=false, single=false){
   if(!editor||worker)return;
+  if(retryCase)$('caseNext').hidden=true;
+  clearCompilerHelp(demo);
   outputPanel=demo?'demoOutput':'terminal';
   $('demoRun').disabled=true;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
@@ -650,12 +721,12 @@ function execute(judge, demo=false, single=false){
     if(single)Object.assign(pendingAttempt.entry,{status:label??(correct?'通过':'答案错误'),actual});
     try{
       saveCaseVerdict(snapshot,correct,single || retryCase?.index===test.index);
-      if(single){
+      // Submitting the entire exercise also evaluates the current review case.
+      if(retryCase && test.index===retryCase.index){
         const round=readReviewRound(),id=caseId(day,test.index);
         if(round && params.get('round')===round.token && round.ids[round.index]===id && !Object.hasOwn(round.answers,id)){
           round.answers[id]=correct?0:1;
           sessionStorage.setItem(reviewRoundKey,JSON.stringify(round));
-          showCaseReview();
         }
       }
     }catch{saveError=true;}
@@ -672,18 +743,28 @@ function execute(judge, demo=false, single=false){
   worker.onmessage=({data})=>{
     if(worker!==currentWorker)return;
     if(data.done){
+      if(!data.success&&data.passed===undefined&&data.text.startsWith('编译失败\n')){
+        showCompilerHelp(demo,data.text,code,interfaceCode);
+      }
       if(judge && data.failedIndex!==undefined)verdict(data.failedIndex,false,data.actual,'运行失败');
       if(single && data.passed===undefined){
         pendingAttempt.entry.message=data.text;
         pendingAttempt.entry.status=data.failedIndex===undefined?'编译失败':'运行失败';
       }
       const edit=demo&&syntaxSteps.get(day);
-      if(edit && data.success && code.trim()!==demos[day].code.trim()){
+      if(edit && data.success && code===revisedDemo(edit)){
         const matches=data.text.trim().split(/\s+/).join(' ')===edit.output;
         data.text+=matches?'\n\n改写后的输出符合预期。'+edit.why:
           '\n\n本课改写目标的预期输出为 '+edit.output+'。'+edit.why;
       }
-      if(data.passed && !single){localStorage['passed'+day]='1';showProgress()}
+      if(data.passed && !single && judge){
+        localStorage['passed'+day]='1';
+        showProgress();
+        $('afterJudge').hidden=false;
+        $('afterQuiz').href=$('lessonQuiz').href;
+        $('afterNext').textContent=$('nextLesson').textContent;
+        $('afterNext').disabled=$('nextLesson').disabled;
+      }
       finish((single && data.passed?'此用例已通过，可以提交整题。':data.text)+(saveError?'\n错例保存失败，请检查浏览器存储。':''),'运行失败');
     }else if(data.phase==='result'){
       clearTimeout(timer);
@@ -700,27 +781,100 @@ function execute(judge, demo=false, single=false){
 }
 $('lesson').onchange=e=>{finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);
   const url=new URL(location.href);
-  retryCase=null;url.searchParams.delete('case');url.searchParams.delete('round');url.searchParams.delete('retry');
+  retryCase=null;url.searchParams.delete('case');url.searchParams.delete('round');url.searchParams.delete('retry');url.searchParams.delete('review');
   url.hash='studyTitle';
   history.replaceState(null,'',url);
   rememberLesson();
   update();
 };
 function inputKey(){return retryCase?'stdin-'+caseId(day,retryCase.index):'stdin'+day;}
-$('stdin').oninput=e=>localStorage.setItem(inputKey(),e.target.value);
+$('stdin').oninput=e=>{
+  localStorage.setItem(inputKey(),e.target.value);
+  $('loadedSample').textContent='';
+};
 $('restoreInput').onclick=()=>{
   localStorage.removeItem(inputKey());
+  selectSample(0);
   $('stdin').value=problems[day][2].split('|')[0];
   $('stdin').focus();
 };
-for(const el of [$('demoStandard'),$('practiceStandard')])el.onchange=()=>{
-  $('demoStandard').value=$('practiceStandard').value=el.value;
-  localStorage.setItem('standard-'+day,el.value);
+function defaultCppStandard(id){
+  return id>=160&&id<168||id>=250&&id<=263||id>=313&&id<=319||id>=343&&id<=346?'20':'23';
+}
+function setCppStandard(value){
+  for(const el of [$('demoStandard'),$('practiceStandard')]){
+    el.value=value;
+    for(const option of el.parentElement.querySelectorAll('button')){
+      option.setAttribute('aria-pressed',String(value===option.dataset.standard));
+    }
+  }
+}
+for(const el of [$('demoStandard'),$('practiceStandard')]){
+  const container=el.parentElement;
+  const picker=document.createElement('div');
+  picker.className='standard-picker';
+  picker.setAttribute('role','group');
+  picker.setAttribute('aria-label',el.getAttribute('aria-label'));
+  for(const opt of el.options){
+    const button=document.createElement('button');
+    button.textContent=opt.textContent;
+    button.dataset.standard=opt.value;
+    button.type='button';
+    button.onclick=()=>{
+      el.value=opt.value;
+      el.dispatchEvent(new Event('change'));
+    };
+    picker.append(button);
+  }
+  container.append(picker);
+  el.hidden=true;
+  el.onchange=()=>{
+    setCppStandard(el.value);
+    localStorage.setItem('standard-'+day,el.value);
+  };
+}
+$('moduleCode').oninput=e=>{
+  clearCompilerHelp(true);
+  localStorage.setItem(moduleStorageKey(),e.target.value);
 };
-$('moduleCode').oninput=e=>localStorage.setItem(moduleStorageKey(),e.target.value);
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
 $('demoStop').onclick=()=>finish('已停止');
+function revisedDemo(edit){
+  return demos[day].code.replace(edit.from,()=>edit.to);
+}
+function refreshEditTask(){
+  const edit=syntaxSteps.get(day);
+  if(!edit||!demoEditor)return;
+  const code=demoEditor.getValue();
+  const applied=code===revisedDemo(edit);
+  $('applyEdit').textContent=applied?'撤销改写':'应用改写';
+  $('editStatus').textContent=applied?'已应用。运行示例，核对输出和预测是否一致。':
+    code===demos[day].code?'先预测输出会怎样变化，再运行改写后的示例。':'正在编辑自己的版本，应用改写不会覆盖你的代码。';
+}
+$('applyEdit').onclick=()=>{
+  const edit=syntaxSteps.get(day);
+  if(!demoEditor||!edit)return;
+  const code=demoEditor.getValue();
+  const original=demos[day].code;
+  const applied=code===revisedDemo(edit);
+  const status=$('editStatus');
+  if(code!==original&&!applied){
+    status.textContent='保留了你修改的代码。请手动改写，或还原示例后再试。';
+    return;
+  }
+  const model=demoEditor.getModel();
+  const offset=original.indexOf(edit.from);
+  const begin=model.getPositionAt(offset);
+  const end=model.getPositionAt(offset+(applied?edit.to:edit.from).length);
+  demoEditor.pushUndoStop();
+  demoEditor.executeEdits('lesson-task',[{range:new monaco.Range(begin.lineNumber,begin.column,end.lineNumber,end.column),text:applied?edit.from:edit.to}]);
+  demoEditor.pushUndoStop();
+  demoEditor.revealLineInCenterIfOutsideViewport(begin.lineNumber);
+  demoEditor.setPosition(begin);
+  demoEditor.focus();
+  if(applied)status.textContent='已撤销改写，可以重新运行原示例。';
+};
 $('demoReset').onclick=()=>{
   if(worker) finish('已停止');
   if(nativeChapters.get(day)?.interfaceCode){
@@ -731,8 +885,14 @@ $('demoReset').onclick=()=>{
   $('demoInput').value='';
   localStorage.removeItem('demoInput'+day);
   $('demoOutput').textContent='已还原，可以重新运行。';
+  refreshEditTask();
 };
-$('note').oninput=e=>localStorage['note'+day]=e.target.value;
+$('afterNext').onclick=()=>$('nextLesson').click();
+for(const area of [$('studyNote'),$('note')])area.oninput=e=>{
+  localStorage['note'+day]=e.target.value;
+  const other=area===$('studyNote')?$('note'):$('studyNote');
+  other.value=e.target.value;
+};
 $('rerunCase').onclick=()=>execute(true,false,true);
 $('run').onclick=()=>execute(false);$('submit').onclick=()=>execute(true);$('stop').onclick=()=>finish('已停止');
 window.addEventListener('pageshow',event=>{
@@ -754,8 +914,9 @@ require(['vs/editor/editor.main'],()=>{
   demoEditor=monaco.editor.create($('demoEditor'),{
     value:currentDemo(),
     language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
-    fontSize:15,scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
+    fontSize:15,wordWrap:'on',scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
   });
+  $('applyEdit').disabled=$('demoReset').disabled=false;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
   if(retryCase)requestAnimationFrame(focusPracticeEditor);
   const keys=$('cppKeys');
@@ -771,8 +932,19 @@ require(['vs/editor/editor.main'],()=>{
     keys.append(button);
   }
   keys.hidden=false;
-  demoEditor.onDidChangeModelContent(()=>localStorage.setItem(demoKey(),demoEditor.getValue()));
+  refreshEditTask();
+  demoEditor.onDidChangeModelContent(()=>{
+    clearCompilerHelp(true);
+    refreshEditTask();
+    const code=demoEditor.getValue();
+    if(code===demos[day].code)localStorage.removeItem(demoKey());
+    else localStorage.setItem(demoKey(),code);
+  });
   demoEditor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false,true));
-  editor.onDidChangeModelContent(()=>localStorage.setItem(draftKey(),editor.getValue()));
+  editor.onDidChangeModelContent(()=>{
+    clearCompilerHelp(false);
+    localStorage.setItem(draftKey(),editor.getValue());
+  });
   editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyCode.Enter,()=>execute(false));
+  editor.addCommand(monaco.KeyMod.CtrlCmd|monaco.KeyMod.Shift|monaco.KeyCode.Enter,()=>execute(true));
 });

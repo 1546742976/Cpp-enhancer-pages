@@ -3,7 +3,6 @@ const byId=id=>document.getElementById(id);
 const search=byId('findRule'), picker=byId('chapter'), unread=byId('unread');
 const url=new URL(location.href);
 const original='https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#';
-const readPrefix='cpp-guide-read:';
 function node(tag,text){
   const el=document.createElement(tag);
   if(text)el.textContent=text;
@@ -35,7 +34,8 @@ const groups=guideUnits.map(({title,items},i)=>{
     label.htmlFor=done.id;
     if(state)label.append(node('small',state));
     label.append(description);
-    const storageKey=readPrefix+anchor+'|'+id;
+    const storageKey=guidelineReadKey(id,anchor);
+    done.dataset.ruleKey=storageKey;
     done.checked=localStorage.getItem(storageKey)==='1';
     done.addEventListener('change',()=>{
       if(done.checked)localStorage.setItem(storageKey,'1');
@@ -48,7 +48,12 @@ const groups=guideUnits.map(({title,items},i)=>{
     const course=node('a',(syntaxTopics[target]?.[0]??'对应课程')+' ›');
     course.href='lesson.html?lesson='+target+'&rule='+encodeURIComponent(id)+'#ruleFocus';
     const body=node('div');
-    body.append(label,course);
+    const catalog=node('a','查找相关课程');
+    catalog.href='courses.html?q='+encodeURIComponent('#'+id);
+    catalog.setAttribute('aria-label','查找 '+id+' 的相关课程');
+    const actions=node('nav');
+    actions.append(course,catalog);
+    body.append(label,actions);
     row.append(done,link,body);
     section.append(row);
     return {row,done,id:id.toLowerCase(),keywords:[title,id,anchor,description,state].join(' ').toLowerCase()};
@@ -64,7 +69,7 @@ for(const [title,anchor,children] of guideChapters){
 function filter(expand){
   const query=search.value.trim().toLowerCase();
   const terms=query.split(/\s+/);
-  const exact=/^[a-z]+(?:\.[a-z]+)*\.\d+$/.test(query);
+  const exact=groups.some(g=>g.entries.some(item=>item.id===query));
   let count=0, read=0, total=0, first=true;
   for(const {section,entries,key,status} of groups){
     let hits=0, completed=0;
@@ -95,6 +100,16 @@ if(picker.selectedIndex<0)picker.selectedIndex=0;
 search.value=url.searchParams.get('q')||'';
 unread.checked=url.searchParams.get('unread')==='1';
 for(const el of [picker,unread,search])el.oninput=()=>filter(true);
+function syncReadStatus(){
+  for(const {entries} of groups)for(const {done} of entries){
+    done.checked=localStorage.getItem(done.dataset.ruleKey)==='1';
+  }
+  filter(false);
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)syncReadStatus();});
+window.addEventListener('storage',event=>{
+  if(!event.key||event.key.startsWith('cpp-guide-read:'))syncReadStatus();
+});
 byId('clearFilters').onclick=()=>{
   search.value=picker.value='';
   unread.checked=false;

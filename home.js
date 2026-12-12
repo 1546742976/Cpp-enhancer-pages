@@ -4,60 +4,129 @@ const legacyCourse=new URLSearchParams(location.search).has('lesson') ||
 if(legacyCourse){
   location.replace('lesson.html'+location.search+location.hash);
 }else{
+  const showcase=document.getElementById('homeShowcase');
   window.addEventListener('pageshow',()=>{
     const saved=localStorage.getItem('lesson');
     const practice=['#exercise','#workspace'].includes(localStorage.getItem('lessonSection'));
     document.getElementById('homeLearn').textContent=saved===null?'开始学习':practice?'继续练习':'继续学习';
+    for(const card of showcase.querySelectorAll('.syntax-tile[href^="lesson.html?"]')){
+      const id=new URL(card.href).searchParams.get('lesson');
+      const passed=localStorage.getItem('passed'+id)==='1';
+      const badge=card.querySelector('.lesson-done');
+      if(badge && !passed)badge.remove();
+      if(passed && !badge){
+        const label=document.createElement('span');
+        label.className='lesson-done';
+        label.textContent='已通过';
+        card.append(label);
+      }
+    }
   });
-  enableShowcaseMotion(document.getElementById('homeShowcase'));
+  showcase.querySelectorAll('.syntax-feature').forEach(enableTopicFilters);
+  enableShowcaseMotion(showcase);
+}
+
+// All course links are in the HTML. Filters only change which groups are visible.
+function enableTopicFilters(section){
+  const groups=[...section.querySelectorAll('.topic-group')];
+  const heading=section.querySelector('.syntax-heading');
+  const destination=heading.querySelector('a');
+  const fallback=destination.cloneNode(true);
+  const picker=document.createElement('div');
+  picker.className='topic-picker';
+  picker.setAttribute('role','group');
+  picker.setAttribute('aria-labelledby',heading.querySelector('h2').id);
+
+  function show(key){
+    const chosen=groups.find(g=>g.dataset.topic===key);
+    for(const group of groups){
+      group.hidden=Boolean(chosen && chosen!==group);
+      // Leave the topic heading in the outline even in single-group view.
+      const label=group.querySelector('.topic-heading');
+      label.classList.toggle('sr-only',Boolean(chosen));
+      const more=label.querySelector('a');
+      if(more)more.hidden=Boolean(chosen);
+    }
+    const route=chosen?.querySelector('.topic-heading a')??fallback;
+    destination.href=route.getAttribute('href');
+    destination.textContent=route.textContent;
+    for(const button of picker.children)button.setAttribute('aria-pressed',String(button.value===key));
+  }
+
+  function addButton(key,title,targets){
+    const button=document.createElement('button');
+    button.type='button';
+    button.value=key;
+    button.textContent=title;
+    button.setAttribute('aria-controls',targets.map(g=>g.id).join(' '));
+    button.addEventListener('click',()=>{
+      show(key);
+      // Back from a lesson should return to the same selection and scroll position.
+      const url=new URL(location.href);
+      url.searchParams.set(section.id,key);
+      url.hash=section.id;
+      history.replaceState(null,'',url);
+      if(heading.getBoundingClientRect().top<document.querySelector('.site-header').offsetHeight){
+        section.scrollIntoView({block:'start'});
+      }
+    });
+    picker.append(button);
+  }
+  for(const group of groups)addButton(group.dataset.topic,group.querySelector('h3').textContent,[group]);
+  addButton('all','显示全部',groups);
+  heading.after(picker);
+  function restore(){
+    const target=document.getElementById(location.hash.slice(1))?.closest('.topic-group');
+    const query=new URLSearchParams(location.search).get(section.id);
+    if(groups.includes(target)){
+      show(target.dataset.topic);
+      section.scrollIntoView({block:'start'});
+    }else show(query==='all'||groups.some(g=>g.dataset.topic===query)?query:groups[0].dataset.topic);
+  }
+  restore();
+  window.addEventListener('popstate',restore);
 }
 
 function enableShowcaseMotion(showcase){
   const hero=showcase.querySelector('.product-hero');
-
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let frame=0;
-  const clamp=value=>Math.max(0,Math.min(1,value));
-
   function paint(){
     frame=0;
-    if(showcase.hidden)return;
-    const heroBox=hero.getBoundingClientRect();
-
-    const travel=clamp(-heroBox.top/Math.max(1,heroBox.height*.85));
+    const {height,top}=hero.getBoundingClientRect();
+    const travel=Math.max(0,Math.min(1,-top/Math.max(1,height*.85)));
     hero.style.setProperty('--travel',travel.toFixed(4));
-
   }
   function schedule(){
     if(!frame)frame=requestAnimationFrame(paint);
   }
-  function observe(active){
+  let visible=true;
+  function observe(){
     window.removeEventListener('scroll',schedule);
     window.removeEventListener('resize',schedule);
     cancelAnimationFrame(frame);
     frame=0;
-    if(active && !motion.matches){
+    if(visible && !motion.matches){
       window.addEventListener('scroll',schedule,{passive:true});
       window.addEventListener('resize',schedule);
       schedule();
     }
   }
-  let visible=true;
   if('IntersectionObserver' in window){
     const observer=new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
-      observe(visible);
+      observe();
     });
     observer.observe(hero);
     const cards=new IntersectionObserver(entries=>{
       for(const {target,isIntersecting} of entries){
         if(!isIntersecting)continue;
-        target.classList.add('entered');
         cards.unobserve(target);
+        target.classList.add('entered');
       }
     });
-    showcase.querySelectorAll('.syntax-tile').forEach(card=>cards.observe(card));
+    showcase.querySelectorAll('.syntax-tile,.ticket-feature').forEach(card=>cards.observe(card));
   }
-  motion.addEventListener('change',()=>observe(visible));
-  observe(true);
+  motion.addEventListener('change',observe);
+  observe();
 }

@@ -31,10 +31,10 @@ function workshop(id,title,refs,concept,bad,good,headers,definitions,body,
   const steps=['输入为 '+(input||'空行')+'。',step+'，得到 '+middle+'。',action+'，得到 '+after+'。',why+'，输出 '+answer+'。'];
   problems.push([title,task,...cases.split(';')]);
   lessons.push([concept,steps.join('')]);
-  demos.push({code:program(edit.from,true),expected:answer,reason:rows[0][4],pitfall:rows[1][4],
-    guide:kind==='stream'?'示例用字符串流提供样例输入。改动流中的数据，再试一次。提交时从标准输入读取。':'先运行原例，再按改写任务换一组输入，核对中间值和输出。',
-    hint:step+'。'+action+'。'});
-  solutions.push({code:program(read,false),trace:steps,method:step+'。'+action+'。'+why+'。',time,space});
+  const notes=typeof workshopNotes==='undefined'?null:workshopNotes[id];
+  const [reason,pitfall,guide,hint,method]=notes??[rows[0][4],rows[1][4]];
+  demos.push({code:program(edit.from,true),expected:answer,reason,pitfall,guide,hint});
+  solutions.push({code:program(read,false),trace:steps,method,time,space});
 }
 
 // 阶段 0
@@ -66,7 +66,7 @@ constexpr int discount = 1;
 // 数量由输入决定，单价可以在编译时确定
 const int count = x;
 std::cout << (price - discount) * count;`,
-'int','输入购票数 x（0～100）。每张票 6 元，固定优惠 1 元，输出总价。','3|15;0|0;1|5;100|500',
+'int','输入购票数 x（0～100）。每张票原价 6 元，每张优惠 1 元，输出优惠后的总价。','3|15;0|0;1|5;100|500',
 '用常量计算优惠后单价|5|锁定本次购票数量|3|单价乘以张数','没有购票，单价仍为 5，总价为 0。',
 '哪个值适合声明成 constexpr？|固定单价|刚读到的数量|运行时随机数|编译期可知的值才可用于初始化 constexpr 变量。','const int n = x 能否接受运行时输入？|能|不能|只接受零|const 禁止经该变量重新赋值，不要求所有初值在编译期可知。');
 workshop(191,'控制流：分支、边界与 switch','ES.70 ES.78',
@@ -328,7 +328,7 @@ std::cout << repeated.size() << ' ' << sum({x,7});`,
 'O(x)，构造 x 个整数。','O(x)，保存重复的整数。');
 workshop(211,'std::array：固定大小的连续存储','SL.con.1 SL.con.3',
 'std::array 把固定长度作为类型的一部分，可像普通值一样复制，并提供 size、front、back 和迭代器。调用 fill 为每个位置写入相同的值。容量固定，修改元素不会导致扩容，访问前仍需保证下标有效。',
-'std::array<int,3> a; // 元素未初始化','std::array<int,3> a{};','array','',
+'std::array<int,3> a;\n++a.front(); // 读到了未初始化的整数','std::array<int,3> a{};\n++a.front();','array','',
 `std::array<int,3> a{};
 a.fill(x);
 a.front() += 1; // 只修改首项
@@ -376,7 +376,7 @@ std::cout << (it == a.end() ? -1 : it - a.begin());`,
 'O(n)，最坏情况检查全部元素。');
 workshop(215,'unordered_set：边读边去重','SL.1 ES.1',
 'unordered_set 只保留互不相等的键。insert 返回一个数对，second 表示这次是否插入了新元素。利用它区分首次出现和重复事件，无需预先排序。哈希表的迭代顺序不代表输入顺序。',
-'seen.insert(n); if (seen.count(n)) ++fresh;','if (seen.insert(n).second) ++fresh;','unordered_set','',
+'seen.insert(n);\nif (seen.count(n)) ++duplicates;','if (!seen.insert(n).second) ++duplicates;','unordered_set','',
 `std::unordered_set<int> seen;
 int duplicates = 0;
 for (int n; in >> n; ) {
@@ -406,7 +406,7 @@ std::cout << (it == counts.end() ? 0 : it->second)
 '一般哈希表平均 O(n)，此处刻意制造冲突，最坏 O(n²)。','O(k)，k 为不同键数。');
 workshop(217,'结构化绑定：更新 map 的值','ES.71 F.21',
 'map 中每一项是一个键值对。用 auto& [key,value] 把键和值分别命名，key 保持只读，value 可写。改为 auto [key,value] 会复制这一项，修改副本不会写回容器。',
-'for (auto [k,v] : data) v += 1;','for (auto& [k,v] : data) v += 1;','map','',
+'for (auto [k,v] : data)\n    if (k == x) v += 5;','for (auto& [k,v] : data)\n    if (k == x) v += 5;','map','',
 `std::map<int,int> data{{1,2},{3,4}};
 for (auto& [key,value] : data) {
     // 直接更新命中键的值
@@ -445,7 +445,7 @@ std::cout << (op ? op(next) : next);`,
 '固定签名的包装器能保存不同类型的 Lambda 吗？|能，只要满足要求|不能|只能保存函数指针|可复制且调用结果符合签名要求的目标可以替换使用。','调用空 std::function 安全吗？|不安全|自动返回零|自动忽略|空调用在支持异常的标准环境抛出 bad_function_call，应提前判断。');
 workshop(220,'std::copy：给输出准备位置','SL.con.3 ES.1',
 'copy 读取左闭右开区间，逐个写到输出位置。空 vector 的 begin 没有可写元素。back_inserter 将每一次写入转为 push_back，让输出容器随结果增长。输入和输出分开也避免迭代器因追加而失效。',
-'std::copy(x.begin(),x.end(),out.begin()); // out 为空','std::copy(x.begin(),x.end(),std::back_inserter(out));','algorithm iterator string','',
+'std::copy(x.begin(),x.end(),out.begin()); // 会覆盖 ID-，还可能越界','std::copy(x.begin(),x.end(),std::back_inserter(out));','algorithm iterator string','',
 `std::string out = "ID-";
 // 将输入字符逐个追加到已有前缀之后
 std::copy(x.begin(),x.end(),std::back_inserter(out));
@@ -456,7 +456,7 @@ std::cout << out;`,
 'O(n)，每个输入字符复制一次。','O(n)，目标字符串需要保存副本。');
 workshop(221,'std::find：区分末项和未找到','ES.1 ES.65',
 'find 从区间开头顺序比较，匹配就返回该位置。查找失败返回传入的终点，必须先判断再读取元素。string 提供随机访问迭代器，因此可以用迭代器相减得到下标。',
-'char c = *std::find(x.begin(),x.end(),\'#\');','if (it != x.end()) std::cout << *it;','algorithm','',
+'char c = *std::find(x.begin(),x.end(),\'#\');','auto it = std::find(x.begin(),x.end(),\'#\');\nif (it == x.end()) std::cout << -1;\nelse std::cout << it - x.begin();','algorithm','',
 `auto it = std::find(x.begin(),x.end(),'#');
 // 先排除尾后位置，再计算偏移
 if (it == x.end()) std::cout << -1;
@@ -529,7 +529,7 @@ std::cout << (a == nullptr) << ' ' << *b;`,
 'b 已存在时 b=std::move(a) 属于什么？|移动赋值|移动构造|复制构造|等号作用在已构造的目标上。','std::move(a) 单独求值会释放资源吗？|不会|会|只在指针为空时会|它只改变表达式的值类别，由接收方执行移动操作。');
 workshop(227,'异常安全：先验证再提交','E.6 E.16',
 '更新一组相关数据时，先在临时值上做可能失败的检查，全部通过后一次提交。强保证要求失败后原有可观察状态不变。这里用失败返回值检查提交时机，本地实验对照真正的 throw、catch 与栈展开。清理工作交给自动对象。',
-'balance -= n; if (balance < 0) return false;','if (n > balance) return false; balance -= n;','',
+'balance -= n; if (balance < 0) return false;','if (n < 0 || n > balance) return false;\nbalance -= n;','',
 `bool debit(int& balance, int n) {
     if (n < 0 || n > balance) return false;
     balance -= n; // 通过校验后才写入

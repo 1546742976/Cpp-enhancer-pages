@@ -31,7 +31,7 @@ std::cout << (ok?tickets/groups:-1);`,
 'stream','输入票数 t 和组数 g（各为 0～10000）。组数大于零且可均分时输出每组票数，否则输出 -1。','12 3|4;12 0|-1;7 2|-1;0 2|0;0 0|-1',
 '先检查组数是否非零|3 非零|再判断 12 除以 3 的余数|余数为 0|条件为真，只计算整除分支','组数为 0，逻辑与立即结束，余数和商都不会计算。',
 '内置逻辑与左边为假，右边会运行吗？|不会|一定会|只在优化时跳过|这是语言规定的短路行为。','票数为 0，组数为 2，哪项成立？|可以均分，每组 0|组数非法|余数非零|除数是 2，结果为 0 是合法的。');
-workshop(303,'inline：在头文件中共享一段计价规则','F.5 SF.2',
+workshop(303,'inline 与局部静态变量：连续发号','F.5 SF.2',
 'inline 允许满足单一定义规则的同一函数在多个翻译单元中有相同定义，因此简短的公共函数常直接写在头文件。它不要求编译器替换每处调用。函数中的静态局部变量在多次调用间持续存在。用同一个编号生成器连续调用两次，就能观察到这个寿命。',
 'int nextId() { static int id{}; return ++id; } // 放入多处包含的头文件有重复定义风险','inline int nextId() { static int id{}; return ++id; }','',
 `inline int nextId() {
@@ -75,7 +75,7 @@ std::cout << std::is_copy_constructible_v<Ticket> << ' ' << read(t);`,
 '= delete 的函数可以参与重载决议吗？|可以，但选中后编译失败|从未声明过|可以正常调用|删除的声明仍然参与候选匹配。','只想查看现有票号，哪种传参最合适？|const Ticket&|按值复制 Ticket|获取所有权后销毁|只读引用直接借用已有对象。');
 workshop(306,'继承：基类和派生类的构造顺序','C.35 C.128',
 '派生类对象包含基类部分，构造时先完成基类，再按声明顺序构造派生类成员，最后执行派生类构造函数体。用初始化列表把票数交给基类，派生类只增加附加费。通过基类引用调用虚函数时，已经构造完成的派生对象可以提供自己的实现。',
-'Express(int n) { Fare(n); } // 函数体无法补做基类初始化','Express(int n):Fare(n),extra(2) {}','',
+'Express(int n) { Fare{n}; } // 临时对象无法补做基类初始化','Express(int n):Fare(n),extra(2) {}','',
 `struct Fare {
     int base;
     explicit Fare(int n):base(3*n) {}
@@ -120,7 +120,7 @@ std::cout << table[0][0] << ' ' << table[1][0];`,
 'using Row=std::vector<int> 是否创建新类型？|没有，只是别名|创建派生类|创建独立容器对象|两个名字表示同一个类型。','Row row=table[0] 能直接改写原表吗？|不能，row 是一份副本|能，别名自动是引用|只有第一列能|类型别名没有改变按值初始化的含义。');
 workshop(309,'析构顺序：嵌套作用域中的 RAII','R.1 E.6',
 '自动对象在离开作用域时按构造的逆序析构。把资源占用量记录在外部计数中，每个对象构造时申请一份配额，析构时归还。观察内层作用域结束和外层结束时的可用量，就能判断释放是否发生在预期位置。计数器必须比借用它的对象活得久。',
-'// 只在正常路径末尾手动归还，提前返回时可能漏掉','~Seat() { ++left; }','',
+'~Seat() = default; // 离开作用域时余量不会恢复','~Seat() { ++left; }','',
 `struct Seat {
     int& left;
     explicit Seat(int& n):left(n) { --left; }
@@ -180,7 +180,7 @@ std::cout << score(value) << ' ' << score(word);`,
 'O(L)，读取长为 L 的单词，得分计算为常数时间。','O(L)，保存输入单词。');
 workshop(313,'concept：让约束参与重载选择','T.10 T.11',
 'concept 为一组编译期要求命名。定义一个通用函数模板，再定义一个参数形式相同、仅对整数开放的版本，重载决议时约束更强的可用版本会胜出。给字符串调用时，整数约束不满足，仍能使用通用模板。',
-'// 把 v * 2 放进无约束版本，字符串也会尝试做乘法','template<Integer T> int rate(T v) { return v*2; }','concepts string',
+'template<class T>\nint rate(T v) { return v*2; }','template<Integer T> int rate(T v) { return v*2; }','concepts string',
 `template<class T>
 concept Integer = std::integral<T>;
 template<class T> int rate(T) { return 0; }
@@ -193,7 +193,7 @@ std::cout << rate(x) << ' ' << rate(name);`,
 'concept 检查的是哪个阶段的要求？|编译期|程序退出时|网络请求时|约束决定重载候选的可行性。','不满足本题整数约束的字符串会怎样？|选择通用模板|被自动转成整数|必定编译失败|还有一个对任意类型都适用的候选。');
 workshop(314,'views::transform：视图何时读取新值','SL.1 ES.71',
 '视图管道可以记录计算规则，等到解引用迭代器时才执行变换。用左值 vector 建立 transform_view 后，只修改已有元素的数值，再读取视图，就能看见新结果。先前拷贝出的整数则保留旧值。底层容器必须在读取视图时仍然有效。',
-'// 认为建好视图的同时就拷贝了全部元素','int old=*view.begin(); // 确实需要旧值时保存独立副本','vector ranges','',
+'auto old=view; // 复制视图无法保存原来的元素值','int old=*view.begin(); // 确实需要旧值时保存独立副本','vector ranges','',
 `std::vector<int> data{x,2};
 auto view=data | std::views::transform([](int n){ return 3*n; });
 int old=*view.begin();
@@ -294,7 +294,7 @@ int main() {
 }`,'12 12','线程各自保存一份 shared_future 副本，分别写入自己的变量。');
 workshop(318,'std::stop_token：请求停止只生效一次','CP.25 CP.31',
 'stop_source 管理停止状态，多个 stop_token 副本可以观察这个状态。第一次 request_stop 成功改变状态并返回 true，再次请求返回 false。令牌只能观察停止请求，不能强制结束执行中的操作。网页直接验证停止源，本地实验让 jthread 在检查点退出。',
-'// 把第二次 request_stop 的返回值误当成仍未停止','bool shouldExit=token.stop_requested();','stop_token','',
+'bool shouldExit=source.request_stop(); // 再次请求会返回 false','bool shouldExit=token.stop_requested();','stop_token','',
 `std::stop_source source;
 auto token=source.get_token();
 auto copy=token;

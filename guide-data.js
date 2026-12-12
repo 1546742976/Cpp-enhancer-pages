@@ -1,4 +1,8 @@
 // Original Chinese learning notes. Rule IDs and anchors checked against isocpp/CppCoreGuidelines 5baf9fe.
+// Both the lesson and the full index use this existing browser storage key.
+function guidelineReadKey(id,anchor){
+  return 'cpp-guide-read:'+anchor+'|'+id;
+}
 const guideUnits = [
   {title:"从 main 读入并输出结果", lessons:[0],
    tip:"写一个读取整数的程序。先判断输入流是否有效，再处理数据。验收时试一下空输入、字母和负数。", items:[

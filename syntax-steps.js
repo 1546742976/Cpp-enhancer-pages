@@ -6,10 +6,10 @@ function syntaxStep(id,refs,lesson,bad,good,from,to,output,why){
 }
 
 // 从程序入口到函数与模板
-syntaxStep(0,'F.46 ES.20 ES.43','从 int main() 开始，先给两个名次有效初值。这里已知 4 和 1 互不相同，只演示新数超过第一名的分支。赋值会覆盖旧值，先把 4 存到 second，再写 first。','first = value; second = first;','second = first; first = value;','value = 7','value = 4','4 1','相等时不进入分支。若颠倒赋值顺序，原例的两个位置都会变成 7。');
+syntaxStep(0,'F.46 ES.20 ES.43','扫描时用 first 和 second 保存目前最大的两个不同值。样例从 4 和 1 开始。新值超过 first 时，应先把旧的 first 存入 second，随后再更新 first。','first = value; second = first;','second = first; first = value;','value = 7','value = 4','4 1','相等时不进入分支。若颠倒赋值顺序，原例的两个位置都会变成 7。');
 syntaxStep(58,'F.1 F.16','把加一操作提取为 f，先声明输入与返回类型，再补函数体。整数按值传入，函数得到自己的 x。调用 f(2) 时编译器只看参数就要能确定目标，不能靠接收结果的变量猜返回类型。','int f(int); double f(int);','int f(int);\nint f(int x){ return x+1; }','f(2)','f(8)','9','两种返回类型配同一参数列表会发生声明冲突。匹配的声明与定义只产生一个函数，8 加一得到 9。');
 syntaxStep(39,'F.17 SL.1','先问调用结束后谁必须改变。交换要同时改写 x 和 y，因此两个形参都绑定到原变量，再交给标准库 swap。少写一个 & 就会有一个结果留在局部副本里。','void swapValues(int a, int b)','void swapValues(int& a, int& b)','int& a, int& b','int a, int b','1 9','两个局部副本交换后销毁，调用者仍保留 1 和 9。');
-syntaxStep(32,'F.16 ES.46','同一个 show 接收两类小数值。先看实参的静态类型，2 精确匹配 int，2.0 精确匹配 double。提前转成整数会丢掉小数，也让编译器看不到原类型。','show(int(2.5));','show(2.5);','show(2);','show(2.5);','double double','两次实参都是 double。强转 2.5 会截成 2 并选中 int 版本。');
+syntaxStep(32,'F.16 ES.46','show 提供 int 和 double 两个重载。先看实参的静态类型，2 精确匹配 int，2.0 精确匹配 double。提前转成整数会丢掉小数，也让编译器看不到原类型。','show(int(2.5));','show(2.5);','show(2);','show(2.5);','double double','两次实参都是 double。强转 2.5 会截成 2 并选中 int 版本。');
 syntaxStep(60,'ES.56 F.18','先区分声明类型与使用时的表达式。r 声明成右值引用，但写出名字 r 是左值。要选择右值引用重载，显式转换为将亡值。本例只打印标签，没有资源转移。','inspect(r); // 误以为会选 R','inspect(move(r)); // 需要 R 时','inspect(move(r));','inspect(r);','L L','两次都使用具名表达式，均绑定到 int&。');
 syntaxStep(36,'T.1 T.41','把整数和浮点数的比较合成一份模板。形参共用 T，比较结果只需能用作条件。直接比大小既无需减法，也避免大正数减负数时有符号整数溢出。','return a-b > 0 ? a : b;','return a < b ? b : a;','maximum(4,7)','maximum(-2,-8)','-2 2.5','第一组推导为 int，-2 更大。第二组独立推导为 double。');
 syntaxStep(67,'T.1 ES.46','当 3 和 2.5 分别给出 int 和 double，同一个 T 无法同时满足两次推导。先选择需要保留的精度，再显式指定 T。选 int 会在比较前把小数截掉。','larger(3, 2.5);','larger<double>(3, 2.5);','larger<double>(3,2.5)','larger<double>(2,2.5)','2.5','2 转成 2.0 后参与比较。若指定 int，这一组只能得到 2。');
@@ -18,7 +18,7 @@ syntaxStep(67,'T.1 ES.46','当 3 和 2.5 分别给出 int 和 double，同一个
 syntaxStep(30,'C.41 C.49 Con.2','把一对坐标作为整体交给构造函数。用初始化列表把参数写入各自成员，每个点创建好就能打印。参数名遮住成员时，函数体里的 x=x 只会给参数自身赋值。','Point(double x,double y){ x=x; y=y; }','Point(double a,double b):x(a),y(b) {}','first(2,5)','first(-1,5)','-1 5 8 1','每个对象有自己的坐标。只修改 first 的初始化参数，second 不受影响。');
 syntaxStep(57,'C.133 Con.2','先判断访问发生在哪里。protected 允许派生类通过自身对象读取成员，外部的 main 没有这项权限。示例用 protected 展示边界，实际设计可进一步把数据改为 private，让基类提供只读查询。','cout << child.value;','cout << child.read();','value=4','value=9','9','外部只调用公开接口，read 在派生类内部读取继承来的值。');
 syntaxStep(117,'ES.5 R.5','按需要的存活时间放置声明。outer 在函数结束时归还，inner 只在内层使用，就把它放在更小的块中。右花括号是自动对象的清理点，手动调用析构会导致重复销毁。','Ticket inner(2); inner.~Ticket();','{ Ticket inner(2); }','inner(2)','inner(5)','+1 +5 -5 -1','先构造 1 和 5，离开内层时先归还 5，最后归还 1。');
-syntaxStep(31,'C.31 C.21','存活数是全类共享的账目。每次成功构造加一，每次析构减一，赋值不改变对象数。若允许复制，编译器生成的复制构造不会执行默认构造里的加一，要单独处理。','~Point() {} // 漏减','~Point(){ --live; }','Point b;','Point b; Point c;','1 3 1','内层多创建两个对象，退出时各扣一次，外层只剩 a。');
+syntaxStep(31,'C.31 C.21','静态成员 live 由同一个类的所有对象共享。每次成功构造加一，每次析构减一，赋值不改变对象数。若允许复制，编译器生成的复制构造不会执行默认构造里的加一，要单独处理。','~Point() {} // 漏减','~Point(){ --live; }','Point b;','Point b; Point c;','1 3 1','内层多创建两个对象，退出时各扣一次，外层只剩 a。');
 syntaxStep(33,'C.60 F.47','在等号左边找类型名。Item b=a 创建新对象，b=a 则复用已有对象。赋值函数要返回仍然存活的目标引用，才能让连续赋值作用在正确的对象上。','Item& operator=(const Item&){ Item t; return t; }','Item& operator=(const Item&){ return *this; }','Item b=a;','Item b;','new new assign','两个默认构造之后才是赋值。示例的 Item 只记录事件，无数据成员需要复制。');
 syntaxStep(120,'C.61 F.17','先确定改座位是否应影响原票。按值传入会调用复制构造，把 7 复制到独立对象；若要修改原票，应明确使用可写引用。别名的建立本身不复制。','void bumpCopy(TicketInfo t) // 想改原票却传值','void bumpCopy(TicketInfo& t)','bumpCopy(TicketInfo t)','bumpCopy(TicketInfo& t)','8 9 0','函数先把原座号改成 8，alias 再加一，没有调用复制构造。');
 syntaxStep(34,'C.160 F.20','把加法与原地累加分开。a+b 应产生新点，两个分量分别相加，调用后仍能读到原坐标。若修改左操作数，连续使用 a 的表达式就会依赖前一次计算。','x += rhs.x; y += rhs.y; return *this;','return {x+rhs.x, y+rhs.y};','b{0,4}','b{3,4}','2 5 3','原点 a 的横坐标仍是 2，新点是 (2+3, -1+4)。');
@@ -31,9 +31,9 @@ syntaxStep(122,'R.4 ES.65','分别追踪 holder 绑定的持有人和 paper 绑�
 syntaxStep(41,'R.20 R.22','复制 shared_ptr 时复制的是持有关系，两个指针共用控制块。若改为移动，控制块只从 a 转到 b。空指针可以查询 use_count，但不能解引用。','shared_ptr<int> b(a.get());','shared_ptr<int> b=a;','shared_ptr<int> b=a;','shared_ptr<int> b=move(a);','0 1','移动后 a 不关联控制块，b 是唯一持有人。直接用裸地址新建控制块会重复释放。');
 syntaxStep(119,'R.21 R.24','先独占名额，确实需要共享时再把 p 移交给 a。观察者 watch 不延长寿命，lock 成功后得到的 b 才是强引用。要观察归还时刻，逐个释放真正的持有人。','auto raw=watch.lock().get(); // 临时强引用随即消失','auto b=watch.lock(); // 使用期间保留 b','a.reset();','/* 暂时保留 a */','1 2 0 0 0','释放 b 时 a 仍在，名额还未归还，观察者也未过期。最后 a 离开作用域才清理。');
 syntaxStep(62,'R.21 R.22','需要两个调用者共同延长对象寿命时，先创建一个共享对象，再复制持有关系。即使两个 int 的数值相同，分别创建也会得到两个不同对象，改一个不会影响另一个。','auto b=make_shared<int>(*a); // 想共享却新建','auto b=a;','auto b=a;','auto b=make_shared<int>(*a);','1 0','b 独自持有新对象，两个仍在生存期内的 int 地址不同。');
-syntaxStep(42,'R.24 R.20','观察者只需知道对象是否存在。weak_ptr 不增加强引用计数。若还要访问数据，用 lock 一次取得可检查的临时所有者，避免先检查再获取之间对象消失。','cout << *watch.lock(); // 可能为空','if (auto p=watch.lock()) cout << *p;','owner.reset();','auto keep=watch.lock(); owner.reset();','1 0','第一次计数发生在 lock 之前。keep 接手后仍有强引用，expired 为假。');
-syntaxStep(63,'R.24 R.21','先画出边的方向：a 负责保留 b，b 只需找回 a。反向边若也持有，外部变量消失后环内仍各有强引用。把 back 改成弱边让析构能沿 next 继续。','shared_ptr<Node> back;','weak_ptr<Node> back;','cout << watch.expired();','cout << watch.use_count();','0','退出块后 a 被销毁，它的 next 也释放 b，外部观察者看到强计数归零。');
-syntaxStep(56,'R.1 R.3','get() 取出的地址只供临时访问，不能自行 delete。要提前结束对象寿命，让持有人 reset，同时清空保存的地址。对空指针再次 reset 没有对象要销毁。','delete p.get();','p.reset();','p.reset(); p.reset();','p.reset(); p=make_unique<Item>();','destroy 0destroy','第一次重置销毁原对象，新对象让空判断输出 0，离开 main 时再销毁新对象。');
+syntaxStep(42,'R.24 R.20','观察者只需知道对象是否存在。weak_ptr 不增加强引用计数。若还要访问数据，用 lock 一次取得可检查的临时所有者，避免先检查再获取之间对象消失。','cout << *watch.lock(); // 可能为空','if (auto p=watch.lock()) cout << *p;','owner.reset();','auto keep=watch.lock(); owner.reset();','1 0','第一次计数发生在 lock 之前。后面 keep 仍持有对象，第二次 lock 也能成功，expired 为假。');
+syntaxStep(63,'R.24 R.21','先画出边的方向：a 负责保留 b，b 只需找回 a。反向边若也持有，外部变量消失后环内仍各有强引用。把 back 改成弱边让析构能沿 next 继续。','shared_ptr<Node> back;','weak_ptr<Node> back;','cout << watch.expired();','cout << watch.use_count();','0','a.reset() 使第一个节点析构，它的 next 随后释放第二个节点，外部观察者看到强计数归零。');
+syntaxStep(56,'R.1 R.3','get() 取出的地址只供临时访问，不能自行 delete。要提前结束对象寿命，让持有人 reset。此后不能再通过借来的地址访问对象。对空指针再次 reset 没有对象要销毁。','delete p.get();','p.reset();','p.reset(); p.reset();','p.reset(); p=make_unique<Item>();','destroy 0destroy','第一次重置销毁原对象，新对象让空判断输出 0，离开 main 时再销毁新对象。');
 
 // 容器、迭代器与 Lambda
 syntaxStep(43,'SL.con.2 SL.con.3','先区分存储空间和已经构造的元素。reserve(4) 保证至少能放四个元素，size 仍为零。写下标需要元素已经存在；追加一个元素会构造它并更新 size。','a.reserve(4); a[0]=7;','a.reserve(4); a.push_back(7);','a.push_back(7);','a.push_back(7); a.push_back(8);','0 2 1','两次追加都在预留空间内，大小变为 2，容量未改变。');
@@ -45,7 +45,7 @@ syntaxStep(59,'F.52 F.53','先判断闭包是否会离开当前作用域。按�
 syntaxStep(37,'F.54 F.53','成员函数里的 this 指向当前对象。捕获 this 会跟随对象的后续变化，若回调晚于对象销毁则会悬空。要保留创建时的数值，可以在 C++17 中复制整个对象。','[=]{ return value; } // 误以为复制了成员','[*this]{ return value; }','value=6;','value=9;','9 3','live 通过指针读到 9，snapshot 读取捕获当时复制的 3。');
 syntaxStep(38,'SL.1 T.40','把重排交给 sort，只提供先后关系。比较器回答左值是否严格排在右值之前。同一个值和自身比较必须为假，写成大于等于会让两个 5 都要求排在对方前面。','return x>=y;','return x>y;','return x>y;','return x<y;','2 5 5','改成严格小于得到升序，两个相等元素都保留。');
 syntaxStep(3,'SL.con.3 ES.71','顺序读入有序序列，只需要与最后保留的数比较。先检查容器是否为空，逻辑或在左侧为真时跳过右侧。反过来写会在第一次循环就访问不存在的末项。','kept.back()!=x || kept.empty()','kept.empty() || kept.back()!=x','{2, 2, 4, 4}','{2, 2, 3, 4}','2 3 4','第一个 2 直接保留，第二个被跳过，3 和 4 都不同于上一个保留值。');
-syntaxStep(44,'SL.1 SL.con.3','先确定下一次要取谁。队列读取最早到达的元素，栈读取最后到达的元素，默认优先队列读取最大值。pop 只移除元素，需要值时应先检查非空并复制，再弹出。','fifo.pop(); cout << fifo.front(); // 想读原队首','if(!fifo.empty()){ cout << fifo.front(); fifo.pop(); }','{4,1,3}','{2,8,3}','2 3 8','先到的是 2，最后放入的是 3，最大值是 8。');
+syntaxStep(44,'SL.1 SL.con.3','先确定下一次要取谁。队列读取最早到达的元素，栈读取最后到达的元素，默认优先队列读取最大值，使用 greater<int> 的优先队列读取最小值。pop 只移除元素，需要值时应先检查非空并复制，再弹出。','fifo.pop(); cout << fifo.front(); // 想读原队首','if(!fifo.empty()){ cout << fifo.front(); fifo.pop(); }','{4,1,3}','{2,8,3}','2 8 3 3 8 2 8 3 2 2 3 8','每行三个数。队列按原顺序取出，栈按逆序取出，大顶堆从大到小取出，小顶堆从小到大取出。');
 syntaxStep(46,'ES.71 F.16','词频统计分两步。写入时利用 map 下标把新计数初始化为零，再递增。输出时只读每个键值对，用 const 引用避免复制字符串，也防止意外改写计数。','for(auto entry:count) ++entry.second; // 只改副本','for(auto& entry:count) ++entry.second; // 需要改原值时','"pear","apple","pear"','"pear","apple","apple"','apple 2 pear 1','apple 累计两次，pear 一次。默认 map 按键排序，先输出 apple。');
 syntaxStep(64,'Con.1 SL.1','先确定查询是否允许改表。只查存在性时用 find，与 end 比较即可；用下标会在缺失时插入零值。给只读视图加 const，还能让编译器阻止意外插入。','if(counts[7]) { /* 已存在？ */ }','if(counts.find(7)!=counts.end()) { /* 已存在 */ }','(void)counts[7];','(void)counts.find(7);','0 0','两次查找都没有插入，表始终为空。');
 
@@ -104,7 +104,7 @@ guideUnits.forEach((unit,i)=>{
 
 // One guiding question for the existing prediction animation in each lesson.
 const syntaxTopics={
-  0:['从 main 开始：初始化与分支','第一名从 4 变成 7 之前，哪一步必须先保存 4？'],
+  0:['一次扫描找出第二大不同值','读到一个新的最大值时，应先修改 first 还是 second？'],
   58:['声明、定义与重载','参数相同，只改返回类型，编译器能区分两次调用吗？'],
   39:['按值传递与可写引用','交换发生在函数内部，外面的 x 和 y 为什么也变了？'],
   32:['按实参类型选择重载','把 2 写成 2.0，数值一样，调用的函数还一样吗？'],
@@ -178,15 +178,15 @@ if(typeof chapters!=='undefined'){
   };
   for(const c of chapters){
     const [first,edit]=c.tests;
-    syntaxTopics[c.id]=[c.title,c.step+'后，最后会输出什么？'];
+    syntaxTopics[c.id]=[c.title,'样例输入为「'+(first[0]||'空行')+'」。哪一步会改变最后的输出？'];
     const refs=c.refs.split(' ');
     const notes=refs.map(ref=>guideUnits.flatMap(u=>u.items).find(item=>item[0]===ref));
     lessonNotes.set(c.id,notes);
     if(c.edit){
       const {from,to,output,why}=c.edit;
-      syntaxStep(c.id,c.refs,c.step+'。'+c.action+'。',c.bad,c.good,from,to,output,why);
+      syntaxStep(c.id,c.refs,c.concept,c.bad,c.good,from,to,output,why);
       continue;
     }
-    syntaxStep(c.id,c.refs,c.rows[2][4],c.bad,c.good,'int x = '+first[0]+';','int x = '+edit[0]+';',edit[1],editReason[c.n]??c.why+'。');
+    syntaxStep(c.id,c.refs,c.concept,c.bad,c.good,'int x = '+first[0]+';','int x = '+edit[0]+';',edit[1],c.editWhy??editReason[c.n]??c.why+'。');
   }
 }
