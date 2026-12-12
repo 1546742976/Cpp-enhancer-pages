@@ -41,8 +41,9 @@ for(const [stageIndex,stage] of courseStages.entries()){
   section.append(element('h2',stage.name));
   const cards=document.createElement('div');
   cards.className='module-grid';
-  for(const [label,ids] of stage.units){
-    const first=ids[0],title=moduleTitle(label),[objective]=moduleGuides[first];
+  for(const unit of stage.units){
+    const [label,ids]=unit;
+    const first=ids[0],title=moduleTitle(label),[objective]=moduleGuides[moduleId(unit)];
     const card=document.createElement('article');
     card.className='module-card';
     card.append(element('h3',title),element('p',objective));
@@ -72,7 +73,7 @@ for(const [stageIndex,stage] of courseStages.entries()){
     });
     const footer=document.createElement('div');
     footer.className='module-actions';
-    footer.append(link('进入模块','lesson.html?lesson='+first),link('综合测试','quiz.html?exam='+first));
+    footer.append(link('进入模块','lesson.html?lesson='+first),link('综合测试','quiz.html?exam='+moduleId(unit)));
     card.append(status,meter,contents,footer);cards.append(card);
     catalogEntries.push({section,card,contents,entries});
   }

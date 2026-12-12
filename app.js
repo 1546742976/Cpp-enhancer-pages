@@ -121,7 +121,7 @@ function updateTicketDirectory(id){
 }
 function moduleExam(){
   const [,ids]=currentUnit;
-  return ids.at(-1)===day ? 'quiz.html?exam='+ids[0] : '';
+  return ids.at(-1)===day ? 'quiz.html?exam='+moduleId(currentUnit) : '';
 }
 function updateNext(){
   const exam=moduleExam();
@@ -300,11 +300,11 @@ function update(){
   $('lesson').value=day;
   currentUnit=courseUnits.find(([,ids])=>ids.includes(day));
   const [label,ids]=currentUnit;
-  const [goal,review]=moduleGuides[ids[0]];
+  const [goal,review]=moduleGuides[moduleId(currentUnit)];
   $('unit').textContent=courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
   $('moduleName').textContent=moduleTitle(label);
   $('moduleGoal').textContent=goal;
-  $('moduleTest').href='quiz.html?exam='+ids[0]+'&from='+day;
+  $('moduleTest').href='quiz.html?exam='+moduleId(currentUnit)+'&from='+day;
   $('reviewPrompt').textContent=review;
   const url=new URL(location.href);
   if(url.searchParams.get('lesson')!==String(day) && !url.searchParams.has('round'))url.searchParams.delete('retry');

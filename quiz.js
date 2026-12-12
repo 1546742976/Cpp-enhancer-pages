@@ -5,21 +5,22 @@ function addSet(group,key,title,items,lesson,exam=false){
   sets.set(key,{title,items,lesson,exam});
   group.append(new Option(title,key));
 }
-for(const [label,ids] of courseUnits){
+for(const unit of courseUnits){
+  const [label,ids]=unit;
   const group=document.createElement('optgroup');
   group.label=label;
   for(const id of ids){
     const topic=topicSets.get(id);
     if(topic) addSet(group,'lesson='+id,topic.title,topic.items,id);
   }
-  addSet(group,'exam='+ids[0],label+' · 综合测试',examSets.get(ids[0]),ids.at(-1),true);
+  addSet(group,'exam='+moduleId(unit),label+' · 综合测试',examSets.get(moduleId(unit)),ids.at(-1),true);
   el('set').append(group);
 }
 addSet(el('set'),'classic=1','经典理论自测',legacyQuestions,null);
 const params=new URLSearchParams(location.search);
 const savedLesson=localStorage.getItem('lesson');
 const savedUnit=courseUnits.find(([,ids])=>ids.includes(Number(savedLesson??-1)));
-const savedKey=sets.has('lesson='+savedLesson)?'lesson='+savedLesson:'exam='+savedUnit?.[1][0];
+const savedKey=sets.has('lesson='+savedLesson)?'lesson='+savedLesson:savedUnit?'exam='+moduleId(savedUnit):null;
 const key=[...sets.keys()].find(key=>{
   const [name,value]=key.split('=');
   return params.get(name)===value;
@@ -42,13 +43,14 @@ for(const option of [...el('set').options]){
 }
 for(const group of el('set').querySelectorAll('optgroup'))if(!group.children.length)group.remove();
 const firstKey=wantExam=>[...sets].find(([,entry])=>entry.exam===wantExam)[0];
-const unitIds=courseUnits.find(([,ids])=>ids.includes(test.lesson))?.[1]??[];
+const currentModule=courseUnits.find(([,ids])=>ids.includes(test.lesson));
+const unitIds=currentModule?.[1]??[];
 const originLesson=Number(params.get('from')??savedLesson??-1);
 const returnId=exam && unitIds.includes(originLesson)?originLesson:test.lesson;
 const topicId=sets.has('lesson='+returnId)?returnId:unitIds.find(id=>sets.has('lesson='+id));
 el('topicMode').href='?'+(exam?(topicId===undefined?firstKey(false):'lesson='+topicId):key);
 el('examMode').href=exam?'?'+key+'&from='+returnId:
-  unitIds.length?'?exam='+unitIds[0]+'&from='+test.lesson:'?'+firstKey(true);
+  currentModule?'?exam='+moduleId(currentModule)+'&from='+test.lesson:'?'+firstKey(true);
 el(exam?'examMode':'topicMode').setAttribute('aria-current','page');
 el('setLabel').textContent=exam?'选择模块':'选择知识点';
 el('set').value=key;

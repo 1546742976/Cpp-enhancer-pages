@@ -312,9 +312,9 @@ const demos = [
     "hint": "为了让相同数字也能安全排序而不出错，比较器应该用严格不等（< / >）还是包含等号？"
   },
   {
-    "guide": "看看引用参数是怎么打破函数边界的。试着把 lambda 参数里的两个 `&` 删掉，重新运行，体会“函数内部交换了”和“调用者变量变了”的区别。",
+    "guide": "看看引用参数是怎么打破函数边界的。试着把 swapValues 函数参数里的两个 `&` 删掉，重新运行，体会“函数内部交换了”和“调用者变量变了”的区别。",
     "expected": "9 1",
-    "code": "#include <iostream>\n#include <utility>\n\nusing namespace std;\n\nint main() {\n    // int& a 和 int& b 是外部变量 x、y 的别名，交换它们就等于直接交换 x 和 y。\n    auto exchange=[](int& a,int& b){ swap(a,b); };\n    int x=1,y=9;\n    exchange(x,y);\n    cout << x << \" \" << y;\n}\n",
+    "code": "#include <iostream>\n#include <utility>\n\nusing namespace std;\n\n// 引用参数 a、b 分别是调用者变量的别名。\nvoid swapValues(int& a, int& b) {\n    swap(a, b);\n}\n\nint main() {\n    int x = 1, y = 9;\n    swapValues(x, y);\n    cout << x << \" \" << y;\n}\n",
     "reason": "按值传参时，形参拿到的是实参的一份复印件，在函数里面怎么折腾都碰不到外面的原变量；加上 `&` 变成引用传递后，形参就成了实参本人的别名，对别名动手等于直接改写外部内存。",
     "pitfall": "初学者常犯的错是在按值交换函数里面写了一句 `cout`，看到里面确实换了就以为成功了——其实函数一返回，那两个局部副本就销毁了，外面必须照原样输出。",
     "hint": "想确认交换到底有没有真正生效，应该在函数里面打印，还是等返回到调用者那里再打印？"
