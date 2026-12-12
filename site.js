@@ -19,7 +19,7 @@
     field.select();
   };
   else if(chooser)shortcut.onclick=()=>chooser.click();
-  else shortcut.href='courses.html?search=1';
+  else shortcut.href=new URL('courses.html?search=1',document.currentScript.src).href;
   tools.append(shortcut);
   bar.append(tools);
   document.addEventListener('keydown',event=>{
@@ -32,4 +32,21 @@
     }
   });
   if(field&&new URLSearchParams(location.search).has('search'))shortcut.click();
+
+  // Only update the surface under the pointer. No animation loop when idle.
+  const shine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
+  const surfaces='.site-header,.home-topics,.topic-picker,#filters,.lesson-links,.quiz-modes,#bookStatus,.step-nav';
+  for(const surface of document.querySelectorAll(surfaces)){
+    surface.classList.add('glass-lit');
+    let frame=0,x;
+    surface.addEventListener('pointermove',event=>{
+      if(!shine.matches)return;
+      x=event.clientX;
+      if(frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        surface.style.setProperty('--light-x',Math.round(x-surface.getBoundingClientRect().left)+'px');
+      });
+    },{passive:true});
+  }
 })();

@@ -37,6 +37,16 @@ function enableTopicFilters(section){
   picker.setAttribute('role','group');
   picker.setAttribute('aria-labelledby',heading.querySelector('h2').id);
 
+  // Position the highlight using the actual text widths, including wrapped rows.
+  function moveHighlight(){
+    const active=picker.querySelector('[aria-pressed=true]');
+    if(!active||!active.offsetWidth)return;
+    picker.style.setProperty('--lens-x',active.offsetLeft+'px');
+    picker.style.setProperty('--lens-y',active.offsetTop+'px');
+    picker.style.setProperty('--lens-width',active.offsetWidth+'px');
+    picker.classList.add('has-lens');
+  }
+
   function show(key){
     const chosen=groups.find(g=>g.dataset.topic===key);
     for(const group of groups){
@@ -51,6 +61,7 @@ function enableTopicFilters(section){
     destination.href=route.getAttribute('href');
     destination.textContent=route.textContent;
     for(const button of picker.children)button.setAttribute('aria-pressed',String(button.value===key));
+    moveHighlight();
   }
 
   function addButton(key,title,targets){
@@ -66,7 +77,7 @@ function enableTopicFilters(section){
       url.searchParams.set(section.id,key);
       url.hash=section.id;
       history.replaceState(null,'',url);
-      if(heading.getBoundingClientRect().top<document.querySelector('.site-header').offsetHeight){
+      if(heading.getBoundingClientRect().top<document.querySelector('.site-header').getBoundingClientRect().bottom){
         section.scrollIntoView({block:'start'});
       }
     });
@@ -75,6 +86,22 @@ function enableTopicFilters(section){
   for(const group of groups)addButton(group.dataset.topic,group.querySelector('h3').textContent,[group]);
   addButton('all','显示全部',groups);
   heading.after(picker);
+  if('ResizeObserver' in window){
+    const observer=new ResizeObserver(moveHighlight);
+    observer.observe(picker);
+    for(const button of picker.children)observer.observe(button);
+  }else window.addEventListener('resize',moveHighlight);
+  picker.addEventListener('keydown',event=>{
+    const keys=['ArrowRight','ArrowLeft','Home','End'];
+    if(event.isComposing||!keys.includes(event.key))return;
+    event.preventDefault();
+    const choices=[...picker.children];
+    const step=event.key==='ArrowRight'?1:-1;
+    const index=event.key==='Home'?0:event.key==='End'?choices.length-1:
+      (choices.indexOf(event.target)+step+choices.length)%choices.length;
+    choices[index].focus({preventScroll:true});
+    choices[index].click();
+  });
   function restore(){
     const target=document.getElementById(location.hash.slice(1))?.closest('.topic-group');
     const query=new URLSearchParams(location.search).get(section.id);

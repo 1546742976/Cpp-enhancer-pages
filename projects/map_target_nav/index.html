@@ -3,20 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>地图目标导航 · C++ 工程实践</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f5f5f7;color:#1d1d1f}
-main.project{max-width:850px;margin:auto;padding:32px 16px 72px}
-.project header,.project section{background:white;border-radius:22px;padding:clamp(20px,5vw,44px);margin:16px 0}
-.project h1{font-size:clamp(32px,6vw,56px);letter-spacing:-.04em;line-height:1.12;margin:.4em 0}
-.project h2{font-size:clamp(22px,4vw,32px);line-height:1.3;margin:0 0 .5em}
-.project p{line-height:1.75}.project a{color:#0066cc}
-.project pre{background:#16191e;color:#f4f5f7;padding:16px;border-radius:12px;overflow-x:auto;line-height:1.6;font:14px/1.65 monospace}
-.project nav a{display:inline-block;padding:.5em .8em .5em 0}
-</style>
+<link rel="icon" type="image/svg+xml" href="../../site-icon.svg">
+<link rel="stylesheet" href="../../study.css">
 <link rel="stylesheet" href="demo.css">
 </head>
-<body><main class="project">
-<nav aria-label="课程导航"><a href="../../index.html">首页</a><a href="../../lesson.html?lesson=137#studyTitle">返回综合课程</a></nav>
+<body>
+<header class="site-header"><a class="brand" href="../../" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="../../courses.html">课程中心</a><a href="../../lesson.html">学习工作台</a><a href="../../quiz.html">测验</a><a href="../../mistakes.html">错题本</a></nav></header>
+<main class="project">
+<a href="../../lesson.html?lesson=137#studyTitle">‹ 返回综合课程</a>
 <header><h1>让机器人走到地图上的红点</h1>
 <p>在 TurtleBot 3 的仿真地图副本上标一个目的地。OpenCV 找出红色连通域的质心，Eigen 将像素换算成地图上的米，ROS 2 节点随即把这个位置发给 Nav2。移动标记后，下一次运行会导航到新的位置。</p></header>
 <section class="lab-demo" id="demo" aria-labelledby="demo-title"><h2 id="demo-title">在地图上选一个目的地</h2>
@@ -109,4 +103,6 @@ goal accepted
 distance_remaining=0.335 m
 result=SUCCEEDED</pre>
 <p>红点向左移动 15 个像素，地图目标的 x 坐标随之减少 0.75 米。也可以把原始灰度图直接传给节点，观察它在发送目标前报告 <code>expected exactly one red component</code>。实验结束后在终端 A 按 Ctrl+C。</p></section>
-</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="history-backup.js"></script><script src="demo.js"></script></body></html>
+</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="history-backup.js"></script><script src="demo.js"></script>
+<script src="../../site.js"></script>
+</body></html>
