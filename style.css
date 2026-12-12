@@ -416,3 +416,8 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
   .module-card:only-child ol{columns:2;column-gap:36px}
   .module-card li{break-inside:avoid}
 }
+
+#guidePaths a{display:block;padding-top:8px}
+#syntaxSource strong{display:block}
+#catalog .catalog-tools{justify-content:space-between}
+.syntax-heading:has(#syntaxTitle){flex-wrap:wrap;gap:0 16px}

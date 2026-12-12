@@ -83,6 +83,8 @@ let searching=false;
 const searchBox=get('courseSearch');
 function filterCourses(){
   const query=searchBox.value.trim().toLowerCase();
+  get('guideSearch').href='guidelines.html'+(query?'?q='+encodeURIComponent(query):'');
+  get('guideSearch').textContent=query?'在 Core Guidelines 中搜索 ›':'C++ Core Guidelines 学习路线 ›';
   const terms=query.split(/\s+/);
   let total=0;
   for(const mod of catalogEntries){

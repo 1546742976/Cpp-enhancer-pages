@@ -321,12 +321,20 @@ function update(){
   $('practiceBrief').textContent=statement;
   revealStudyCards();
   const rule=syntaxRules.find(([ids])=>ids.includes(day));
-  $('syntaxSource').hidden=!rule;
+  const related=guideUnits.filter(unit=>unit.lessons.includes(day));
+  $('syntaxSource').hidden=!rule && !related.length;
+  $('ruleNote').hidden=$('ruleLink').hidden=!rule;
   if(rule){
     $('ruleNote').textContent=rule[3];
     $('ruleLink').textContent='阅读 '+rule[1]+' 原文 ↗';
     $('ruleLink').href='https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#'+rule[2];
   }
+  $('guidePaths').replaceChildren(...related.map(unit=>{
+    const link=document.createElement('a');
+    link.href='guidelines.html?unit='+unit.items[0][1];
+    link.textContent=unit.title+' · '+unit.items.length+' 项 ›';
+    return link;
+  }));
   const lab=engineeringLabs[day-engineeringStart];
   $('nativeLab').hidden=!lab;
   $('nativeLab').open=Boolean(lab);
