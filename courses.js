@@ -54,12 +54,14 @@ for(const [stageIndex,stage] of courseStages.entries()){
     meter.setAttribute('aria-label',title+'编程练习通过进度');
     const contents=document.createElement('details');
     const list=document.createElement('ol');
+    if(unit[3])list.className='chapter-list';
     contents.append(element('summary','查看 '+ids.length+' 节课'),list);
     const entries=ids.map(id=>{
       const item=document.createElement('li');
       const name=problems[id][0],external=platformLessons[id-platformStart];
       const entry=link(syntaxTopics[id]?.[0]??name,'lesson.html?lesson='+id);
       item.append(entry);
+      if(unit[3])item.className=id>capstoneId?'chapter-main':'chapter-follow';
       if(passed(id))item.append(element('small','已通过'));
       list.append(item);
       const tags=[stage.name,label,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
@@ -72,12 +74,18 @@ for(const [stageIndex,stage] of courseStages.entries()){
       const notes=lessonNotes.get(id)??[];
       for(const [ref,,note] of notes)tags.push(ref,note);
       const step=syntaxSteps.get(id);
+      if(id>capstoneId)tags.push(demos[id].code,chapterOf.get(id).title,...(nativeChapters.get(id)?.files.flat()??[]));
       if(step)tags.push(syntaxTopics[id][0],step.lesson,step.bad,step.good);
       return {item,entry,id,notes,keywords:tags.filter(Boolean).join(' ').toLowerCase()};
     });
     const footer=document.createElement('div');
     footer.className='module-actions';
     footer.append(link('进入模块','lesson.html?lesson='+first),link('综合测试','quiz.html?exam='+moduleId(unit)));
+    if(unit[3]){
+      contents.open=true;
+      card.querySelector('h3').textContent=label;
+      card.querySelector('p').remove();
+    }
     card.append(status,meter,contents,footer);cards.append(card);
     catalogEntries.push({section,card,contents,entries});
   }
@@ -87,7 +95,7 @@ let searching=false;
 const searchBox=get('courseSearch');
 function filterCourses(){
   const query=searchBox.value.trim().toLowerCase();
-  const terms=query.split(/\s+/);
+  const terms=query.replaceAll('std::','').split(/\s+/);
   let total=0;
   for(const mod of catalogEntries){
     if(query&&!searching)mod.wasOpen=mod.contents.open;

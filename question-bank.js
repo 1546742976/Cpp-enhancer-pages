@@ -300,3 +300,8 @@ topic(115,'ROS 2 · 话题与消息',
 topic(116,'Nav2 · 目标与动作反馈',
   ['一次导航已经 ACCEPT 且反馈剩余 0 厘米，尚无终态。按本课规则输出什么？','RUNNING','SUCCEEDED','REJECTED','剩余距离属于过程反馈，是否完成取决于动作结果。'],
   ['目标已被接受，随后收到 CANCELED，最终应记录什么？','已取消','目标被拒绝','已成功','取消发生在接受后，拒绝发生在接受前。']);
+
+for(const c of chapters)topic(c.id,c.title,...c.rows.slice(0,2));
+for(const [,,key,block] of syllabus){
+  addExam(key,...block.map(c=>[...c.rows[2],[c.id]]));
+}

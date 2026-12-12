@@ -335,8 +335,8 @@ function update(){
   currentUnit=courseUnits.find(([,ids])=>ids.includes(day));
   const [label,ids]=currentUnit;
   const [goal,review]=moduleGuides[moduleId(currentUnit)];
-  $('unit').textContent=courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
-  $('moduleName').textContent=moduleTitle(label);
+  $('unit').textContent=(chapterOf.has(day)?'主题 '+chapterOf.get(day).n+' / 31 · ':'')+courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
+  $('moduleName').textContent=chapterOf.get(day)?.title??moduleTitle(label);
   $('moduleGoal').textContent=goal;
   $('moduleTest').href='quiz.html?exam='+moduleId(currentUnit)+'&from='+day;
   $('reviewPrompt').textContent=review;
@@ -362,10 +362,12 @@ function update(){
   $('practiceBrief').textContent=statement;
   revealStudyCards();
   renderSyntax(day,url.searchParams.get("rule"));
-  const lab=engineeringLabs[day-engineeringStart];
+  const lab=engineeringLabs[day-engineeringStart]??nativeChapters.get(day);
   $('nativeLab').hidden=!lab;
+  $('nativeLab').querySelector('summary').textContent=nativeChapters.has(day)?'本地实验 · 完整语法与编译命令':'本地工具与 API 实验';
   $('nativeLab').open=Boolean(lab);
   $('nativeFiles').replaceChildren();
+  $('nativeFiles').nextElementSibling.hidden=nativeChapters.has(day);
   if(lab){
     $('nativeIntro').textContent=lab.native;
     for(const [name,code] of lab.files){
@@ -388,8 +390,8 @@ function update(){
   setLessonText($('pitfall'),demos[day].pitfall||'');
   $('pitfallCard').hidden=!demos[day].pitfall;
   $('traceReading').open=false;
-  $('concurrencyNote').hidden=currentUnit[1][0]!==48;
-  setLessonText($('demoGuide'),syntaxSteps.has(day)?'对照刚才的推演，观察原例的输出。':demos[day].guide);
+  $('concurrencyNote').hidden=chapterOf.get(day)?.n!==27;
+  setLessonText($('demoGuide'),nativeChapters.has(day)?'网页使用兼容写法，验证输入和输出。完整语法请运行上方本地实验。':syntaxSteps.has(day)?'对照刚才的推演，观察原例的输出。':demos[day].guide);
   $('demoExpected').textContent=demos[day].expected;
   $('demoExpected').parentElement.open=false;
   $('demoOutput').textContent='就绪';
@@ -414,7 +416,7 @@ function update(){
       anchor.textContent=lab?'阅读官方文档 ↗':'查看平台原题 ↗';
     }
   }
-  $('topic').textContent=day===capstoneId?'综合 · 导航任务':lifetime?.native?'多线程 · '+lifetime.topic:lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
+  $('topic').textContent=day>capstoneId?'C++ 语法 · 第 '+(day-137)+' / 31 讲':day===capstoneId?'综合 · 导航任务':lifetime?.native?'多线程 · '+lifetime.topic:lifetime?'C++ 语法主线 · '+lifetime.topic:external ? external.source+' / '+external.id+' · '+external.topic : v>=0?'卷一 / '+volumeNumber(v)+' · '+volume[v][1]:groups[group]+' · 原题单 '+(day+1);
   $('statement').textContent=statement;
   for(const panel of $('exercise').querySelectorAll('details')) panel.open=false;
   setLessonText($('hint'),demos[day].hint);
@@ -435,6 +437,7 @@ function update(){
   $('example').textContent=input||'（空行）';$('expected').textContent=expected;
   $('stdin').value=localStorage.getItem(inputKey())??input;$('note').value=localStorage['note'+day]||'';
   $('reading').textContent=lifetime?'沿 Ticket 主线复盘。在每个作用域边界标出仍存活的持有人、票面对象和可以安全读取的引用。':lab?'先运行网页中的标准 C++ 练习，再用本地实验观察真实 API 的输入与输出。':external?'先推演样例，再实现并提交；对照平台原题复盘输入输出与边界条件。':v>=0?'对照《卷一》第二章'+volumeNumber(v)+'。先预测样例，再实现并提交；将原题中的解释、编译诊断或线程实验记录在下方。':'阅读《C++20实践入门》第 '+pages[group]+' 页起的相关内容 8 分钟，编程 27 分钟，复盘 10 分钟。';
+  if(day>capstoneId)$('reading').textContent=chapterOf.get(day).rows[0][4];
   if(day===capstoneId)$('reading').textContent=moduleGuides[day][0];
   if(lifetime?.native)$('reading').textContent='记录每个线程读写的共享状态、持有的锁和退出条件。对照本地实验，区分调度顺序可能改变的输出与每次都应满足的条件。';
   if(ownershipLessons[day]){

@@ -1,8 +1,18 @@
+const syllabus=[
+ [1,4,'基本类型、函数、引用与容器'],
+ [5,9,'类、多态、运算符与异常'],
+ [10,14,'推导、初始化、移动与智能指针'],
+ [15,18,'Lambda、结构化绑定与值类型'],
+ [19,22,'模板、完美转发与类型特征'],
+ [23,26,'C++20 约束、范围与编译期计算'],
+ [27,28,'并发语法与线程协作'],
+ [29,31,'协程、模块与 C++23']
+].map(([first,last,title])=>{
+ const block=chapters.slice(first-1,last);
+ const range=String(first).padStart(2,'0')+'–'+String(last).padStart(2,'0');
+ return [range+' · '+title,block.flatMap(c=>[c.id,...c.follow]),block[0].id,block];
+});
 const units=[
-  ['语法复习 ① · 从 main 到函数与模板',[0,58,39,32,60,36,67],32],
-  ['语法复习 ② · 定义类与管理资源',[30,57,117,31,33,120,34,35,118,40,61,121,122,41,119,62,42,63,56]],
-  ['语法复习 ③ · 容器、迭代器与 Lambda',[43,123,124,125,47,59,37,38,3,44,46,64],37],
-  ['多线程 · 线程同步与订单队列',[48,126,127,128,129,130,131,132,133,134,135,136,49,50,51,52,53,54,55,68]],
   ['算法学习 ① · 数组、字符串与常用容器',[1,2,5,6,7,8,9,10,11,12,45,13,14,4]],
   ['算法学习 ② · 排序、二分与区间',[15,66,16,17,18,19]],
   ['算法学习 ③ · 树、图与动态规划',[20,21,22,23,24,65,25,26,27,28,29]]
@@ -40,11 +50,14 @@ const moduleGuides={
   84:['为贪心选择找交换依据，为回溯写撤销步骤，用并查集维护连通性。','在一次分支返回或一次集合合并之后，哪些信息必须恢复或保留？'],
   93:['分别求从源点出发的最短路径、覆盖全部顶点的最小总代价和合法依赖顺序。','给图添加一条边，分别判断最短距离、生成树和拓扑序会受什么影响。']
 };
+for(const [, ,key,block] of syllabus){
+  moduleGuides[key]=[block.map(c=>c.title.split(' · ')[1]).join(' → '),block.at(-1).rows[2][0]];
+}
 const courseStages=[
-  {name:'C++ 语法',symbol:'{ }',units:units.slice(0,3)},
-  {name:'多线程',symbol:'join',units:[units[3]]},
+  {name:'C++ 语法 · 01–26',symbol:'{ }',units:syllabus.slice(0,6)},
+  {name:'并发、协程与 C++23 · 27–31',symbol:'join',units:syllabus.slice(6)},
   {name:'各种库',symbol:'lib',units:[engineeringUnit]},
-  {name:'算法',symbol:'O(n)',units:[...units.slice(4),...advancedUnits]},
+  {name:'算法',symbol:'O(n)',units:[...units,...advancedUnits]},
   {name:'综合',symbol:'map',units:[projectUnit]}
 ];
 const courseUnits=courseStages.flatMap(stage=>stage.units);

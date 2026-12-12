@@ -143,3 +143,26 @@ const syntaxTopics={
   46:['用 map 计数并按键遍历','第二次读到 pear 时，会增加一个键还是更新已有的值？'],
   64:['区分查询与隐式插入','查找不存在的键 7，哪一步会改变 map 的大小？']
 };
+
+if(typeof chapters!=='undefined'){
+  const editReason={
+    3:'输入为零，p 为空，条件不成立，数组首项保持零。',
+    4:'首项改成零，字符串 C++ 的长度仍为 3。',
+    8:'零是偶数，普通车不收附加费。',
+    9:'余额恰好够支付 2，成功扣款后余额为零。',
+    14:'零触发 reset，最后一份强引用消失，lock 失败后输出 -1。',
+    16:'偶数没有安装回调，直接返回原值 2。',
+    18:'零表示票号缺失，走默认分支输出 -1。',
+    25:'输入与基准相等，两个比较结果都为假。',
+    28:'零个任务没有占用许可，也没有等待者。',
+    31:'第 0 行第 1 列的偏移为 1，对应元素为 4。'
+  };
+  for(const c of chapters){
+    const [first,edit]=c.tests;
+    syntaxTopics[c.id]=[c.title,c.step+'后，最后会输出什么？'];
+    const refs=c.refs.split(' ');
+    const notes=refs.map(ref=>guideUnits.flatMap(u=>u.items).find(item=>item[0]===ref));
+    lessonNotes.set(c.id,notes);
+    syntaxStep(c.id,c.refs,c.rows[2][4],c.bad,c.good,'int x = '+first[0]+';','int x = '+edit[0]+';',edit[1],editReason[c.n]??c.why+'。');
+  }
+}

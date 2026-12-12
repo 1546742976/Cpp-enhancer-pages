@@ -32,6 +32,14 @@ for(const [lesson,story] of visualLessons){
   const questions=story.checks
     ? story.checks.map(([step,lane,cue])=>makeCheckpoint(lesson,{...story,cue},step,lane))
     : [makeCheckpoint(lesson,story)];
+  if(story.outputs && questions[0]){
+    const q=questions[0];
+    const alternatives=[...new Set([...story.outputs,String(Number(q.correct)+1),String(Number(q.correct)-1)])];
+    q.choices=alternatives.filter(v=>v!==q.correct).slice(0,2);
+    q.answer=lesson%3;
+    q.choices.splice(q.answer,0,q.correct);
+    q.why=story.frames[1][0]+'。'+story.frames[2][0]+'，因此输出 '+q.correct+'。';
+  }
   filmQuestions.set(lesson,questions.filter(Boolean));
 }
 function getFilmReviewQuestions(){

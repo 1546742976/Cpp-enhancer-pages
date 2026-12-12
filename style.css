@@ -438,3 +438,8 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #editTask{margin:12px 0 18px;padding:16px;background:#eef6ff;border-radius:14px;color:#1d1d1f;line-height:1.8;overflow-wrap:anywhere}
 #editTask code{white-space:pre-wrap;color:#0056ad;background:transparent}
 @media(max-width:650px){#catalog .catalog-tools{flex-wrap:wrap}#syntaxSource{padding:12px}}
+.module-card .chapter-list{list-style:none;padding-left:0;columns:1}
+.module-card .chapter-main{font-weight:650;margin-top:10px;overflow-wrap:anywhere}
+.module-card .chapter-follow{margin-left:11px;border-left:2px solid #dce3eb;padding-left:12px;font-size:.94em}
+.module-card .chapter-follow a{color:#505864}
+#nativeFiles pre{max-width:100%;overflow:auto}

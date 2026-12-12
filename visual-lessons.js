@@ -411,3 +411,13 @@ illustrate(137,'',['当前格（行,列）','世界坐标','最短步数'],
 visualLessons.get(137).checks=[
   [1,2,'左下角为原点，每格边长一米，计算红点格心'],
   [6,3,'从距离为 3 的格子向上一步首次到达目标']];
+
+for(const c of chapters){
+  const [input,result]=c.tests[0];
+  illustrate(c.id,c.why,['输入 x','中间状态','输出'],
+    ['读取样例',input,'待处理','待输出'],
+    [c.step,input,c.middle,'待输出'],
+    [c.why,input,c.middle,result]);
+  visualLessons.get(c.id).outputs=c.tests.map(([,value])=>value);
+  visualLessons.get(c.id).checks=[[2,3,'根据中间状态计算最终输出']];
+}

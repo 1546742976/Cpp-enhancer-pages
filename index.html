@@ -15,23 +15,23 @@
   </section>
   <section class="syntax-feature" aria-labelledby="syntaxTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="syntaxTitle">C++ 语法</h2><a href="courses.html#stage-1">全部课程 ›</a></div>
+      <div class="syntax-heading"><h2 id="syntaxTitle">C++ 语法 · 31 个主题</h2><a href="courses.html#stage-1">全部课程 ›</a></div>
       <div class="syntax-grid">
-      <a class="syntax-tile object" href="lesson.html?lesson=0#studyTitle">
+      <a class="syntax-tile object" href="lesson.html?lesson=138#studyTitle">
         <span class="syntax-mark" aria-hidden="true">main()</span>
         <h3>变量与条件判断<span aria-hidden="true"> ↗</span></h3><p>从程序入口开始，跟踪变量赋值、分支判断和输出。</p>
-      </a>
-      <a class="syntax-tile reference" href="lesson.html?lesson=39#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">T&amp;</span>
-        <h3>引用传参<span aria-hidden="true"> ↗</span></h3><p>比较按值与按引用传参，看看哪次交换会改变原变量。</p>
       </a>
       <a class="syntax-tile overload" href="lesson.html?lesson=32#studyTitle">
         <span class="syntax-mark" aria-hidden="true">f(int)</span>
         <h3>函数重载<span aria-hidden="true"> ↗</span></h3><p>从实参类型判断，编译器会选择哪个函数。</p>
       </a>
-      <a class="syntax-tile template" href="lesson.html?lesson=36#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">&lt;T&gt;</span>
-        <h3>函数模板<span aria-hidden="true"> ↗</span></h3><p>从两个实参推导类型，理解模板何时能匹配。</p>
+      <a class="syntax-tile reference" href="lesson.html?lesson=39#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">T&amp;</span>
+        <h3>引用传参<span aria-hidden="true"> ↗</span></h3><p>比较按值与按引用传参，看看哪次交换会改变原变量。</p>
+      </a>
+      <a class="syntax-tile reference" href="lesson.html?lesson=43#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">vector</span>
+        <h3>容器与容量<span aria-hidden="true"> ↗</span></h3><p>先预留空间再添加元素，比较大小和容量的变化。</p>
       </a>
       <a class="syntax-tile object" href="lesson.html?lesson=30#studyTitle">
         <span class="syntax-mark" aria-hidden="true">class</span>
@@ -39,28 +39,28 @@
       </a>
       <a class="syntax-tile pointer" href="lesson.html?lesson=117#studyTitle">
         <span class="syntax-mark" aria-hidden="true">~Ticket()</span>
-        <h3>对象生命周期与智能指针<span aria-hidden="true"> ↗</span></h3><p>从作用域、RAII 到智能指针，追踪每一次领取与归还。</p>
+        <h3>对象生命周期<span aria-hidden="true"> ↗</span></h3><p>从作用域、RAII 到智能指针，追踪每一次领取与归还。</p>
       </a>
       <a class="syntax-tile pointer" href="lesson.html?lesson=40#visualStart">
         <span class="syntax-mark" aria-hidden="true">unique_ptr</span>
         <h3>智能指针<span aria-hidden="true"> ↗</span></h3><p>跟随一次移动，观察对象的所有权交给了谁。</p>
       </a>
-      <a class="syntax-tile reference" href="lesson.html?lesson=43#studyTitle">
-        <span class="syntax-mark" aria-hidden="true">vector</span>
-        <h3>容器与容量<span aria-hidden="true"> ↗</span></h3><p>先预留空间再添加元素，比较大小和容量的变化。</p>
-      </a>
       <a class="syntax-tile capture" href="lesson.html?lesson=37#studyTitle">
         <span class="syntax-mark" aria-hidden="true">[*this]</span>
         <h3>Lambda 捕获<span aria-hidden="true"> ↗</span></h3><p>对照 this 与 *this，观察成员更新前后的读数。</p>
+      </a>
+      <a class="syntax-tile template" href="lesson.html?lesson=36#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">&lt;T&gt;</span>
+        <h3>函数模板<span aria-hidden="true"> ↗</span></h3><p>从两个实参推导类型，理解模板何时能匹配。</p>
       </a>
       </div>
     </div>
   </section>
   <section class="syntax-feature" aria-labelledby="threadsTitle">
     <div class="syntax-wrap">
-      <div class="syntax-heading"><h2 id="threadsTitle">多线程</h2><a href="courses.html#stage-2">查看模块 ›</a></div>
+      <div class="syntax-heading"><h2 id="threadsTitle">并发、协程与 C++23</h2><a href="courses.html#stage-2">查看模块 ›</a></div>
       <div class="syntax-grid">
-      <a class="syntax-tile reference" href="lesson.html?lesson=126#studyTitle">
+      <a class="syntax-tile reference" href="lesson.html?lesson=164#studyTitle">
         <span class="syntax-mark" aria-hidden="true">join()</span>
         <h3>多线程与同步<span aria-hidden="true"> ↗</span></h3><p>从两个售票窗口出发，学习线程、锁、原子操作与死锁。</p>
       </a>
@@ -71,6 +71,18 @@
       <a class="syntax-tile overload" href="lesson.html?lesson=135#studyTitle">
         <span class="syntax-mark" aria-hidden="true">50 ms</span>
         <h3>超时与退出 ↗</h3><p>比较相对等待和绝对截止点，判断唤醒后能否继续。</p>
+      </a>
+      <a class="syntax-tile pointer" href="lesson.html?lesson=165#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">jthread</span>
+        <h3>C++20 并发 ↗</h3><p>用停止令牌、信号量和屏障协调工作线程。</p>
+      </a>
+      <a class="syntax-tile capture" href="lesson.html?lesson=166#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">yield</span>
+        <h3>协程与模块 ↗</h3><p>从协程的暂停和恢复，学到模块接口的导出与导入。</p>
+      </a>
+      <a class="syntax-tile object" href="lesson.html?lesson=168#studyTitle">
+        <span class="syntax-mark" aria-hidden="true">C++23</span>
+        <h3>现代 C++ 实践 ↗</h3><p>查询二维表格，处理越界错误并格式化输出。</p>
       </a>
       </div>
     </div>

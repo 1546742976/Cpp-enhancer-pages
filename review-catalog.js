@@ -4,7 +4,7 @@ const reviewCatalog=new Map();
 for(const [lesson,topic] of topicSets){
   topic.items.forEach((q,i)=>reviewCatalog.set(q.id,{q,source:'本课自测 · '+topic.title+' · 第 '+(i+1)+' 题'}));
 }
-for(const unit of courseUnits){
+for(const unit of [...courseUnits,...[32,30,37,48].map(key=>["旧版 · 语法复习",[key]])]){
   const [label,ids]=unit;
   const examKey='theory-v1-exam='+moduleId(unit);
   examSets.get(moduleId(unit)).forEach((q,i)=>reviewCatalog.set(q.id,{q,examKey,source:moduleTitle(label)+' · 综合测试第 '+(i+1)+' 题'}));
