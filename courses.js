@@ -43,10 +43,16 @@ for(const [stageIndex,stage] of courseStages.entries()){
   cards.className='module-grid';
   for(const unit of stage.units){
     const [label,ids]=unit;
-    const first=ids[0],title=moduleTitle(label),[objective]=moduleGuides[moduleId(unit)];
+    const first=ids[0],title=moduleTitle(label),chapter=unit[3];
+    const test=assessmentFor(first);
     const card=document.createElement('article');
     card.className='module-card';
-    card.append(element('h3',title),element('p',objective));
+    if(chapter){
+      card.classList.add('syntax-category');
+      card.append(element('h3',label));
+    }else{
+      card.append(element('h3',title),element('p',moduleGuides[moduleId(unit)][0]));
+    }
     const status=element('small',ids.filter(passed).length+' / '+ids.length+' 道编程练习已通过');
     const meter=document.createElement('progress');
     meter.max=ids.length;
@@ -54,16 +60,17 @@ for(const [stageIndex,stage] of courseStages.entries()){
     meter.setAttribute('aria-label',title+'编程练习通过进度');
     const contents=document.createElement('details');
     const list=document.createElement('ol');
-    if(unit[3])list.className='chapter-list';
-    contents.append(element('summary','查看 '+ids.length+' 节课'),list);
+    const summary=element('summary',chapter?'配套课程 · '+chapter.follow.length:'查看 '+ids.length+' 节课');
+    contents.append(summary,list);
     const entries=ids.map(id=>{
-      const item=document.createElement('li');
+      const primary=chapter && id===first;
+      const item=document.createElement(primary?'p':'li');
       const name=problems[id][0],external=platformLessons[id-platformStart];
-      const entry=link(syntaxTopics[id]?.[0]??name,'lesson.html?lesson='+id);
+      const entry=link(primary?moduleTitle(chapter.title):syntaxTopics[id]?.[0]??name,'lesson.html?lesson='+id);
       item.append(entry);
-      if(unit[3])item.className=id>capstoneId?'chapter-main':'chapter-follow';
-      if(passed(id))item.append(element('small','已通过'));
-      list.append(item);
+      if(passed(id)&&!primary)item.append(element('small','已通过'));
+      if(primary)card.append(item);
+      else list.append(item);
       const tags=[stage.name,label,title,name,lessons[id][0],volume[id-originalCount]?.[1],external?.id,external?.source,external?.topic];
       const ticket=lifetimeCourse[id-lifetimeStart];
       if(id===capstoneId)tags.push('OpenCV Eigen ROS 2 Nav2 综合项目 BFS');
@@ -80,14 +87,14 @@ for(const [stageIndex,stage] of courseStages.entries()){
     });
     const footer=document.createElement('div');
     footer.className='module-actions';
-    footer.append(link('进入模块','lesson.html?lesson='+first),link('综合测试','quiz.html?exam='+moduleId(unit)));
-    if(unit[3]){
-      contents.open=true;
-      card.querySelector('h3').textContent=label;
-      card.querySelector('p').remove();
+    footer.append(link(chapter?'开始学习':'进入模块','lesson.html?lesson='+first));
+    if(chapter)footer.append(link('主题自测','quiz.html?lesson='+first));
+    if(test[1].at(-1)===ids.at(-1)){
+      const text=chapter?test[0].split(' · ')[0]+' 综合测试':'综合测试';
+      footer.append(link(text,'quiz.html?exam='+moduleId(test)));
     }
     card.append(status,meter,contents,footer);cards.append(card);
-    catalogEntries.push({section,card,contents,entries});
+    catalogEntries.push({section,card,contents,entries,chapter,summary});
   }
   section.append(cards);get('catalogStages').append(section);
 }
@@ -108,6 +115,11 @@ function filterCourses(){
       if(match)count++;
     }
     mod.card.hidden=count===0;
+    if(mod.chapter){
+      const extra=count-Number(!mod.entries[0].item.hidden);
+      mod.contents.hidden=extra===0;
+      mod.summary.textContent='配套课程 · '+extra;
+    }
     if(query)mod.contents.open=true;
     else if(searching)mod.contents.open=mod.wasOpen;
     total+=count;

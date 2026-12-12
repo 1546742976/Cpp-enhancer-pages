@@ -13,13 +13,19 @@ for(const unit of courseUnits){
     const topic=topicSets.get(id);
     if(topic) addSet(group,'lesson='+id,topic.title,topic.items,id);
   }
+  el('set').append(group);
+}
+for(const unit of assessmentUnits){
+  const [label,ids]=unit;
+  const group=document.createElement('optgroup');
+  group.label=label;
   addSet(group,'exam='+moduleId(unit),label+' · 综合测试',examSets.get(moduleId(unit)),ids.at(-1),true);
   el('set').append(group);
 }
 addSet(el('set'),'classic=1','经典理论自测',legacyQuestions,null);
 const params=new URLSearchParams(location.search);
 const savedLesson=localStorage.getItem('lesson');
-const savedUnit=courseUnits.find(([,ids])=>ids.includes(Number(savedLesson??-1)));
+const savedUnit=assessmentFor(Number(savedLesson??-1));
 const savedKey=sets.has('lesson='+savedLesson)?'lesson='+savedLesson:savedUnit?'exam='+moduleId(savedUnit):null;
 const key=[...sets.keys()].find(key=>{
   const [name,value]=key.split('=');
@@ -41,9 +47,11 @@ const answered=()=>items.filter(q=>saved(q)!==null).length;
 for(const option of [...el('set').options]){
   if(sets.get(option.value).exam!==exam)option.remove();
 }
-for(const group of el('set').querySelectorAll('optgroup'))if(!group.children.length)group.remove();
+for(const group of el('set').querySelectorAll('optgroup')){
+  if(!group.children.length)group.remove();
+}
 const firstKey=wantExam=>[...sets].find(([,entry])=>entry.exam===wantExam)[0];
-const currentModule=courseUnits.find(([,ids])=>ids.includes(test.lesson));
+const currentModule=assessmentFor(test.lesson);
 const unitIds=currentModule?.[1]??[];
 const originLesson=Number(params.get('from')??savedLesson??-1);
 const returnId=exam && unitIds.includes(originLesson)?originLesson:test.lesson;

@@ -438,10 +438,16 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #editTask{margin:12px 0 18px;padding:16px;background:#eef6ff;border-radius:14px;color:#1d1d1f;line-height:1.8;overflow-wrap:anywhere}
 #editTask code{white-space:pre-wrap;color:#0056ad;background:transparent}
 @media(max-width:650px){#catalog .catalog-tools{flex-wrap:wrap}#syntaxSource{padding:12px}}
-.module-card .chapter-list{list-style:none;padding-left:0;columns:1}
-.module-card .chapter-main{font-weight:650;margin-top:10px;overflow-wrap:anywhere}
-.module-card .chapter-follow{margin-left:11px;border-left:2px solid #dce3eb;padding-left:12px;font-size:.94em}
-.module-card .chapter-follow a{color:#505864}
+.syntax-category:not([hidden]){display:flex;flex-direction:column;overflow-wrap:anywhere}
+.syntax-category h3{line-height:1.4}
+.syntax-category p{margin:10px 0 18px;font-size:.95rem;line-height:1.6}
+.syntax-category p a{color:#535359;text-decoration:none}
+.syntax-category p a:hover{text-decoration:underline}
+.syntax-category progress{margin:8px 0 12px}
+.syntax-category .module-actions{margin-top:auto;gap:0 14px}
+.syntax-category details{margin:0 0 8px}
+.syntax-category details[hidden]{display:none}
+.syntax-category summary{cursor:pointer}
 #nativeFiles pre{max-width:100%;overflow:auto}
 .cpp-version{display:inline-flex;align-items:center;gap:8px;font:13px monospace;color:#ced4da}
 .cpp-version select{color:#fff;background:#353538;border:1px solid #696970;font:inherit;padding:6px;border-radius:6px}
@@ -449,3 +455,8 @@ button,.action-link{border-radius:999px;background:#e8e8ed;color:#242426}button:
 #moduleEditor[hidden],#practiceModule[hidden],#previousDemo[hidden]{display:none}
 #study .demo-console summary{color:#a8d5ff;cursor:pointer}
 #study #moduleCode{width:100%;height:130px;padding:10px;font:15px/1.5 monospace}
+@media(min-width:651px){
+  .syntax-category{align-self:stretch}
+  .syntax-category p{min-height:3.2em;text-wrap:balance}
+  .module-grid:has(.syntax-category details[open]) .syntax-category{align-self:start}
+}

@@ -120,8 +120,8 @@ function updateTicketDirectory(id){
   }
 }
 function moduleExam(){
-  const [,ids]=currentUnit;
-  return ids.at(-1)===day ? 'quiz.html?exam='+moduleId(currentUnit) : '';
+  const test=assessmentFor(day);
+  return test[1].at(-1)===day ? 'quiz.html?exam='+moduleId(test) : '';
 }
 function updateNext(){
   const exam=moduleExam();
@@ -335,12 +335,15 @@ function update(){
   $('lesson').value=day;
   currentUnit=courseUnits.find(([,ids])=>ids.includes(day));
   const [label,ids]=currentUnit;
-  const [goal,review]=moduleGuides[moduleId(currentUnit)];
+  const test=assessmentFor(day);
+  const [goal,review]=moduleGuides[moduleId(test)];
+  const chapter=chapterOf.get(day);
   $('unit').textContent=(chapterOf.has(day)?'主题 '+chapterOf.get(day).n+' / 31 · ':'')+courseStages.find(stage=>stage.units.includes(currentUnit)).name+' · 模块内第 '+(ids.indexOf(day)+1)+' / '+ids.length+' 课';
-  $('moduleName').textContent=chapterOf.get(day)?.title??moduleTitle(label);
-  $('moduleGoal').textContent=goal;
-  $('moduleTest').href='quiz.html?exam='+moduleId(currentUnit)+'&from='+day;
-  $('reviewPrompt').textContent=review;
+  $('moduleName').textContent=chapter?label:moduleTitle(label);
+  $('moduleGoal').textContent=chapter?moduleTitle(chapter.title):goal;
+  $('moduleTest').textContent=chapter?test[0].split(' · ')[0]+' 综合测试 →':'模块综合测试 →';
+  $('moduleTest').href='quiz.html?exam='+moduleId(test)+'&from='+day;
+  $('reviewPrompt').textContent=chapter?chapter.rows[2][0]:review;
   const url=new URL(location.href);
   if(url.searchParams.get('lesson')!==String(day)){
     url.searchParams.delete('rule');

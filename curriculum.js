@@ -53,12 +53,29 @@ const moduleGuides={
 for(const [, ,key,block] of syllabus){
   moduleGuides[key]=[block.map(c=>c.title.split(' · ')[1]).join(' → '),block.at(-1).rows[2][0]];
 }
+// Each topic owns its lessons. Assessments keep their original multi-topic boundaries.
+const categoryNames=[
+  '类型与控制流','函数','引用、指针与数组','字符串与容器',
+  '类与对象','继承与多态','运算符重载','命名空间与枚举','异常处理',
+  '类型推导','列表初始化','默认与删除函数','移动语义','智能指针',
+  'Lambda 表达式','函数包装器','结构化绑定','值类型与视图',
+  '模板基础','完美转发','编译期分支与折叠','类型特征',
+  '概念与约束','范围与视图','三路比较','编译期初始化',
+  '线程与同步','C++20 并发','协程','模块','C++23 新特性'
+];
+const syntaxUnits=chapters.map(c=>[
+  String(c.n).padStart(2,'0')+' · '+categoryNames[c.n-1],[c.id,...c.follow],c.id,c
+]);
 const courseStages=[
-  {name:'C++ 语法 · 01–26',symbol:'{ }',units:syllabus.slice(0,6)},
-  {name:'并发、协程与 C++23 · 27–31',symbol:'join',units:syllabus.slice(6)},
+  {name:'C++ 语法 · 01–26',symbol:'{ }',units:syntaxUnits.slice(0,26)},
+  {name:'并发、协程与 C++23 · 27–31',symbol:'join',units:syntaxUnits.slice(26)},
   {name:'各种库',symbol:'lib',units:[engineeringUnit]},
   {name:'算法',symbol:'O(n)',units:[...units,...advancedUnits]},
   {name:'综合',symbol:'map',units:[projectUnit]}
 ];
 const courseUnits=courseStages.flatMap(stage=>stage.units);
+const assessmentUnits=[...syllabus,...courseUnits.filter(unit=>!unit[3])];
+function assessmentFor(id){
+  return assessmentUnits.find(([,ids])=>ids.includes(id));
+}
 function moduleTitle(label){return label.split(' · ')[1];}
