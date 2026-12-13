@@ -1,0 +1,17 @@
+/* A status strip next to the Run / Stop controls, inside the dark editor. */
+.compiler-load:not([hidden]){
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;
+  padding:8px 18px 14px;background:#252526;color:#e5e5e5;
+  font-size:13px;line-height:1.5;letter-spacing:normal
+}
+.compiler-load .load-size{
+  margin-left:auto;font-variant-numeric:tabular-nums;color:#b9dcff;white-space:nowrap
+}
+.compiler-load progress{
+  display:block;flex-basis:100%;width:100%;height:5px;overflow:hidden;
+  border:none;border-radius:5px;background:#464647;accent-color:#67baff;appearance:none
+}
+.compiler-load progress::-webkit-progress-bar{background:#464647}
+.compiler-load progress::-webkit-progress-value{background:#67baff;border-radius:5px}
+.compiler-load progress::-moz-progress-bar{background:#67baff;border-radius:5px}
+@media(forced-colors:active){.compiler-load progress{appearance:auto}}

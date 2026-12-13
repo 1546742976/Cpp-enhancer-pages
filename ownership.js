@@ -271,13 +271,7 @@ function drawOwnership(state,animate){
     fragment.append(svgNode('path',{d:path,class:'own-edge '+kind,'data-edge':[from,to,kind].join(':'),'marker-end':'url(#own-tip-'+kind+')'}));
     if(animate&&!reduced){
       const dot=svgNode('circle',{r:3.5,class:'tip-'+kind,opacity:0});
-      const curve='.25 .1 .25 1';
-      const timing={dur:'0.65s',begin:'indefinite',calcMode:'spline'};
-      dot.append(
-        svgNode('animateMotion',{...timing,path,keyPoints:'0;1',keyTimes:'0;1',keySplines:curve}),
-        svgNode('animate',{...timing,attributeName:'opacity',values:'0;1;1;0',
-          keyTimes:'0;.25;.75;1',keySplines:[curve,curve,curve].join(';')})
-      );
+      dot.append(svgNode('animateMotion',{path,dur:'0.65s',begin:'indefinite'}),svgNode('animate',{attributeName:'opacity',values:'0;1;1;0',dur:'0.65s',begin:'indefinite'}));
       fragment.append(dot);
     }
     text.push(from+(kind==='weak'?' 观察 ':' 持有 ')+to);
@@ -287,7 +281,7 @@ function drawOwnership(state,animate){
     const index=['A','B'].indexOf(id);
     const name=index<0?id:objects[index];
     const node=svgNode('g',{class:'own-node '+(index<0?'pointer':'object')+(dim?' dim':'')});
-    node.append(svgNode('rect',{x:x-54,y:y-21,width:108,height:42,rx:12}),
+    node.append(svgNode('rect',{x:x-54,y:y-21,width:108,height:42,rx:7}),
       svgNode('text',{x,y:y-2,class:'own-name'},name),
       svgNode('text',{x,y:y+13,class:'own-status'},status));
     if(animate&&!reduced)node.classList.add('own-reveal');

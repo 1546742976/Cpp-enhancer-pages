@@ -1,6 +1,30 @@
 // @live-codes/clang-wasm 0.3.0. Each worker owns an isolated in-memory filesystem.
 // Compile once, then give each test its own WASI instance and stdin.
-importScripts('compiler/22/clang-wasm-toolchain.global.js');
+async function createCompiler(bundle){
+  // Older open tabs can still launch runner.js directly during a rollout.
+  if(!bundle){
+    importScripts('compiler/22/clang-wasm-toolchain.global.js');
+    return clangWasmToolchain.createToolchain({baseUrl:new URL('compiler/22/',location.href).href});
+  }
+  // The hosted toolchain accepts an HTTP base URL but has no asset-reader
+  // option. Serve only the five verified files inside this disposable worker.
+  // No interception on the page, no second network fetch during compilation.
+  const {baseUrl,files}=bundle;
+  const originalFetch=self.fetch;
+  self.fetch=async input=>{
+    const url=new URL(input.url??input,baseUrl).href;
+    const file=files.get(url);
+    if(!file)throw Error('缺少编译器文件 '+url);
+    return new Response(file,{headers:{'Content-Length':String(file.size)}});
+  };
+  try{
+    const tool=await clangWasmToolchain.createToolchain({baseUrl});
+    await tool.runtime.ready;
+    return tool;
+  }finally{
+    self.fetch=originalFetch;
+  }
+}
 async function build(tool,code,standard,interfaceCode){
   const rt=tool.runtime;
   const flags=['-std=c++'+standard,'-fgnuc-version=4.2.1','-O0'];
@@ -34,8 +58,9 @@ async function build(tool,code,standard,interfaceCode){
 onmessage = async ({data}) => {
   let output = '', stage = '加载 Clang 22', activeIndex;
   try {
-    const tool=await clangWasmToolchain.createToolchain({baseUrl:new URL('compiler/22/',location.href).href});
+    const tool=await createCompiler(data.compiler);
     stage='编译';
+    if(data.compiler)postMessage({phase:'compiling'});
     const artifact=await build(tool,data.code,data.standard==='20'?'20':'23',data.interfaceCode);
     stage='运行';
     const write=chunk=>{

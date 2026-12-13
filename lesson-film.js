@@ -74,11 +74,11 @@ function buildFilmGraph(){
   const {nodes,edges,undirected}=filmGraph;
   const positions={2:[[95,54],[265,54]],3:[[45,55],[180,21],[308,77]],4:[[27,52],[137,23],[195,86],[332,52]],5:[[27,52],[125,26],[195,84],[268,26],[332,82]]}[nodes.length];
   const marker=graphPart('marker',{id:'filmArrow',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'});
-  marker.append(graphPart('path',{d:'M0 0 L8 4 L0 8',fill:'var(--muted)'}));
+  marker.append(graphPart('path',{d:'M0 0 L8 4 L0 8',fill:'#8499ab'}));
   const defs=graphPart('defs',{});defs.append(marker);svg.append(defs);
   for(const [from,to,weight] of edges){
     const [x,y]=positions[from],[tx,ty]=positions[to],dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);
-    const line=graphPart('line',{x1:x+dx/len*20,y1:y+dy/len*20,x2:tx-dx/len*21,y2:ty-dy/len*21,stroke:'var(--muted)','stroke-width':2});
+    const line=graphPart('line',{x1:x+dx/len*20,y1:y+dy/len*20,x2:tx-dx/len*21,y2:ty-dy/len*21,stroke:'#8499ab','stroke-width':2});
     if(!undirected)line.setAttribute('marker-end','url(#filmArrow)');
     svg.append(line);
     if(weight)svg.append(graphPart('text',{x:(x+tx)/2-5,y:(y+ty)/2-4,class:'film-weight'},weight));
@@ -110,7 +110,7 @@ function paintFrame(animate){
         const now=cell.getBoundingClientRect();
         const x=prior?prior.rect.left-now.left:0,y=prior?prior.rect.top-now.top:9;
         if(!x&&!y&&prior)continue;
-        cell.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:prior?1:0},{transform:'translate(0,0)',opacity:1}],{duration:500,easing:'cubic-bezier(.25,.1,.25,1)'});
+        cell.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:prior?1:0},{transform:'translate(0,0)',opacity:1}],{duration:360,easing:'ease-out'});
       }
     }
   }

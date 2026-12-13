@@ -2,11 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <link rel="icon" type="image/svg+xml" href="site-icon.svg">
+  <link rel="icon" type="image/svg+xml" href="site-icon.svg?v=8990a6af14">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="study.css">
-  <link rel="stylesheet" href="workbench.css">
+  <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css?v=3159bec5a8">
+  <link rel="stylesheet" href="study.css?v=a84a536ce3">
+  <link rel="stylesheet" href="workbench.css?v=9e34bd111c">
+  <link rel="stylesheet" href="compiler-loading.css?v=72f98ee17f">
 </head>
 <body class="workbench-page">
 <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html" aria-current="page">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav><strong id="progress"></strong></header>
@@ -144,6 +145,10 @@
       <details id="previousDemo" hidden><summary>查看升级前保存的示例</summary><pre id="previousCode"></pre></details><div id="demoEditor"></div>
       <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
       <footer><button id="demoRun" disabled title="Ctrl / ⌘ + Enter">运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset" disabled>还原示例</button></footer>
+      <div id="demoLoad" class="compiler-load" hidden>
+        <span role="status"></span><span class="load-size"></span>
+        <progress aria-label="示例编译器加载进度"></progress>
+      </div>
       <details><summary>查看原示例的预期输出</summary><pre id="demoExpected"></pre></details>
       <h3>终端输出</h3><div id="demoIssue" class="compiler-issue" role="status" hidden></div><pre id="demoOutput" role="status"></pre></div>
       </section>
@@ -156,6 +161,10 @@
     <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><div class="cpp-version">Clang 22 <select id="practiceStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></div><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
     <div id="cppKeys" aria-label="常用 C++ 符号" role="group" hidden></div>
     <footer><button id="run" title="Ctrl / ⌘ + Enter" disabled>编译运行</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" title="Ctrl / ⌘ + Shift + Enter" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
+    <div id="practiceLoad" class="compiler-load" hidden>
+      <span role="status"></span><span class="load-size"></span>
+      <progress aria-label="练习编译器加载进度"></progress>
+    </div>
     <article><label for="stdin">标准输入</label><textarea id="stdin"></textarea><button type="button" id="restoreInput">恢复样例输入</button><h3>终端输出</h3><div id="practiceIssue" class="compiler-issue" role="status" hidden></div><pre id="terminal" role="status">就绪</pre></article>
     <section id="judgeResults" hidden aria-labelledby="judgeHeading">
       <div class="result-head"><h2 id="judgeHeading">判题结果</h2><button type="button" id="editAgain">返回编辑器修改</button></div>
@@ -214,8 +223,9 @@
 <script src="legacy-lines.js"></script>
 <script src="study-steps.js"></script>
 <script src="compiler-help.js"></script>
-<script src="app.js"></script>
+<script src="compiler-loader.js?v=b406a18512"></script>
+<script src="app.js?v=4d84ff4b43"></script>
 <script src="lesson-picker.js"></script>
-<script src="site.js"></script>
+<script src="site.js?v=49269681d6"></script>
 </body>
 </html>
