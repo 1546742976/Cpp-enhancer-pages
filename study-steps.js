@@ -248,7 +248,7 @@ function paintStudySteps(id,step,total,scene,frame,animate=false){
     const info=document.getElementById('lineInfo');
     const changed=demoEditor&&demoEditor.getValue()!==demos[id].code;
     info.hidden=!changed;
-    info.textContent=changed?'当前示例已修改。动画使用原始示例，你的修改已保留。':'';
+    info.textContent=changed?'课程推演使用原始示例。你的修改已保留，可在编辑器下方点“生成推演”查看实际运行过程。':'';
     setLessonSection('#labStart');
     document.getElementById('labStart').scrollIntoView({block:'start'});
     if(!demoEditor||changed)return;

@@ -1,0 +1,129 @@
+/* Runtime snapshots use the same editor, typography and movement as the
+   reference film, with a separate transport and address inspector. */
+#workbench #liveFromFilm {
+  margin-left:auto;min-height:36px;padding:7px 16px;
+  font-size:13px;color:var(--control-text);background:var(--control-face)
+}
+#workbench :is(.demo-console,#workspace) :is(#demoTrace,#practiceTrace) {
+  background:#a8d7ff22;color:#cbeaff
+}
+#workbench :is(.demo-console,#workspace) :is(#demoTrace,#practiceTrace)::before {
+  content:"";display:inline-block;width:0;height:0;border:5px solid transparent;
+  border-right:0;border-left:8px solid currentColor;margin-right:7px
+}
+#workbench :is(.demo-console,#workspace) :is(#demoReplay,#practiceReplay) {
+  background:transparent;color:var(--console-link);padding-inline:10px
+}
+#workbench #workspace #run:has(~ #rerunCase:not([hidden])) {color:var(--console-link);background:#83c9ff15}
+body:has(#liveReplay[open]) {overflow:hidden}
+#liveReplay {
+  --panel-height:clamp(290px,calc(100dvh - 322px),570px);
+  width:min(980px,100% - 40px);max-width:none;max-height:calc(100dvh - 40px);
+  padding:24px 28px 18px;margin:auto;container:trace / inline-size;
+  color:#1d1d1f;background:rgb(252 253 255 / 96%);border:1px solid #fff;
+  box-shadow:var(--control-raised);border-radius:30px;overscroll-behavior:contain;
+  font:inherit;overflow:auto;scrollbar-width:thin
+}
+#liveReplay::backdrop {
+  background:rgb(26 34 45 / 32%);
+  -webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%)
+}
+#liveReplay :is(.live-heading,.live-toolbar,.live-tabs,.live-foot) {
+  display:flex;align-items:center;gap:10px
+}
+#liveReplay :is(.live-heading,.live-foot) {justify-content:space-between}
+#liveReplay .live-heading>div {min-width:0;margin-right:auto}
+#liveTitle {font-size:25px;line-height:1.3;letter-spacing:-.035em;font-weight:600;margin:0 0 4px}
+#liveMeta,#liveReplay .live-foot,#liveMemory p {
+  margin:0;color:#5a6576;font-size:13px;line-height:1.55;overflow-wrap:anywhere
+}
+#liveMeta {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#liveReplay button {
+  border:0;flex-shrink:0;min-height:36px;margin:0;padding:7px 15px;
+  font-weight:500;font-family:inherit;font-size:14px;line-height:1.45;
+  color:var(--control-text);background:var(--control-face);box-shadow:var(--control-edge);
+  border-radius:999px;filter:none
+}
+#liveReplay button:enabled:hover {box-shadow:var(--control-raised);background:var(--control-hover)}
+#liveReplay button:disabled {cursor:default;opacity:.47}
+#liveReplay :focus-visible {outline:2px solid #0071e3;outline-offset:2px}
+#liveReplay #livePlay {min-width:73px;color:#fff;background:#0071e3;box-shadow:var(--control-blue-rim)}
+#liveReplay #livePlay:hover {background:#0077ed}
+#liveReplay #liveClose {font:400 23px/1 system-ui;width:36px;height:36px;padding:0;color:#455567}
+#liveReplay #liveMotion {display:inline-flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;font-size:13px;color:#43556a}
+#liveMotion span {
+  display:inline-flex;align-items:center;width:36px;height:22px;background:#8996a9;
+  padding:2px;border-radius:99px;box-shadow:inset 0 1px 3px #14335b29
+}
+#liveMotion span::before {content:"";background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px #24395b38}
+#liveMotion[aria-checked=true] span {background:#0071e3}
+#liveMotion[aria-checked=true] span::before {translate:14px 0}
+#liveReplay .live-toolbar {margin:19px 0 0;padding:0;flex-wrap:wrap}
+#livePace {min-width:60px;font-variant-numeric:tabular-nums}
+#liveSeek {accent-color:#0071e3;flex:1 1 108px;min-width:72px;height:22px;cursor:pointer;margin-inline:4px}
+#liveCount {color:#34455a;font:500 14px/1.5 var(--mono);text-align:right;min-width:66px}
+#liveOperation {
+  display:block;margin:16px 0 12px;font:500 14px/1.55 var(--mono);color:#223d59;
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+#liveNotice {
+  margin:12px 0 0;font-size:13px;line-height:1.55;color:#185da1;
+  padding:8px 14px;background:#0071e30b;border-radius:13px
+}
+#liveReplay .trace-stage {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+#liveReplay #liveCode {height:var(--panel-height);display:flex;flex-direction:column}
+#liveReplay .trace-source {max-height:none;min-height:0;flex:1;padding-block:12px;font-size:13px;line-height:1.8}
+#liveSource .trace-line {grid-template-columns:48px minmax(0,1fr)}
+#liveReplay #liveSource button.trace-number {
+  appearance:none;align-self:start;text-align:right;margin:0;padding:1px 10px 0 0;
+  color:#89caff;font:500 12px/1.8 var(--mono);background:transparent;min-height:0;
+  box-shadow:none;border:0;border-radius:6px
+}
+#liveReplay #liveSource button.trace-number:is(:hover,:focus-visible) {color:white;background:#ffffff1c}
+#liveReplay #liveSource button.trace-number::after {content:none}
+#liveReplay #liveSource .trace-line[aria-current] button.trace-number::before {
+  content:"";position:absolute;inset:7px auto auto 6px;width:0;height:0;
+  padding:0;margin:0;border:5px solid transparent;border-right:0;border-left:6px solid #8dcaff;
+  background:none;box-shadow:none;transform:none;mask:none;opacity:1;border-radius:0
+}
+#liveReplay .trace-bar {padding-block:8px}
+#liveReplay #liveGoto {
+  min-height:29px;padding:4px 11px;font-size:12px;line-height:1.5;
+  background:#ffffff12;color:#b9ddff;box-shadow:inset 0 0 0 1px #ffffff1c
+}
+#liveReplay #liveGoto:enabled:hover {background:#ffffff24;color:white}
+#liveReplay .live-inspector {display:flex;flex-direction:column;gap:10px;max-height:var(--panel-height)}
+#liveReplay .live-tabs {padding:4px;gap:2px;background:#e9eef4;border-radius:999px;align-self:start}
+#liveReplay .live-tabs button {min-height:30px;font-size:13px;padding:5px 16px;background:transparent;box-shadow:none;color:#465363}
+#liveReplay .live-tabs button[aria-pressed=true] {background:#fff;box-shadow:var(--control-raised);color:#0066cc}
+#liveViewport {min-height:0;overflow:visible;overscroll-behavior:contain;scrollbar-width:thin;overflow-anchor:none;border-radius:16px}
+#liveViewport.live-scroll {overflow:auto}
+#liveViewport:focus-visible {outline-offset:-2px}
+#liveReplay .trace-cell {max-width:100%;overflow-wrap:anywhere}
+#liveReplay .trace-memory {background:#eef2f7}
+#liveReplay .trace-output.live-stream {max-height:126px;overflow:auto;scrollbar-width:thin}
+#liveReplay .trace-slot {min-width:0;max-width:100%;flex-wrap:wrap}
+#liveReplay .trace-output {overflow-wrap:anywhere}
+#liveReplay .live-foot {margin-top:16px}
+#liveMemory p {padding:6px 10px 12px}
+#liveMemory table {
+  border-collapse:collapse;text-align:left;table-layout:fixed;width:100%;margin:0;
+  color:#253449;background:#f1f4f8;font:13px/1.5 var(--mono)
+}
+#liveMemory :is(th,td) {padding:9px 10px;overflow-wrap:anywhere;border:0;border-bottom:1px solid #fff}
+#liveMemory th {position:sticky;top:0;background:#f1f4f8;font-family:system-ui;font-weight:500;color:#535d6a}
+#liveMemory th:nth-child(2) {width:103px}
+#liveMemory .address-change {background:#deedff;color:#005cb7}
+@media (prefers-reduced-motion:no-preference){
+  #liveReplay button {transition:scale .33s var(--rebound),background-color .36s var(--settle),box-shadow .36s var(--settle)}
+  #liveReplay button:active:enabled {scale:.97;box-shadow:var(--control-press)}
+  #liveMotion span::before {transition:translate .38s var(--rebound)}
+  #liveMotion span {transition:background-color .32s var(--settle)}
+}
+@container trace (max-width:664px) {
+  #liveReplay .trace-stage {grid-template-columns:minmax(0,1fr)}
+  #liveReplay #liveCode {height:clamp(170px,29vh,310px)}
+  #liveReplay .live-inspector {max-height:none}
+  #liveReplay .live-heading,#liveReplay .live-toolbar {gap:6px}
+  #liveReplay .live-toolbar button {padding-inline:11px}
+}

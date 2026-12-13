@@ -1,8 +1,5 @@
-// The player owns the step and the questions. This renderer only animates
-// a committed state, so rewinding or interrupting a transition cannot grade it.
-function createFilmAnimator(get){
-  const board=get('filmBoard'),toggle=get('filmMotion');
-  const preference=matchMedia('(prefers-reduced-motion: reduce)');
+// A separate animation set for each player keeps pause, speed and teardown local.
+function createTraceMotion(board,toggle){
   const animations=new Set();
   let speed=1;
   const enabled=()=>toggle.getAttribute('aria-checked')==='true';
@@ -11,26 +8,6 @@ function createFilmAnimator(get){
     animations.clear();
     board.querySelectorAll('.film-exit').forEach(el=>el.remove());
   }
-  function setMotion(on){
-    toggle.setAttribute('aria-checked',String(on));
-    toggle.title=on?'关闭推演动画，直接显示每一步的结果':'开启动画，观看每一步的变化';
-    if(!on){
-      stop();
-      const graph=get('ownershipGraph');
-      graph.querySelectorAll('animateMotion,animate,.own-edge-exit').forEach(el=>el.remove());
-      graph.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
-    }
-  }
-  setMotion(!preference.matches);
-  preference.addEventListener('change',()=>setMotion(!preference.matches));
-  toggle.onclick=()=>{
-    setMotion(!enabled());
-    if(!enabled()||filmTimer||paused)return;
-    if(!get('ownership').hidden){
-      if(!get('ownershipReplay').disabled)get('ownershipReplay').click();
-    }else if(filmStep)replayFilmStep();
-    else introduce();
-  };
   function move(el,frames,duration,delay=0){
     if(!enabled()||!el?.animate)return;
     const animation=el.animate(frames,{
@@ -72,6 +49,43 @@ function createFilmAnimator(get){
     ],930,delay);
   }
 
+  return {enabled,move,travel,carry,pulse,stop,
+    rate(next){
+      speed=next;
+      for(const a of animations)a.updatePlaybackRate(next);
+    },
+    pause(){for(const a of animations)a.pause();},
+    resume(){for(const a of animations)a.play();}
+  };
+}
+
+// The player owns the step and the questions. This renderer only animates
+// a committed state, so rewinding or interrupting a transition cannot grade it.
+function createFilmAnimator(get){
+  const board=get('filmBoard'),toggle=get('filmMotion');
+  const preference=matchMedia('(prefers-reduced-motion: reduce)');
+  const motion=createTraceMotion(board,toggle);
+  const {enabled,move,travel,carry,pulse,stop}=motion;
+  function setMotion(on){
+    toggle.setAttribute('aria-checked',String(on));
+    toggle.title=on?'关闭推演动画，直接显示每一步的结果':'开启动画，观看每一步的变化';
+    if(!on){
+      stop();
+      const graph=get('ownershipGraph');
+      graph.querySelectorAll('animateMotion,animate,.own-edge-exit').forEach(el=>el.remove());
+      graph.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
+    }
+  }
+  setMotion(!preference.matches);
+  preference.addEventListener('change',()=>setMotion(!preference.matches));
+  toggle.onclick=()=>{
+    setMotion(!enabled());
+    if(!enabled()||filmTimer||paused)return;
+    if(!get('ownership').hidden){
+      if(!get('ownershipReplay').disabled)get('ownershipReplay').click();
+    }else if(filmStep)replayFilmStep();
+    else introduce();
+  };
   const view=createTraceView(get,{move,travel,carry,pulse,enabled});
   function reset(story,id){
     stop();
@@ -145,12 +159,5 @@ function createFilmAnimator(get){
   function prompt(){
     move(get('filmQuestion'),[{transform:'translateY(12px)',opacity:.22},{transform:'none',opacity:1}],440);
   }
-  return {reset,draw,introduce,prompt,enabled,stop,source:view.source,pulse,carry,
-    rate(next){
-      speed=next;
-      for(const a of animations)a.updatePlaybackRate(next);
-    },
-    pause(){for(const a of animations)a.pause();},
-    resume(){for(const a of animations)a.play();}
-  };
+  return {...motion,reset,draw,introduce,prompt,source:view.source};
 }

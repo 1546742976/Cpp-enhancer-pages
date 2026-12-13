@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="compiler-loading.css?v=72f98ee17f">
   <link rel="stylesheet" href="controls.css?v=122e8b1f62">
   <link rel="stylesheet" href="controls-editor.css?v=53e0fdaba8">
-  <link rel="stylesheet" href="trace-view.css?v=6b5982f1f1">
+  <link rel="stylesheet" href="trace-view.css?v=94c927a13e">
+  <link rel="stylesheet" href="live-replay.css?v=cebd439b68">
   <!-- A local copy is also installed in Monaco's isolated menu root. -->
   <style id="editorMenuGlass">
     .monaco-menu-container>.monaco-scrollable-element{
@@ -118,6 +119,7 @@
       <section class="study-card visual-card" aria-labelledby="visualStart">
       <div id="filmHeading">
         <h2 id="visualStart">动画推演</h2>
+        <button id="liveFromFilm" type="button" title="用示例编辑器里的代码和标准输入生成运行推演" disabled>推演我的示例</button>
         <button id="filmMotion" type="button" role="switch" aria-checked="true">动画效果<span aria-hidden="true"></span></button>
       </div>
       <p id="filmCue" hidden></p>
@@ -201,8 +203,8 @@
       <div class="demo-console"><div class="editor-tab">main.cpp <div class="cpp-version">Clang 22 <select id="demoStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></div></div>
       <details id="moduleEditor" hidden><summary>fare.cppm · 模块接口，可编辑</summary><textarea id="moduleCode" aria-label="fare.cppm" rows="5" spellcheck="false"></textarea></details>
       <details id="previousDemo" hidden><summary>查看升级前保存的示例</summary><pre id="previousCode"></pre></details><div id="demoEditor"></div>
-      <details><summary>自定义标准输入</summary><label for="demoInput">示例使用 cin 时，可在此输入数据</label><textarea id="demoInput"></textarea></details>
-      <footer><button id="demoRun" disabled title="Ctrl / ⌘ + Enter">运行示例</button><button id="demoStop" hidden>停止</button><button id="demoReset" disabled>还原示例</button></footer>
+      <details id="demoInputPanel"><summary>自定义标准输入</summary><label for="demoInput">用 std::cin 等读取这里的数据。写在代码中的固定值需直接修改。</label><textarea id="demoInput"></textarea></details>
+      <footer><button id="demoRun" disabled title="Ctrl / ⌘ + Enter">运行示例</button><button type="button" id="demoTrace" disabled title="用当前示例和标准输入生成逐行推演">生成推演</button><button type="button" id="demoReplay" hidden>上次推演</button><button id="demoStop" hidden>停止</button><button id="demoReset" disabled>还原示例</button></footer>
       <div id="demoLoad" class="compiler-load" hidden>
         <span role="status"></span><span class="load-size"></span>
         <progress aria-label="示例编译器加载进度"></progress>
@@ -218,7 +220,7 @@
   <section id="workspace" hidden>
     <aside id="caseReview" hidden><strong id="caseReviewTitle"></strong> <a href="mistakes.html">返回错题本</a><details><summary>查看错例输入与输出</summary><pre id="retryData"></pre></details><div id="retryHistory"></div><a id="caseNext" hidden>继续本轮复习</a></aside><nav><b>main.cpp</b><div class="cpp-version">Clang 22 <select id="practiceStandard" aria-label="C++ 语言标准"><option value="20">C++20</option><option value="23">C++23</option></select></div><a class="mobile-jump" href="#title">查看题目 ↑</a></nav><div id="editor"></div>
     <div id="cppKeys" aria-label="常用 C++ 符号" role="group" hidden></div>
-    <footer><button id="run" title="Ctrl / ⌘ + Enter" disabled>编译运行</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" title="Ctrl / ⌘ + Shift + Enter" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
+    <footer><button id="run" title="Ctrl / ⌘ + Enter" disabled>编译运行</button><button type="button" id="practiceTrace" disabled title="按当前代码和标准输入逐行推演，不提交判题">生成推演</button><button type="button" id="practiceReplay" hidden>上次推演</button><button id="rerunCase" hidden disabled>重跑此用例</button><button id="submit" title="Ctrl / ⌘ + Shift + Enter" disabled>提交判题</button><button id="stop" hidden>停止</button></footer>
     <div id="practiceLoad" class="compiler-load" hidden>
       <span role="status"></span><span class="load-size"></span>
       <progress aria-label="练习编译器加载进度"></progress>
@@ -231,6 +233,43 @@
     </section>
   </section>
 </main>
+<dialog id="liveReplay" aria-labelledby="liveTitle" aria-describedby="liveMeta">
+  <div class="live-heading">
+    <div><h2 id="liveTitle">运行推演</h2><p id="liveMeta"></p></div>
+    <button type="button" id="liveMotion" role="switch" aria-checked="true">动画效果<span aria-hidden="true"></span></button>
+    <button type="button" id="liveClose" aria-label="关闭推演，返回编辑器" title="关闭推演 (Esc)">×</button>
+  </div>
+  <div class="live-toolbar" role="group" aria-label="回放控制">
+    <button type="button" id="livePrev" title="上一步 (←)">上一步</button>
+    <button type="button" id="livePlay" title="播放或暂停 (空格)" autofocus>播放</button>
+    <button type="button" id="liveNext" title="下一步 (→)">下一步</button>
+    <button type="button" id="livePace" title="切换播放速度">1×</button>
+    <input type="range" id="liveSeek" min="0" value="0" aria-label="拖动到指定执行步骤">
+    <output id="liveCount" for="liveSeek"></output>
+  </div>
+  <p id="liveNotice" hidden></p>
+  <p id="liveOperation" role="status"></p>
+  <div class="trace-stage">
+    <div id="liveCode" class="trace-editor">
+      <div class="trace-bar"><span id="liveFile">main.cpp</span><button type="button" id="liveGoto">回到编辑器</button></div>
+      <div id="liveSource" class="trace-source" tabindex="0" role="region" aria-label="本次运行的源码，蓝色行表示当前执行位置"></div>
+    </div>
+    <div class="live-inspector">
+      <div class="live-tabs" role="group" aria-label="切换观察内容">
+        <button type="button" id="liveValues" aria-pressed="true">变量与容器</button>
+        <button type="button" id="liveAddresses" aria-pressed="false">内存地址</button>
+      </div>
+      <div id="liveViewport" tabindex="0" role="region" aria-label="当前步骤的程序状态">
+        <div id="liveBoard" class="trace-board"></div>
+        <div id="liveMemory" hidden>
+          <p>本次运行的 WebAssembly 线性内存，以字节为单位。箭头表示指针或引用的目标。</p>
+          <table><thead><tr><th>对象</th><th>地址</th><th>值或指向</th></tr></thead><tbody id="liveRows"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="live-foot"><span id="liveHint"></span><button type="button" id="liveBack">返回编辑器</button></div>
+</dialog>
 <dialog id="lessonChooser" aria-labelledby="chooseTitle">
   <div class="chooser-top"><h2 id="chooseTitle">切换课程</h2><button id="closeChooser" aria-label="关闭选课窗口">×</button></div>
   <input id="lessonSearch" type="search" placeholder="搜索课程、关键字或规则编号" autocomplete="off" aria-label="搜索课程" autofocus>
@@ -281,15 +320,16 @@
 <script src="trace-syntax.js?v=05e0934c0d"></script>
 <script src="trace-advanced.js?v=1618eac578"></script>
 <script src="trace-ticket.js?v=4fc3e229bb"></script>
-<script src="trace-view.js?v=25d097705c"></script>
-<script src="film-motion.js?v=f12c2aac6f"></script>
+<script src="trace-view.js?v=56a29e64ac"></script>
+<script src="film-motion.js?v=e857a4ac44"></script>
 <script src="lesson-film.js?v=1abf852db2"></script>
 <script src="course-search.js"></script>
 <script src="legacy-lines.js"></script>
-<script src="study-steps.js?v=d3cf7451a6"></script>
+<script src="study-steps.js?v=cb510c4c61"></script>
 <script src="compiler-help.js"></script>
-<script src="compiler-loader.js?v=b406a18512"></script>
-<script src="app.js?v=acec79e447"></script>
+<script src="compiler-loader.js?v=818e267449"></script>
+<script src="live-replay.js?v=4baf1667ea"></script>
+<script src="app.js?v=68de7a75f7"></script>
 <script src="lesson-picker.js"></script>
 <script src="site.js?v=8f2beba241"></script>
 </body>

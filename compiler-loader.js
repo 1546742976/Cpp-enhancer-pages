@@ -4,7 +4,11 @@
 function createCompilerLoader(root){
   const baseUrl=new URL('compiler/22/',root).href;
   const assets=[
-    ['运行线程','runner.js',4341,'9a09cfef1c72e873728ecbb477fc3c3f9bd90aaca50df01379163506af958533'],
+    ['执行位置','live-ir.js',10013,'1a1850919757d726f5d19d9f76492c9185d363cd9ea05d868c9aa6065a7ebba4'],
+    ['运行记录','live-recorder.js',10689,'6750ab24d7521010644df7c65bb63b27199f346fd01fc41170baaca4027be235'],
+    ['内存布局','live-memory.js',18080,'f8b61c88611c6239c2ae5e50e44da1a8feaee3bac71a65ec9f42c93b16ee45a3'],
+    ['标准容器','live-stl.js',25586,'177f072746e4a490e42ce380f2fdbcf1f34837f990d6868ad70350a8070890e6'],
+    ['运行线程','runner.js',5461,'82aae28e4bab3770450004f0ae0b3454ed256fd69df183514a362e478f9eb9d9'],
     ['编译工具链','compiler/22/clang-wasm-toolchain.global.js',297894,'dfc2459e4e99d2b3e57485c68a129b4ebb1e7e24c0f8d15a070e114a029831f5'],
     ['资源清单','compiler/22/runtime-manifest.v1.json',876,'1420808d0391ff2d8a2fdf2a9f6bbce8f728e06b1ed1651029ed80b226101444'],
     ['内存文件系统','compiler/22/bin/memfs.wasm.gz',38702,'cbca9e27ceafbca840603a39fc71e4f83bfb085237c8eab84fd0401ac76806c7'],
@@ -169,9 +173,10 @@ function createCompilerLoader(root){
       report('已加载',asset.size);
       completed+=asset.size;
     }
-    const [runner,toolchain,...runtime]=assets;
+    const runtime=assets.filter(asset=>!asset.url.endsWith('.js'));
     const blob=asset=>memory.get(asset.url).blob;
-    const script=new Blob([blob(toolchain),'\n',blob(runner)],{type:'text/javascript'});
+    const scripts=assets.filter(asset=>asset.url.endsWith('.js'));
+    const script=new Blob(scripts.reverse().flatMap(asset=>[blob(asset),'\n']),{type:'text/javascript'});
     const files=new Map(runtime.map(asset=>[asset.url,blob(asset)]));
     // One immutable script URL per document, a fresh filesystem for each run.
     ready={workerURL:URL.createObjectURL(script),bundle:{baseUrl,files},

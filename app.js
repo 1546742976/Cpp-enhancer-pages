@@ -439,6 +439,7 @@ function showSyntaxCompanions(){
   $('companionQuiz').href=drillQuiz(group);
 }
 function update(){
+  livePlayer.clear();
   clearCompilerHelp(true);
   clearCompilerHelp(false);
   showCaseReview();
@@ -675,7 +676,39 @@ function focusPracticeEditor(){
 }
 $('editAgain').onclick=focusPracticeEditor;
 let pendingAttempt=null;
+function sourceSnapshot(demo){
+  const interfaceCode=nativeChapters.get(day)?.interfaceCode?
+    (demo?$('moduleCode').value:$('practiceInterface').textContent):null;
+  return {demo,code:(demo?demoEditor:editor).getValue(),interfaceCode,
+    standard:$(demo?'demoStandard':'practiceStandard').value,
+    input:$(demo?'demoInput':'stdin').value};
+}
+const livePlayer=createLiveReplay($,sourceSnapshot,(demo,frame)=>{
+  if(frame?.unit==='fare.cppm'){
+    const field=$('moduleCode');
+    $('moduleEditor').open=true;
+    field.scrollIntoView({block:'center'});
+    field.focus();
+    const start=field.value.split('\n').slice(0,frame.line-1).reduce((n,line)=>n+line.length+1,0);
+    field.setSelectionRange(start,start+field.value.slice(start).split('\n')[0].length);
+    return;
+  }
+  const instance=demo?demoEditor:editor;
+  $(demo?'demoEditor':'editor').scrollIntoView({block:'center'});
+  if(frame){
+    instance.setPosition({lineNumber:frame.line,column:frame.column});
+    instance.revealLineInCenter(frame.line);
+  }
+  instance.focus();
+});
+function syncTraceButtons(){
+  const busy=!!activeRun;
+  $('demoTrace').disabled=$('liveFromFilm').disabled=busy||!demoEditor;
+  $('practiceTrace').disabled=busy||!editor;
+  $('demoReplay').disabled=$('practiceReplay').disabled=busy;
+}
 function finish(text,interrupted='已中止'){
+  const tracing=activeRun?.trace;
   if(pendingAttempt){
     const {id,original,entry}=pendingAttempt;
     pendingAttempt=null;
@@ -686,7 +719,7 @@ function finish(text,interrupted='已中止'){
     try{appendAttempt(id,original,entry);}
     catch{text+='\n此次重跑历史保存失败，请检查浏览器的存储空间。';}
   }
-  if(activeRun && caseCards.length){
+  if(activeRun && !tracing && caseCards.length){
     for(const card of caseCards){
       if(card.dataset.state==='running')setCaseStatus(card,'stopped',interrupted);
       else if(card.dataset.state==='waiting')setCaseStatus(card,'skipped','未运行');
@@ -700,7 +733,8 @@ function finish(text,interrupted='已中止'){
     activeRun.panel.hidden=true;
     activeRun=null;
   }
-  if(retryCase)showCaseReview();
+  if(retryCase&&!tracing)showCaseReview();
+  syncTraceButtons();
   $(outputPanel).textContent=text;
   $('stop').hidden=$('demoStop').hidden=true;
   $('demoRun').disabled=!demoEditor;
@@ -728,23 +762,23 @@ function showLoadError(demo,action){
   panel.replaceChildren(button,'已完成的文件可以复用。请检查网络连接后重试。');
   panel.hidden=false;
 }
-async function execute(judge, demo=false, single=false){
+async function execute(judge, demo=false, single=false, trace=false){
   if(!editor||activeRun)return;
-  if(retryCase)$('caseNext').hidden=true;
+  if(retryCase&&!trace)$('caseNext').hidden=true;
   clearCompilerHelp(demo);
   outputPanel=demo?'demoOutput':'terminal';
-  const run={controller:new AbortController(),panel:$(demo?'demoLoad':'practiceLoad')};
+  const run={controller:new AbortController(),panel:$(demo?'demoLoad':'practiceLoad'),trace};
   activeRun=run;
+  syncTraceButtons();
   $('demoRun').disabled=true;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=true;$(demo?'demoStop':'stop').hidden=false;
-  const standard=$(demo?'demoStandard':'practiceStandard').value;
-  const caption='Clang 22 · C++'+standard+' · ';
+  // Freeze the exact program and input before downloading any compiler files.
+  const snapshot=sourceSnapshot(demo);
+  const {standard,code,interfaceCode,input}=snapshot;
+  const caption='Clang 22 · C++'+standard+(trace?' · 运行推演 · ':' · ');
   $(outputPanel).textContent=caption+'正在准备编译器…';
-  // Keep a single snapshot even if the user edits code while the assets download.
-  const code=(demo?demoEditor:editor).getValue();
-  const interfaceCode=nativeChapters.get(day)?.interfaceCode?(demo?$('moduleCode').value:$('practiceInterface').textContent):null;
-  const tests=single?[retryCase]:judge?problems[day].slice(2).map((pair,index)=>{const [input,expected]=pair.split('|');return {input,expected,index}}):[{input:demo?$('demoInput').value:$('stdin').value}];
-  prepareResults(judge?tests:null);
+  const tests=single?[retryCase]:judge?problems[day].slice(2).map((pair,index)=>{const [input,expected]=pair.split('|');return {input,expected,index}}):[{input}];
+  if(!trace)prepareResults(judge?tests:null);
   let compiler;
   try{
     compiler=await compilerLoader.prepare(run.controller.signal,progress=>showCompilerProgress(run,progress));
@@ -753,7 +787,7 @@ async function execute(judge, demo=false, single=false){
   }catch(error){
     if(activeRun!==run)return;
     finish('编译器加载失败\n'+error.message,'加载失败');
-    showLoadError(demo,$(demo?'demoRun':single?'rerunCase':judge?'submit':'run'));
+    showLoadError(demo,$(trace?(demo?'demoTrace':'practiceTrace'):demo?'demoRun':single?'rerunCase':judge?'submit':'run'));
     return;
   }
   run.panel.hidden=true;
@@ -817,6 +851,10 @@ async function execute(judge, demo=false, single=false){
         $('afterNext').disabled=$('nextLesson').disabled;
       }
       finish((single && data.passed?'此用例已通过，可以提交整题。':data.text)+(saveError?'\n错例保存失败，请检查浏览器存储。':''),'运行失败');
+      const opened=trace&&data.trace&&livePlayer.ready({...snapshot,trace:data.trace});
+      if(trace&&data.success&&!opened){
+        $(outputPanel).textContent+='\n未取得可回放的执行步骤。请检查源码中是否有可执行的语句。';
+      }
     }else if(data.phase==='compiling'){
       $(outputPanel).textContent=caption+compiler.source+'，正在编译…';
       deadline(120000,()=>finish('编译超时，请检查代码后重新运行。','编译超时'));
@@ -825,11 +863,11 @@ async function execute(judge, demo=false, single=false){
       verdict(data.i,data.correct,data.actual);
     }else if(data.phase==='running'){
       if(judge)setCaseStatus(caseCards[data.i],'running','运行中');
-      $(outputPanel).textContent='正在运行用例 '+(data.i+1);
+      $(outputPanel).textContent=trace?'正在运行并记录变量与内存变化…':'正在运行用例 '+(data.i+1);
       deadline(5000,()=>{if(judge)verdict(data.i,false,null,'超时');finish('运行超过 5 秒','超时');});
     }
   };
-  worker.postMessage({code,tests,standard,interfaceCode,captureOutput:single,compiler:compiler.bundle});
+  worker.postMessage({code,tests,standard,interfaceCode,captureOutput:single,trace,compiler:compiler.bundle});
 }
 $('lesson').onchange=e=>{finish('就绪');prepareResults(null);$('terminal').textContent='就绪';day=Number(e.target.value);
   const url=new URL(location.href);
@@ -891,6 +929,13 @@ $('moduleCode').oninput=e=>{
 };
 $('demoInput').oninput=e=>localStorage.setItem('demoInput'+day,e.target.value);
 $('demoRun').onclick=()=>execute(false,true);
+$('demoTrace').onclick=()=>execute(false,true,false,true);
+$('practiceTrace').onclick=()=>execute(false,false,false,true);
+$('liveFromFilm').onclick=()=>{
+  if(filmTimer)pauseFilm(true);
+  $('demoTrace').scrollIntoView({block:'center'});
+  $('demoTrace').click();
+};
 $('demoStop').onclick=()=>finish('已停止');
 function revisedDemo(edit){
   return demos[day].code.replace(edit.from,()=>edit.to);
@@ -984,6 +1029,7 @@ require(['vs/editor/editor.main'],()=>{
   }
   $('applyEdit').disabled=$('demoReset').disabled=false;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
+  syncTraceButtons();
   if(retryCase)requestAnimationFrame(focusPracticeEditor);
   const keys=$('cppKeys');
   for(const symbol of ['{','}','(',')','[',']',';','#']){

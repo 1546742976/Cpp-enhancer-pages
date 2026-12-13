@@ -1,5 +1,13 @@
-// Render only the supplied demonstration. Never run editor text or use it
-// as HTML. References express identity, not machine-dependent addresses.
+// Shared by the course player and the runtime snapshot player. Keep all
+// source lines, user data and console output as text, never markup.
+function traceByteOffsets(chars){
+  let offset=0;
+  return chars.map(ch=>{
+    const cp=ch.codePointAt(0),start=offset;
+    offset+=cp<128?1:cp<2048?2:cp<=65535?3:4;
+    return start;
+  });
+}
 function createTraceView(get,motion){
   const {move,travel,carry,pulse,enabled}=motion;
   const board=get('filmBoard');
@@ -52,7 +60,7 @@ function createTraceView(get,motion){
   }
   function source(box,program,line,animate,focus,occurrence=0){
     let view=editors.get(box);
-    if(view?.program!==program){
+    if(view?.program!==program||!box.firstChild){
       const lines=program.split('\n');
       view={program,lines};
       editors.set(box,view);
@@ -162,14 +170,15 @@ function createTraceView(get,motion){
   }
   function indexed(container,key,values,kind){
     const stack=kind==='stack'||kind==='call',queue=kind==='queue'||kind==='deque';
+    const offsets=kind==='string'&&scene.byteIndices?traceByteOffsets(values):null;
     const area=el('div','trace-sequence seq-'+kind);
     if(!values.length)area.append(el('span','trace-empty','空'));
     values.forEach((value,i)=>{
       const holder=el('div','trace-element');
       const index=kind==='set'?'':stack?(i===values.length-1?'栈顶':i):
-        queue?(i===0?'队首':i===values.length-1?'队尾':i):i;
+        queue?(i===0?'队首':i===values.length-1?'队尾':i):offsets?.[i]??i;
       const number=el('small','trace-index',index);
-      const datum=cell(key+'['+i+']',value,key);
+      const datum=cell(key+'['+(offsets?.[i]??i)+']',value,key);
       if(index!=='')holder.append(number);
       holder.append(datum);
       area.append(holder);
@@ -177,7 +186,8 @@ function createTraceView(get,motion){
     container.append(area);
   }
   function grid(container,key,values){
-    if(!values.length||!values[0].length){
+    const columns=values.reduce((max,row)=>Math.max(max,row.length),0);
+    if(!columns){
       container.append(el('span','trace-empty','空'));
       return;
     }
@@ -185,7 +195,7 @@ function createTraceView(get,motion){
     const matrix=el('table','trace-grid');
     const header=el('tr');
     header.append(el('th'));
-    for(let j=0;j<values[0].length;j++)header.append(el('th','',j));
+    for(let j=0;j<columns;j++)header.append(el('th','',j));
     matrix.append(header);
     values.forEach((row,i)=>{
       const tr=point(key+'['+i+']',el('tr'));
@@ -288,7 +298,8 @@ function createTraceView(get,motion){
     const category={grid:'matrix',graph:'network'}[kind]??kind;
     const block=point(key,el('section','trace-record trace-'+category));
     const title=el('div','trace-label');
-    title.append(el('span','trace-name',key),el('span','trace-kind',names[kind]));
+    const caption=scene.byteIndices&&kind==='string'?'字符 · 字节下标':names[kind];
+    title.append(el('span','trace-name',key),el('span','trace-kind',caption));
     block.append(title);
     if(kind==='grid')grid(block,key,value);
     else if(['object','heapObj','map'].includes(kind))fields(block,key,value,kind);
@@ -529,7 +540,7 @@ function createTraceView(get,motion){
         if(entry.value!==undefined)entry.box=rect(entry.element);
       }
     }
-    scene={points:new Map(),refs:[],charts:0,edges:new Map(),grids:[]};
+    scene={points:new Map(),refs:[],charts:0,edges:new Map(),grids:[],byteIndices:!!frame.addresses};
     const fragment=document.createDocumentFragment();
     const state=frame.state;
     board.classList.toggle('trace-extra',Boolean(frame.extension));
