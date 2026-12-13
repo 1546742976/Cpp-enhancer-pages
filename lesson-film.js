@@ -2,7 +2,8 @@
 const filmEl=id=>document.getElementById(id);
 // The notebook imports the question bank without mounting the player.
 const filmAnimator=filmEl('lessonFilm')?createFilmAnimator(filmEl):null;
-let filmLesson, film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false, paused=false;
+let filmLesson, film, filmStep=0, filmTimer, checkpoint, asking=false, paused=false;
+let filmRate=1,answerEnd;
 function syncFilmControls(){
   if(!film)return;
   const last=filmStep===film.frames.length-1;
@@ -11,9 +12,18 @@ function syncFilmControls(){
   play.textContent=asking?'先预测':last?'重播':filmTimer?'暂停':paused?'继续':'播放';
   play.dataset.playing=String(Boolean(filmTimer));
   filmEl('filmPrev').disabled=filmStep===0&&!asking;
-  filmEl('filmReplay').disabled=filmStep===0;
+  filmEl('filmReplay').disabled=filmStep===0&&(filmLesson===320||asking);
   filmEl('filmNext').disabled=asking||last;
-  filmEl('filmPosition').textContent=(asking?'等待预测 · ':'步骤 ')+(filmStep+1)+' / '+film.frames.length;
+  const extra=film.frames[filmStep].extension;
+  const count=extra?film.frames.length-film.mainCount:film.mainCount;
+  const index=extra?filmStep-film.mainCount:filmStep;
+  filmEl('filmPosition').textContent=(asking?'等待预测 · ':extra?'延伸推演 · ':'步骤 ')+(index+1)+' / '+count;
+  const pace=filmEl('filmPace');
+  pace.hidden=film.frames.length<7;
+  pace.textContent=filmRate+'×';
+  pace.setAttribute('aria-label','播放速度 '+filmRate+' 倍，点击切换');
+  filmEl('filmFinish').hidden=answerEnd===undefined||filmStep>=answerEnd;
+  if(!asking&&!filmTimer&&!paused&&filmStep+1===film.mainCount&&!last)play.textContent='延伸推演';
 }
 function pauseFilm(freeze=false){
   clearInterval(filmTimer);
@@ -39,7 +49,7 @@ function makeCheckpoint(lesson,{fields,frames,cue},step,laneIndex){
         id:'film-'+lesson+'-'+i,lessonIds:[lesson],step:i,label,before:frames[i-1][lane],correct,
         why:frames[i][0].replace(/[。！]$/,'')+'。',
         prompt:cue.replace(/[。？！]$/,'')+'。此时「'+label+'」是什么？',
-        source:'知识点动画 · 第 '+(i+1)+' 步',choices:alternatives,answer:alternatives.indexOf(correct)
+        source:'知识点动画',choices:alternatives,answer:alternatives.indexOf(correct)
       };
     }
   }
@@ -61,6 +71,7 @@ for(const [lesson,story] of visualLessons){
   // Historical records stored an option index. Rebuild the original positions
   // first, then replace distractors in place without moving the answer key.
   for(const [i,q] of questions.entries()){
+    if(q)q.source+=' · 预测 '+(i+1);
     const prediction=story.predictions?.[i];
     if(!prediction||!q)continue;
     const [prompt,why,...alternatives]=prediction;
@@ -77,63 +88,51 @@ for(const [lesson,story] of visualLessons){
 function getFilmReviewQuestions(){
   return [...filmQuestions.values()].flat();
 }
-function graphPart(tag,attrs,content){
-  const part=document.createElementNS('http://www.w3.org/2000/svg',tag);
-  for(const [key,value] of Object.entries(attrs))part.setAttribute(key,value);
-  if(content!==undefined)part.textContent=content;
-  return part;
-}
-function buildFilmGraph(){
-  const svg=filmEl('filmGraph');
-  svg.toggleAttribute('hidden',!filmGraph);
-  svg.replaceChildren();
-  if(!filmGraph)return;
-  const {nodes,edges,undirected}=filmGraph;
-  const positions={2:[[95,54],[265,54]],3:[[45,55],[180,21],[308,77]],4:[[27,52],[137,23],[195,86],[332,52]],5:[[27,52],[125,26],[195,84],[268,26],[332,82]]}[nodes.length];
-  const marker=graphPart('marker',{id:'filmArrow',viewBox:'0 0 8 8',refX:7,refY:4,markerWidth:5,markerHeight:5,orient:'auto'});
-  marker.append(graphPart('path',{d:'M0 0 L8 4 L0 8',fill:'#8499ab'}));
-  const defs=graphPart('defs',{});defs.append(marker);svg.append(defs);
-  for(const [from,to,weight] of edges){
-    const [x,y]=positions[from],[tx,ty]=positions[to],dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy);
-    const line=graphPart('line',{x1:x+dx/len*20,y1:y+dy/len*20,x2:tx-dx/len*21,y2:ty-dy/len*21,stroke:'#8499ab','stroke-width':2});
-    if(!undirected)line.setAttribute('marker-end','url(#filmArrow)');
-    svg.append(line);
-    if(weight)svg.append(graphPart('text',{x:(x+tx)/2-5,y:(y+ty)/2-4,class:'film-weight'},weight));
-  }
-  nodes.forEach((name,i)=>{
-    const [x,y]=positions[i],g=graphPart('g',{'data-vertex':i});
-    g.append(graphPart('circle',{cx:x,cy:y,r:19}),graphPart('text',{x,y:y+5},name));svg.append(g);
-  });
-  svg.setAttribute('aria-label',edges.map(([a,b,w])=>nodes[a]+(undirected?'—':'→')+nodes[b]+(w?' 权重 '+w:'')).join('，'));
-}
 function paintFrame(animate){
+  filmAnimator.stop();
   const frame=film.frames[filmStep];
-  if(filmGraph){
-    filmEl('filmGraph').querySelectorAll('g[data-vertex]').forEach((node,i)=>node.classList.toggle('active',filmGraph.active[filmStep].includes(i)));
-  }
-  if(typeof paintStudySteps==='function')paintStudySteps(filmLesson,filmStep,film.frames.length);
-  filmEl('filmOperation').textContent=filmLesson===320&&filmStep===0?'进入 main，准备创建变量 x。':frame[0];
-  if(filmStep===film.frames.length-1)pauseFilm();
+  paintStudySteps(filmLesson,filmStep,film.frames.length,null,frame,animate);
+  const boundary=filmStep+1===film.mainCount&&film.mainCount<film.frames.length;
+  filmEl('filmOperation').textContent=(frame.extension?'延伸推演 · ':'')+frame.action+
+    (boundary?' 示例已结束，可继续「延伸推演」做预测题。':'');
+  if(filmStep===film.mainCount-1||filmStep===film.frames.length-1||filmStep===answerEnd)pauseFilm();
   else syncFilmControls();
   filmAnimator.draw(film,filmLesson,filmStep,animate);
 }
-function replayFilmStep(){
-  if(!filmStep)return;
+function runFilm(){
+  clearInterval(filmTimer);
+  filmTimer=setInterval(advanceFilm,(filmLesson===320?2400:1850)/filmRate);
+  syncFilmControls();
+}
+function replayFilmStep(group=false){
+  if(!filmStep){
+    if(asking||filmLesson===320)return;
+    pauseFilm();paintFrame(true);
+    return;
+  }
   pauseFilm();
-  filmStep--;
+  const step=group&&checkpoint?film.groups[checkpoint.step].start:filmStep;
+  filmStep=step-1;
   paintFrame(false);
-  filmStep++;
+  filmStep=step;
   paintFrame(true);
+  if(group&&step<answerEnd)runFilm();
 }
 function endQuestion(){
   asking=false;
+  answerEnd=undefined;
   filmEl('filmQuestion').hidden=true;
   filmEl('filmFeedback').textContent='';
 }
 function advanceFilm(){
   if(asking||filmStep>=film.frames.length-1)return;
+  if(answerEnd!==undefined&&filmStep<answerEnd){
+    filmStep++;
+    paintFrame(true);
+    return;
+  }
   endQuestion();
-  checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.step===filmStep+1);
+  checkpoint=filmQuestions.get(filmLesson)?.find(q=>film.groups[q.step].start===filmStep+1);
   if(checkpoint){
     asking=true;
     pauseFilm();
@@ -143,8 +142,7 @@ function advanceFilm(){
       const button=document.createElement('button');
       button.type='button';button.textContent=value;
       button.onclick=()=>{
-        if(!asking)return;
-        if(!answerAnimationQuestion(checkpoint,index))return;
+        if(!asking||!answerAnimationQuestion(checkpoint,index))return;
         showFilmAnswer(index,true);
         const focus=animationRound?filmEl('roundNext'):(filmEl('filmNext').disabled?filmEl('filmPlay'):filmEl('filmNext'));
         focus.focus({preventScroll:true});
@@ -158,34 +156,36 @@ function advanceFilm(){
 }
 function showFilmAnswer(index,animate){
   endQuestion();
-  filmStep=checkpoint.step;
+  const group=film.groups[checkpoint.step];
+  answerEnd=group.end;
+  filmStep=animate?group.start:group.end;
   paintFrame(animate);
   const right=index===checkpoint.answer;
   const previous=!animate&&!right?mistakeFor(checkpoint):null;
   const picked=previous?.wrong===index?previous.wrongText:checkpoint.choices[index];
   filmEl('filmFeedback').textContent=(right?'答对了。':'你选了「'+picked+'」，正确答案是「'+checkpoint.correct+'」。')+
     checkpoint.why+(right?'':' 这一步已记入错题本。');
+  if(filmStep<answerEnd)runFilm();
 }
 let filmEntry;
 function selectFilm(id){
   filmEntry?.disconnect();
   pauseFilm();endQuestion();filmAnimator.stop();
-  film=visualLessons.get(id);filmGraph=filmGraphs[id];
+  film=buildExecutionTrace(id);
   filmEl('lessonFilm').hidden=!film;
   filmLesson=id;
   checkpoint=undefined;
   if(!film)return;
   filmStep=0;
-  buildFilmGraph();
   filmAnimator.reset(film,id);
   paintFrame(false);
   if(filmEntry)filmEntry.observe(filmEl('filmBoard'));
 }
 function retryFilmQuestion(question,savedAnswer){
   checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.id===question.id);
-  if(!film || !checkpoint)return false;
+  if(!film||!checkpoint)return false;
   pauseFilm();endQuestion();
-  filmStep=checkpoint.step-1;
+  filmStep=film.groups[checkpoint.step].start-1;
   paintFrame(false);
   if(Number.isInteger(savedAnswer))showFilmAnswer(savedAnswer,false);
   else advanceFilm();
@@ -196,7 +196,10 @@ if(filmEl('lessonFilm')){
     filmEntry=new IntersectionObserver(entries=>{
       if(!entries.some(entry=>entry.isIntersecting))return;
       filmEntry.disconnect();
-      if(filmStep===0&&!asking&&!filmEl('lessonFilm').hidden)filmAnimator.introduce();
+      if(filmStep===0&&!asking&&!filmEl('lessonFilm').hidden){
+        if(filmLesson===320)filmAnimator.introduce();
+        else paintFrame(true);
+      }
     },{threshold:.35});
   }
   filmEl('filmNext').onclick=()=>{pauseFilm();advanceFilm();};
@@ -205,14 +208,26 @@ if(filmEl('lessonFilm')){
     if(!asking)filmStep=Math.max(0,filmStep-1);
     endQuestion();paintFrame(false);
   };
-  filmEl('filmReplay').onclick=replayFilmStep;
+  filmEl('filmReplay').onclick=()=>replayFilmStep();
+  filmEl('filmFinish').onclick=()=>{
+    if(answerEnd===undefined)return;
+    pauseFilm();
+    filmStep=answerEnd;
+    paintFrame(false);
+  };
+  filmEl('filmPace').onclick=()=>{
+    filmRate=filmRate===1?1.5:filmRate===1.5?2:1;
+    filmAnimator.rate(filmRate);
+    if(filmTimer)runFilm();
+    else syncFilmControls();
+  };
   filmEl('filmPlay').onclick=()=>{
     if(filmTimer){pauseFilm(true);return;}
     const resuming=paused;
     paused=false;
     if(filmStep===film.frames.length-1){filmStep=0;endQuestion();paintFrame(false);}
-    filmTimer=setInterval(advanceFilm,2400);
-    if(resuming){filmAnimator.resume();syncFilmControls();}
+    runFilm();
+    if(resuming)filmAnimator.resume();
     else advanceFilm();
   };
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&filmTimer)pauseFilm();});

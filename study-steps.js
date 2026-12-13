@@ -226,10 +226,10 @@ function studyLine(id,step,scene){
   if(index<0)return null;
   return {line:index+1,text:lines[index].trim()};
 }
-function paintStudySteps(id,step,total,scene){
+function paintStudySteps(id,step,total,scene,frame,animate=false){
   const bar=document.getElementById(scene?'ownershipSteps':'filmSteps');
   const marker=document.getElementById(scene?'ownershipGoto':'filmCode');
-  const sample=studyLine(id,step,scene);
+  const sample=frame?(frame.line?{line:frame.line}:null):studyLine(id,step,scene);
   marker.hidden=!sample;
   bar.replaceChildren(...Array.from({length:total},(_,i)=>{
     const mark=document.createElement('span');
@@ -237,7 +237,10 @@ function paintStudySteps(id,step,total,scene){
     return mark;
   }));
   if(!sample)return;
-  if(!scene)marker.querySelector('code').textContent=sample.text;
+  if(!scene){
+    const token=id===320?(step<2?'7':step===2?'"Ticket "':'x'):undefined;
+    filmAnimator.source(document.getElementById('filmSource'),demos[id].code,sample.line,animate,token);
+  }
   const jump=scene?marker:document.getElementById('goToLine');
   jump.textContent='示例第 '+sample.line+' 行 ↗';
   jump.onclick=()=>{

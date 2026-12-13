@@ -287,7 +287,7 @@ $('roundReplay').onclick=()=>{
   }
   const answer=round.answers[checkpoint.id];
   if(!Number.isInteger(answer))return;
-  replayFilmStep();
+  replayFilmStep(true);
 };
 function loadAnimationReview(url,animation){
   const retryId=url.searchParams.get('retry'),token=retryCase?null:url.searchParams.get('round');

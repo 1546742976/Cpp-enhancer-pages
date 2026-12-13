@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="compiler-loading.css?v=72f98ee17f">
   <link rel="stylesheet" href="controls.css?v=122e8b1f62">
   <link rel="stylesheet" href="controls-editor.css?v=53e0fdaba8">
+  <link rel="stylesheet" href="trace-view.css?v=6b5982f1f1">
   <!-- A local copy is also installed in Monaco's isolated menu root. -->
   <style id="editorMenuGlass">
     .monaco-menu-container>.monaco-scrollable-element{
@@ -135,13 +136,18 @@
       <button type="button" id="filmNext">下一步</button>
       <button type="button" id="filmReplay">重播本步</button>
     </div>
-    <small id="filmPosition" role="status"></small>
+    <div class="trace-status"><button type="button" id="filmPace" title="切换播放速度" hidden>1×</button>
+      <small id="filmPosition" role="status"></small></div>
   </div>
   <div id="filmSteps" class="step-track" aria-hidden="true"></div>
   <p id="filmOperation"></p>
-  <div id="filmCode" hidden><button type="button" id="goToLine"></button><code></code></div>
-  <svg id="filmGraph" viewBox="0 0 360 108" role="img" hidden></svg>
-  <div id="filmBoard"></div>
+  <div class="trace-stage">
+    <div id="filmCode" class="trace-editor" hidden>
+      <div class="trace-bar"><span>原始示例</span><button type="button" id="goToLine"></button></div>
+      <div id="filmSource" class="trace-source" tabindex="0" role="region" aria-label="原始示例，蓝色行表示当前执行位置"></div>
+    </div>
+    <div id="filmBoard"></div>
+  </div>
   <template id="ticketScene">
     <div class="ticket-memory">
       <strong>变量 <code>x</code></strong>
@@ -155,17 +161,26 @@
   </template>
   <fieldset id="filmQuestion" hidden><legend id="filmPrompt" aria-live="polite"></legend><div id="filmAnswers"></div></fieldset>
   <p id="filmFeedback" role="status"></p>
+  <button type="button" id="filmFinish" hidden>查看本次预测的最终状态</button>
 </figure><div id="ownership" hidden>
   <h3>对照两份教材</h3><dl id="ownershipBooks"></dl>
   <figure class="ownership-lab" aria-labelledby="ownershipTitle">
     <figcaption id="ownershipTitle">所有权如何变化</figcaption>
     <div id="ownershipSteps" class="step-track" aria-hidden="true"></div>
     <label id="scenarioLabel" for="ownershipScenario">比较情形</label><select id="ownershipScenario"></select>
-    <p class="ownership-key"><span>━━ 持有</span><span>┄┄ 观察</span></p>
-    <svg id="ownershipGraph" viewBox="0 0 410 162" role="img" aria-label="指针与对象的所有权关系"></svg>
-    <div class="ownership-step" aria-live="polite" aria-atomic="true">
-      <div class="ownership-position"><small id="ownershipCount"></small><button type="button" id="ownershipGoto" hidden></button></div>
-      <pre id="ownershipLine"></pre>
+    <div class="ownership-position"><small id="ownershipCount"></small>
+      <p class="ownership-key"><span>━━ 持有</span><span>┄┄ 观察</span></p>
+    </div>
+    <div class="trace-stage">
+      <div class="trace-editor">
+        <div class="trace-bar"><span id="ownershipSourceLabel"></span><button type="button" id="ownershipGoto" hidden></button></div>
+        <div id="ownershipSource" class="trace-source" tabindex="0" role="region" aria-label="所有权示例，蓝色行表示当前操作"></div>
+      </div>
+      <div class="trace-ownership">
+        <svg id="ownershipGraph" viewBox="0 0 410 162" role="img" aria-label="指针与对象的所有权关系"></svg>
+        <pre id="ownershipLine"></pre>
+        <samp id="ownershipOutput" class="trace-output" hidden></samp>
+      </div>
     </div>
     <fieldset class="ownership-question"><legend id="ownershipPrompt"></legend><div id="ownershipChoices"></div></fieldset>
     <p id="ownershipText" role="status"></p>
@@ -259,16 +274,22 @@
 <script src="mistake-store.js"></script>
 <script src="case-history.js"></script>
 <script src="review-round.js"></script>
-<script src="ownership.js?v=73fb92ee30"></script>
-<script src="visual-lessons.js"></script>
-<script src="film-motion.js?v=656343eb74"></script>
-<script src="lesson-film.js?v=430c0cf68b"></script>
+<script src="ownership.js?v=60ecf1651b"></script>
+<script src="visual-lessons.js?v=394af95086"></script>
+<script src="execution-trace.js?v=698f5fb140"></script>
+<script src="trace-foundations.js?v=29df4bb9a3"></script>
+<script src="trace-syntax.js?v=05e0934c0d"></script>
+<script src="trace-advanced.js?v=1618eac578"></script>
+<script src="trace-ticket.js?v=4fc3e229bb"></script>
+<script src="trace-view.js?v=25d097705c"></script>
+<script src="film-motion.js?v=f12c2aac6f"></script>
+<script src="lesson-film.js?v=1abf852db2"></script>
 <script src="course-search.js"></script>
 <script src="legacy-lines.js"></script>
-<script src="study-steps.js"></script>
+<script src="study-steps.js?v=d3cf7451a6"></script>
 <script src="compiler-help.js"></script>
 <script src="compiler-loader.js?v=b406a18512"></script>
-<script src="app.js?v=ce34dc8320"></script>
+<script src="app.js?v=acec79e447"></script>
 <script src="lesson-picker.js"></script>
 <script src="site.js?v=8f2beba241"></script>
 </body>

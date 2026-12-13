@@ -4,6 +4,7 @@ function createFilmAnimator(get){
   const board=get('filmBoard'),toggle=get('filmMotion');
   const preference=matchMedia('(prefers-reduced-motion: reduce)');
   const animations=new Set();
+  let speed=1;
   const enabled=()=>toggle.getAttribute('aria-checked')==='true';
   function stop(){
     for(const animation of animations)animation.cancel();
@@ -36,6 +37,7 @@ function createFilmAnimator(get){
       duration,delay,fill:'backwards',easing:'cubic-bezier(.22,.68,.28,1)'
     });
     const exiting=el.classList.contains('film-exit');
+    animation.playbackRate=speed;
     animations.add(animation);
     animation.onfinish=animation.oncancel=()=>{
       animations.delete(animation);
@@ -70,20 +72,14 @@ function createFilmAnimator(get){
     ],930,delay);
   }
 
+  const view=createTraceView(get,{move,travel,carry,pulse,enabled});
   function reset(story,id){
     stop();
+    view.clear();
     board.classList.toggle('ticket-flow',id===320);
-    if(id===320){
-      board.replaceChildren(get('ticketScene').content.cloneNode(true));
-      return;
-    }
-    board.replaceChildren(...story.fields.map(field=>{
-      const row=document.createElement('div'),label=document.createElement('strong'),tray=document.createElement('div');
-      label.textContent=field;
-      tray.className='film-cells';
-      row.append(label,tray);
-      return row;
-    }));
+    board.classList.toggle('trace-board',id!==320);
+    if(id===320)board.replaceChildren(get('ticketScene').content.cloneNode(true));
+    else board.replaceChildren();
   }
 
   // In the first lesson the literal initializes x. Output is a sequence of
@@ -91,12 +87,7 @@ function createFilmAnimator(get){
   function ticket(story,step,animate){
     const value=story.frames[0][1],line=story.frames.at(-1).at(-1);
     const prefix=line.slice(0,-value.length);
-    const code=get('filmCode').querySelector('code'),full=code.textContent;
-    const token=step<2?value:step===2?'"'+prefix+'"':'x';
-    const start=full.indexOf(token);
-    const mark=document.createElement('mark');
-    mark.textContent=token;
-    if(start!==-1)code.replaceChildren(full.slice(0,start),mark,full.slice(start+token.length));
+    const mark=get('filmSource').querySelector('mark');
     const x=get('ticketValue'),out=get('ticketOutput');
     x.textContent=step?value:'待创建';
     x.classList.toggle('assigned',step>0);
@@ -130,78 +121,22 @@ function createFilmAnimator(get){
     }
   }
 
-  // Reserve matches that stay in place before pairing duplicate values.
-  // Reordered cells travel within their row. New and discarded values
-  // enter and leave vertically, without guessing dependencies across rows.
-  function cells(frame,changed,animate){
-    const changes=[...board.children].map((row,i)=>{
-      const tray=row.lastElementChild;
-      const values=frame[i+1].split(' ');
-      const old=[...tray.children].map((cell,index)=>({
-        cell,index,value:cell.textContent,x:cell.offsetLeft,y:cell.offsetTop,
-        fixed:values[index]===cell.textContent
-      }));
-      const removed=old.filter(entry=>!entry.fixed);
-      const next=values.map((value,j)=>{
-        const index=removed.findIndex(entry=>entry.value===value);
-        const prior=old[j]?.fixed?old[j]:index<0?null:removed.splice(index,1)[0];
-        const cell=prior?.cell??document.createElement('span');
-        if(!prior)cell.textContent=value;
-        const updated=changed&&prior?.index!==j;
-        cell.classList.toggle('film-change',updated);
-        return {cell,prior,updated};
-      });
-      return {row,tray,next,removed};
-    });
-    for(const {tray,next} of changes)tray.replaceChildren(...next.map(entry=>entry.cell));
-    if(!animate)return;
-    for(const {row,tray,next,removed} of changes){
-      if(!removed.length&&!next.some(entry=>entry.updated))continue;
-      move(row.firstElementChild,[{color:'#0071e3',transform:'translateX(7px)'},{transform:'none'}],920);
-      for(const {cell,x,y,value} of removed){
-        cell.className='film-exit';
-        cell.dataset.value=value;
-        cell.textContent='';
-        cell.setAttribute('aria-hidden','true');
-        cell.style.left=x+'px';
-        cell.style.top=y+'px';
-        tray.append(cell);
-        move(cell,[{opacity:.95},{opacity:0,transform:'translateY(-22px) scale(.82)'}],360);
-      }
-      let order=0;
-      for(const {cell,prior,updated} of next){
-        if(!updated)continue;
-        const delay=Math.min(340,order++*70);
-        if(prior)travel(cell,prior.x-cell.offsetLeft,prior.y-cell.offsetTop,delay);
-        else move(cell,[
-          {transform:'translateY(23px) scale(.78)',opacity:0},
-          {transform:'translateY(-3px) scale(1.08)',opacity:1,offset:.7},
-          {transform:'none',opacity:1}
-        ],760,delay+100);
-        pulse(cell,delay+300);
-      }
-    }
-  }
-  function draw(story,id,step,changed){
-    stop();
+  function draw(film,id,step,changed){
     const animate=changed&&enabled()&&typeof board.animate==='function';
-    if(id===320)ticket(story,step,animate);
-    else cells(story.frames[step],changed,animate);
+    const frame=film.frames[step];
+    if(id===320)ticket(film.story,step,animate);
+    else view.render(frame,animate,step>0&&frame.extension===film.frames[step-1].extension);
     if(!animate)return;
     // Some operations only change control flow. The instruction and step
     // indicator still move, even when every displayed value stays the same.
     move(get('filmSteps').querySelector('.present'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],990);
     move(get('filmOperation'),[{opacity:.22,transform:'translateX(-14px)'},{opacity:1,transform:'none'}],620);
-    const code=get('filmCode');
-    if(!code.hidden)pulse(code.querySelector('mark')||code.querySelector('code'));
-    for(const vertex of get('filmGraph').querySelectorAll('g.active')){
-      move(vertex,[{transform:'scale(.82)'},{transform:'scale(1.19)',offset:.43},{transform:'scale(1)'}],940);
-    }
+    if(!get('filmCode').hidden)pulse(get('filmSource').querySelector('mark'));
   }
   function introduce(){
     // Show the initial data on entry, without advancing or answering a step.
     if(!enabled())return;
-    const inputs=board.querySelectorAll('.film-cells span,.ticket-memory,.ticket-console');
+    const inputs=board.querySelectorAll('.trace-slot,.trace-record,.trace-console,.ticket-memory,.ticket-console');
     inputs.forEach((item,i)=>move(item,[
       {opacity:.15,transform:'translateY(16px) scale(.94)'},{opacity:1,transform:'none'}
     ],640,Math.min(i*95,450)));
@@ -210,7 +145,11 @@ function createFilmAnimator(get){
   function prompt(){
     move(get('filmQuestion'),[{transform:'translateY(12px)',opacity:.22},{transform:'none',opacity:1}],440);
   }
-  return {reset,draw,introduce,prompt,enabled,stop,
+  return {reset,draw,introduce,prompt,enabled,stop,source:view.source,pulse,carry,
+    rate(next){
+      speed=next;
+      for(const a of animations)a.updatePlaybackRate(next);
+    },
     pause(){for(const a of animations)a.pause();},
     resume(){for(const a of animations)a.play();}
   };

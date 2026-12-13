@@ -1,0 +1,226 @@
+/* One shared source viewport for the Ticket, ownership and data players.
+   Scope the dark surface to the code and standard output, as in the lab. */
+.visual-card { container: trace / inline-size }
+#study .trace-status {display:flex;align-items:center;gap:10px;margin-left:auto}
+#study #filmPace,#study #filmFinish {
+  font-size:13px;line-height:1.5;color:#075eae;background:var(--control-face);
+  box-shadow:var(--control-edge);min-height:31px;padding:5px 12px;border-radius:30px
+}
+#study #filmPace {font-variant-numeric:tabular-nums;min-width:49px}
+#study #filmFinish {margin-top:8px}
+#study .film-toolbar {row-gap:6px}
+#study #filmSteps {gap:clamp(2px,.55cqw,5px)}
+#study #filmOperation {min-height:1.55em;font-weight:500}
+.trace-stage {
+  --trace-ink:#182c44;--trace-blue:#0071e3;--trace-paper:#f2f5f9;--trace-mute:#5a6b7f;
+  display:grid;grid-template-columns:1fr;align-items:start;gap:14px;isolation:isolate;
+  font-variant-numeric:tabular-nums;line-height:1.45;text-align:left;overflow-anchor:none
+}
+.trace-stage>* {min-width:0}
+#study .trace-editor,#study #filmCode {
+  display:block;position:relative;overflow:hidden;border-radius:19px;
+  color:#e0e8f4;background:#20252e;margin:0;box-shadow:inset 0 0 0 1px #182c4414
+}
+.trace-bar {
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:6px 9px 6px 16px;font-size:12px;line-height:1.5;min-height:29px;
+  color:#ccdaeb;border-bottom:1px solid #ffffff1a
+}
+.trace-bar>span::before {
+  content:"C++";font:600 13px/1.4 var(--mono);margin-right:10px;color:#89caff
+}
+#workbench #study .trace-bar :is(#goToLine,#ownershipGoto){
+  min-height:29px;margin:0;padding:4px 11px;font-size:12px;line-height:1.5;
+  background:#ffffff12;color:#b9ddff;box-shadow:inset 0 0 0 1px #ffffff1c
+}
+#workbench #study .trace-bar :is(#goToLine,#ownershipGoto):hover {background:#ffffff24;color:white}
+.trace-source {
+  position:relative;overflow:auto;overscroll-behavior-inline:contain;scrollbar-width:thin;
+  scrollbar-color:#78869777 transparent;max-height:clamp(126px,18vh,200px);padding:7px 0;
+  font:13px/1.67 var(--mono);tab-size:2
+}
+.trace-source:focus-visible {outline:2px solid #78baff;outline-offset:-3px}
+.trace-line {
+  display:grid;grid-template-columns:39px minmax(0,1fr);align-items:start;
+  min-height:1.67em;position:relative;padding:0 10px 0 0
+}
+.trace-number {user-select:none;color:#8998a9;font-size:12px;text-align:right;padding:1px 11px 0 0;position:relative}
+#study .trace-source .trace-line code,#study #filmCode .trace-line code {
+  font:inherit;text-align:left;color:inherit;letter-spacing:normal;padding:0;
+  background:transparent;display:block;margin:0;white-space:pre-wrap;overflow-wrap:anywhere
+}
+.trace-line[aria-current] {background:#21568b65;box-shadow:inset 3px 0 #59aaff}
+.trace-line[aria-current] .trace-number {color:#bbdfff}
+.trace-line[aria-current] .trace-number::before {
+  content:"";position:absolute;left:7px;top:7px;border:5px solid transparent;
+  border-right-width:0;border-left:6px solid #8dcaff
+}
+.cpp-comment {color:#9cabbc}
+.cpp-literal {color:#ffd9b7}
+.cpp-type {color:#76d8c5}
+.cpp-keyword {color:#99c7ff}
+.cpp-number {color:#c7e5ae}
+.trace-source mark,#study #filmCode mark {
+  display:inline;border-radius:4px;box-shadow:0 0 0 2px #2470bb;
+  color:white;background:#2470bb;margin:0;padding:0;font:inherit
+}
+#filmBoard.trace-board {
+  color:var(--trace-ink);position:relative;display:flex;flex-direction:column;
+  gap:9px;border:0;min-width:0;margin:0;padding:0;font:14px/1.45 var(--mono);
+  font-variant-numeric:tabular-nums
+}
+#filmBoard.trace-board * {box-sizing:border-box}
+/* The reading pane clips generic sections. A value moving from the source
+   to a variable or from a collection into stdout must cross these edges. */
+#filmBoard.trace-board section {overflow:visible}
+.trace-stage:has(#filmCode[hidden]) {grid-template-columns:minmax(0,1fr)}
+.trace-memory {
+  min-width:0;display:flex;flex-direction:column;gap:11px;background:var(--trace-paper);
+  box-shadow:inset 0 0 0 1px #5269830a;border-radius:19px;padding:14px
+}
+.trace-row {display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;max-width:100%}
+.trace-slot {
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px;
+  border-radius:11px;max-width:100%;min-width:0
+}
+.trace-name {font:500 13px/1.4 var(--mono);overflow-wrap:anywhere}
+.trace-cell,.trace-ghost {
+  display:inline-flex;justify-content:center;align-items:center;position:relative;
+  min-height:30px;min-width:32px;max-width:100%;padding:4px 9px;border-radius:9px;
+  white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.42;
+  color:#1b3a59;background:#fff;box-shadow:0 1px 3px #26416212,inset 0 0 0 1px #344d6810
+}
+.trace-cell.vacant,.trace-cell.unspecified,.trace-empty {
+  background:transparent;box-shadow:none;outline:1px dashed #8c9fb9aa;outline-offset:-1px;color:#617791
+}
+.trace-empty {display:inline-flex;align-items:center;justify-content:center;min-height:30px;min-width:42px;font-size:12px;border-radius:10px;padding:4px 9px}
+.trace-cell.vacant {font-size:18px;line-height:1.15}
+.trace-cell.trace-changed,.trace-cell.trace-focus {
+  background:#dbeeff;color:#004e9f;box-shadow:inset 0 0 0 1px #0071e339
+}
+.trace-cell.trace-changed {font-weight:600}
+.trace-row:has(.trace-ref),.trace-memory:has(.trace-ref) {row-gap:14px}
+.trace-ref .trace-cell::before {content:"→";font-family:system-ui;margin-right:5px}
+.trace-ref.linked .trace-cell,.trace-cell.pointed {box-shadow:inset 0 0 0 1px #0071e35c;color:#005bb7}
+.trace-ref.expired .trace-cell {color:#a63731;background:#ffe7e4;box-shadow:none}
+.trace-ref.expired .trace-cell::before {content:"×"}
+.trace-pointer,.trace-pointer-tip {stroke:#0071e3;stroke-width:1.65;stroke-linecap:round;fill:none;stroke-linejoin:round}
+.trace-pointer {stroke-dasharray:1}
+.trace-pointers {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.trace-thread,.trace-lock {flex:1 0 41%;justify-content:space-between;column-gap:4px}
+:is(.trace-thread,.trace-lock) .trace-name::before {
+  content:"";display:inline-block;vertical-align:1px;border-radius:50%;width:7px;height:7px;margin-right:6px;
+  background:#187ad7;box-shadow:0 0 0 3px #2589e61a
+}
+.trace-lock .trace-name::before {border-radius:2px}
+.trace-thread[data-wait=true] .trace-name::before {background:#f5f5f7;box-shadow:0 0 0 1.5px #7188a2}
+.trace-record {min-width:0;border-radius:12px;max-width:100%}
+.trace-label {display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.trace-kind,.trace-field,.trace-index {color:var(--trace-mute);font:normal 12px/1.4 var(--mono);overflow-wrap:anywhere}
+.trace-kind {margin-left:auto;font-family:inherit;font-size:11px}
+.trace-focus>.trace-label,.pointed>.trace-label {color:#005bb7}
+.trace-fields {display:flex;gap:7px 15px;flex-wrap:wrap;align-items:center}
+.trace-pair {display:flex;gap:7px;align-items:center;max-width:100%;flex-wrap:wrap}
+.trace-heapObj {padding:8px 10px;border:1px dashed #729dc9;background:#e9f3ff}
+.trace-sequence {display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px;max-width:100%}
+.trace-element {max-width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:center;gap:1px;min-width:0}
+#study .trace-index {font-size:11px;line-height:1.4;color:#52677c;float:none}
+.seq-bits .trace-cell,.seq-string .trace-cell {min-width:25px;padding-inline:6px}
+.seq-set .trace-cell {border-radius:30px}
+.seq-list {gap:6px 23px}
+.seq-list .trace-element {position:relative}
+.seq-list .trace-element:not(:last-child)::after {content:"⇄";color:#2974bb;position:absolute;left:calc(100% + 4px);bottom:4px}
+:is(.seq-call,.seq-stack) {flex-direction:column-reverse;align-items:stretch;gap:3px;max-width:100%;width:max-content}
+:is(.seq-call,.seq-stack) .trace-element {display:grid;grid-template-columns:30px minmax(54px,1fr);gap:7px;align-items:center}
+:is(.seq-call,.seq-stack) .trace-cell {min-height:25px;padding:2px 10px}
+:is(.seq-queue,.seq-deque) .trace-element:first-child .trace-cell {box-shadow:inset 0 0 0 1px #0071e377}
+.trace-grid-scroll {position:relative;scrollbar-width:thin;max-width:100%}
+.trace-grid-scroll.wide {overflow-x:auto}
+#study .trace-grid {border-collapse:separate;border-spacing:3px;margin:0;background:transparent;border:none;width:auto}
+#study .trace-grid :is(th,td) {font:12px/1.45 var(--mono);color:var(--trace-mute);text-align:center;padding:0 1px;background:none;border:0}
+#study .trace-grid th:first-child {padding-right:6px}
+#study .trace-grid .trace-cell {min-width:28px;width:100%;padding:4px 5px;white-space:nowrap;font-size:14px}
+#study .trace-grid tr:is(.pointed,.trace-focus) {background:#dcecff}
+#study .trace-graph {display:block;width:min(100%,365px);max-height:178px;margin:auto;overflow:visible}
+.trace-graph g {transform-box:fill-box;transform-origin:center}
+.trace-graph g rect {fill:white;stroke:#88a4c4;stroke-width:1.4}
+.trace-graph text {font:500 13px var(--mono);text-anchor:middle;fill:#203953}
+.trace-graph .weight {paint-order:stroke;stroke:var(--trace-paper);stroke-width:6px;stroke-linejoin:round;font-size:12px}
+.trace-graph :is(g.active,g.trace-focus,g.pointed) rect {fill:#0071e3;stroke:#0071e3}
+.trace-graph :is(g.active,g.trace-focus,g.pointed) text {fill:white}
+.trace-edge {fill:none;stroke:#849bb6;stroke-width:1.8;stroke-dasharray:1}
+.trace-edge.active {stroke:#0071e3;stroke-width:2.8}
+.trace-console {
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:13px;align-items:baseline;
+  background:#20252e;color:white;border-radius:15px;padding:11px 14px;min-height:46px
+}
+.trace-console-label {color:#bed3eb;line-height:1.4;white-space:nowrap;font-size:12px}
+.trace-output {display:block;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:inherit;font:500 15px/1.6 var(--mono)}
+.trace-output:empty::before {content:"暂无输出";font-size:13px;color:#b9c5d6}
+.trace-glyph {display:inline-block;position:relative;z-index:2;min-width:1ch;text-align:center;border-radius:4px;vertical-align:top}
+.trace-space::after,.trace-break::after {position:absolute;inset:0;opacity:.65;color:#8ec6ff;font-weight:400;pointer-events:none}
+.trace-space::after {content:"␣"}
+.trace-break {height:1.6em}
+.trace-break::after {content:"↵"}
+.console-in {background:#e8f3ff;color:#064e92;padding-block:8px;min-height:40px}
+.console-in .trace-console-label {color:#175fa4}
+.console-in .trace-glyph::after {display:none}
+#filmBoard .trace-dot,#filmBoard .trace-ghost {
+  position:absolute;pointer-events:none;z-index:4;margin:0;max-width:none;
+  background:#0071e3;color:white;white-space:nowrap;overflow:hidden
+}
+#filmBoard .trace-ghost {background:white;color:#536880}
+#filmBoard .trace-dot {width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px #529ffc3d}
+#filmBoard .trace-dot::before {content:none}
+#study #ownershipGraph {display:block;margin:0;background:var(--trace-paper);border-radius:19px}
+#study .trace-ownership #ownershipLine {margin:4px 0 0;padding:5px 2px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 var(--mono)}
+#study #ownershipOutput {color:#fff;background:#20252e;padding:10px 14px;border-radius:15px;margin-top:6px}
+#ownershipOutput::before {content:"输出";color:#bfcee1;font-size:12px;margin-right:12px}
+#ownershipOutput span {display:inline-block;position:relative;z-index:2}
+#study .ownership-lab .ownership-position {gap:5px;align-items:center}
+#study #filmBoard.ticket-flow {margin-top:0}
+@container trace (min-width: 660px){
+  .trace-stage:not(:has(.ticket-flow,#filmCode[hidden])) {grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px}
+  .trace-stage:not(:has(.ticket-flow)) .trace-source {min-height:182px;max-height:clamp(202px,31vh,340px)}
+  .trace-stage:has(.ticket-flow) .trace-source {max-height:167px}
+}
+@container trace (max-width: 530px){
+  .trace-source {font-size:12px;line-height:1.6}
+  #study .trace-editor .trace-bar {padding-block:4px}
+  #study .trace-status {gap:6px}
+  #study .trace-memory {padding:12px}
+  #study .film-toolbar #filmPosition {font-size:12px}
+  #study #lessonFilm .film-controls button {padding-inline:10px;min-width:0}
+  #study .film-toolbar .film-controls {gap:5px}
+  #study .trace-stage {gap:10px}
+}
+@media(forced-colors:active){
+  .trace-line[aria-current],.trace-changed,.trace-focus {outline:2px solid Highlight;outline-offset:-2px}
+  .trace-pointer,.trace-pointer-tip,.trace-edge,.trace-graph g rect {stroke:CanvasText}
+  .trace-graph g text {fill:CanvasText}
+}
+.trace-matrices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.trace-memory:has(.trace-graph) {gap:7px}
+.trace-memory:has(.trace-graph) .trace-label {margin-bottom:2px}
+.trace-memory:has(.trace-graph) .trace-cell {min-height:26px;padding-block:2px}
+.trace-memory:has(.trace-graph) .trace-graph {max-height:146px}
+@container trace (min-width:660px){
+  .trace-scalars .trace-row {display:grid;grid-template-columns:minmax(0,1fr);row-gap:14px}
+  .trace-scalars .trace-slot {
+    display:grid;grid-template-columns:minmax(68px,1fr) minmax(0,1.6fr);
+    padding:1px 5px;align-items:center
+  }
+  .trace-scalars .trace-name {font-size:14px}
+  .trace-scalars .trace-cell {justify-self:start;min-width:54px;font-size:16px;min-height:36px}
+  .trace-memory:has(.trace-graph) .trace-graph {max-height:131px}
+}
+.trace-memory:has(.trace-matrices) {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.trace-memory:has(.trace-matrices) :is(.trace-matrices,.trace-row) {grid-column:1/-1}
+.trace-disconnect {fill:none;stroke:#7a8a9c;stroke-width:1.7;stroke-dasharray:1}
+.trace-extra .trace-memory {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:14px}
+.trace-extra .trace-memory>:is(.trace-row,.trace-network,.trace-tree,.trace-matrix,.trace-heap,.trace-record:only-child) {grid-column:1/-1}
+.trace-extra :is(.trace-matrix,.trace-tree,.trace-network) {justify-self:stretch}
+.trace-extra .trace-grid {margin-inline:auto}
+.trace-extra .trace-slot {flex:1 1 130px;justify-content:flex-start}
+.trace-extra :is(.trace-thread,.trace-lock) {min-width:135px}
+.trace-extra .trace-row {gap:14px}

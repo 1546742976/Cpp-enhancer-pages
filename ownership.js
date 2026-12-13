@@ -292,13 +292,58 @@ function drawOwnership(state,animate){
   svg.setAttribute('aria-label',text.join('，'));
   for(const motion of svg.querySelectorAll('[begin="indefinite"]'))motion.beginElement?.();
 }
+// Extra console writes between two ownership predictions. A restored answer
+// or the next prediction must show the same output as uninterrupted playback.
+const ownershipWrites={
+  40:{2:[12,'1 7']},41:{1:[11,'2 2']},42:{1:[10,'1 '],5:[15,'1 1']},
+  56:{2:[7,'destroy '],3:[12,'destroy 1']},61:{1:[9,'1 '],2:[11,'1 0']},
+  62:{2:[11,'2 1']},63:{4:[18,'1']}
+};
+let ownershipTimer;
+function showOwnershipSource(answered,animate){
+  clearTimeout(ownershipTimer);
+  filmAnimator.stop();
+  const id=ownershipLessonId,key=activeScene.key;
+  const original=activeScene===ownershipLesson.scenes[0];
+  const output=ownershipEl('ownershipOutput'),box=ownershipEl('ownershipSource');
+  const lines=activeScene.frames.map(state=>state.code);
+  const program=original?demos[id].code:lines.join('\n');
+  const line=original?studyLine(id,stepIndex,key).line:
+    lines.slice(0,stepIndex+1).join('\n').split('\n').length;
+  const writes=original?ownershipWrites[id]:{};
+  const prior=Object.entries(writes).filter(([i])=>i<stepIndex).at(-1)?.[1]?.[1]||'';
+  output.hidden=!prior;
+  output.textContent=prior;
+  ownershipEl('ownershipSourceLabel').textContent=original?'原始示例':'对照情形 · 关键语句';
+  function show(n,reset=false){
+    const code=program.split('\n')[n-1].trim();
+    ownershipEl('ownershipLine').textContent=code;
+    paintStudySteps(id,stepIndex,lines.length,key,original?{line:n}:{});
+    filmAnimator.source(box,program,n,animate,reset?'p.reset()':undefined,stepIndex===3?1:0);
+  }
+  show(line,id===56&&stepIndex>=2);
+  if(!answered)return;
+  const write=writes[stepIndex];
+  const follow=id===63&&original&&stepIndex===2?14:write?.[0];
+  if(!follow)return;
+  function finish(){
+    if(follow!==line)show(follow);
+    if(!write)return;
+    output.hidden=false;
+    output.replaceChildren(prior);
+    const added=document.createElement('span');
+    added.textContent=write[1].slice(prior.length);
+    output.append(added);
+    if(animate)filmAnimator.carry(box.querySelector('[aria-current] mark')||box.querySelector('[aria-current] code'),added);
+  }
+  if(animate&&filmAnimator.enabled()&&line!==follow)ownershipTimer=setTimeout(finish,840);
+  else finish();
+}
 // A checkpoint starts with the preceding state. Only answering reveals its result.
 function openPrediction(){
-  const state=activeScene.frames[stepIndex];
   drawOwnership(activeScene.frames[stepIndex-1]??beforeCreation,false);
   ownershipEl('ownershipCount').textContent='预测 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行前';
-  ownershipEl('ownershipLine').textContent=state.code;
-  if(typeof paintStudySteps==='function')paintStudySteps(ownershipLessonId,stepIndex,activeScene.frames.length,activeScene.key);
+  showOwnershipSource(false,false);
   ownershipEl('ownershipText').textContent='';
   const q=ownershipQuestion(ownershipLessonId,activeScene,stepIndex);
   ownershipEl('ownershipPrompt').textContent=q.prompt;
@@ -328,6 +373,7 @@ function showOwnershipAnswer(q,index,animate){
   const previous=!animate&&!right?mistakeFor(q):null;
   const picked=previous?.wrong===index?previous.wrongText:q.choices[index];
   drawOwnership(state,animate);
+  showOwnershipSource(true,animate);
   ownershipEl('ownershipCount').textContent='步骤 '+(stepIndex+1)+' / '+activeScene.frames.length+' · 执行后';
   ownershipEl('ownershipText').textContent=(right?'答对了。':'你选了「'+picked+'」。正确答案是「'+q.choices[q.answer]+'」。')+
     state.caption+(right?'':' 这一步已记入错题本。');
@@ -341,6 +387,7 @@ function selectOwnershipScene(index,step=0){
   openPrediction();
 }
 function setOwnershipLesson(id){
+  clearTimeout(ownershipTimer);
   ownershipLessonId=id;
   ownershipLesson=ownershipLessons[id];
   activeScene=undefined;
@@ -379,5 +426,6 @@ if(ownershipRoot){
   ownershipEl('ownershipReplay').onclick=()=>{
     drawOwnership(activeScene.frames[stepIndex-1]??beforeCreation,false);
     drawOwnership(activeScene.frames[stepIndex],true);
+    showOwnershipSource(true,true);
   };
 }
