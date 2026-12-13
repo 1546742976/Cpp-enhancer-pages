@@ -19,11 +19,29 @@
   const records=[];
   let backupBusy=false, historyDB=null, activeRecord=null, selectionVersion=0;
   let overlays=new Set(), goalRecords=[];
-  const swatches=['#973d91','#cc6016','#308044','#7754bb','#92651a'];
-  function colorOf(entry) {
-    if(entry===activeRecord)return '#2975be';
-    const index=goalRecords.indexOf(entry);
-    return swatches[index] || 'hsl('+Math.round(index*137.5%360)+' 58% 37%)';
+  // Use the same line style in the history key and on the map.
+  const theme=getComputedStyle(canvas);
+  const color=name=>theme.getPropertyValue(name).trim();
+  const current={ink:color('--blue'),dash:[]};
+  const preview={ink:color('--preview-line'),dash:[7,5]};
+  const targetColor=color('--danger');
+  const traceInks=[color('--muted'),current.ink,color('--ink')];
+  const patterns=[[4,6],[14,6],[12,4,3,4],[18,5,4,5,4,5]];
+  function traceStyle(entry,index=goalRecords.indexOf(entry)){
+    if(entry===activeRecord)return current;
+    return {ink:traceInks[index%traceInks.length],dash:patterns[index%patterns.length]};
+  }
+  function traceKey(style){
+    const ns='http://www.w3.org/2000/svg';
+    const key=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');
+    key.setAttribute('viewBox','0 0 76 12');
+    key.setAttribute('aria-hidden','true');
+    line.setAttribute('d','M0 6H76');
+    line.setAttribute('stroke',style.ink);
+    line.setAttribute('stroke-width','4');
+    if(style.dash.length)line.setAttribute('stroke-dasharray',style.dash.join(' '));
+    key.append(line);
+    return key;
   }
   const historyReady=openTraceHistory(()=>{
     byId('backup-status').textContent='请关闭其他打开此项目的旧版标签页，以完成已有历史升级。';
@@ -77,9 +95,9 @@
     const [x,y]=screen(p); ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
     ctx.fillStyle=color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='white';ctx.stroke();
   }
-  function path(points,color,dashed) {
+  function path(points,style) {
     if(!points.length) return;
-    ctx.beginPath();ctx.setLineDash(dashed?[7,5]:[]);ctx.lineWidth=4;ctx.strokeStyle=color;
+    ctx.beginPath();ctx.setLineDash(style.dash);ctx.lineWidth=4;ctx.strokeStyle=style.ink;
     points.forEach((p,i)=>{const [x,y]=screen(p);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);});
     ctx.stroke();ctx.setLineDash([]);
   }
@@ -92,17 +110,17 @@
     ctx.drawImage(raster,view.u,view.v,view.w,view.h,0,0,canvas.width,canvas.height);
     const run=chosenRun(), values=byId('step-values');
     const [x,y]=metric(centroid);
-    dot(point,stage===1?4*scale:9,'#ed383e');
+    dot(point,stage===1?4*scale:9,targetColor);
     values.textContent='像素 (u, v) = ('+point.join(', ')+')';
     if(stage===1) {
       const size=8, left=16, top=16;
-      ctx.fillStyle='#172333';ctx.fillRect(left,top,11*size,11*size);
+      ctx.fillStyle='#000';ctx.fillRect(left,top,11*size,11*size);
       ctx.fillStyle='#fff';for(const [a,b] of mask)ctx.fillRect(left+a*size,top+b*size,size-1,size-1);
       values.textContent='前景 '+mask.length+' 个像素 · 质心 ('+centroid.join(', ')+')';
     }
     if(stage===2) values.textContent='地图行 '+(height-1-centroid[1])+' · x = '+x.toFixed(3)+' m · y = '+y.toFixed(3)+' m';
     if(stage!==3)return;
-    path(plan,'#007c7a',true);
+    path(plan,preview);
     if(!run) {
       values.textContent=plan.length?'像素目标已转换。虚线为四邻域空闲栅格预览；此目标没有本地录制。':'此目标与起点之间没有连通的空闲栅格。';
       return;
@@ -110,13 +128,14 @@
     const t=progress*run.end;
     const frames=run.frames.filter(f=>f[0]<=t);
     const positions=frames.map(f=>pixel(f[1],f[2]));
-    path(positions,'#2975be',false);
-    if(positions.length)dot(positions.at(-1),7,'#2975be');
+    path(positions,current);
+    if(positions.length)dot(positions.at(-1),7,current.ink);
     for(const entry of overlays) {
       if(entry===activeRecord || !entry.run)continue;
       const coords=entry.track ??= entry.run.frames.map(f=>pixel(f[1],f[2]));
-      path(coords,colorOf(entry),true);
-      dot(coords.at(-1),4,colorOf(entry));
+      const style=traceStyle(entry);
+      path(coords,style);
+      dot(coords.at(-1),4,style.ink);
     }
     const last=frames.at(-1);
     const state=progress===1?run.status:(t>=run.accepted?'已接受':'等待接受');
@@ -203,9 +222,9 @@
     byId('history-state').textContent=goalRecords.length?'共 '+goalRecords.length+' 次导入':'这个目标还没有导入记录。';
     for(const [i,entry] of goalRecords.entries()){
       const card=document.createElement('div');card.className='history-entry';
-      card.style.setProperty('--trace-color',colorOf(entry));
       const title=document.createElement('strong');
       title.textContent='第 '+(goalRecords.length-i)+' 次 · '+entry.file.name;
+      title.prepend(traceKey(traceStyle(entry,i)));
       const date=document.createElement('small');
       date.textContent=new Date(entry.date).toLocaleString('zh-CN')+(entry.temporary?' · 仅本次会话':'');
       card.append(title,date);

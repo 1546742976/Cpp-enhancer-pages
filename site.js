@@ -33,9 +33,36 @@
   });
   if(field&&new URLSearchParams(location.search).has('search'))shortcut.click();
 
+  // Follow the existing selection, without handling navigation or changing the selection.
+  const groups='.topic-picker,#filters,.lesson-links,#sampleChoice,#track,#bookStatus,.step-nav';
+  for(const group of document.querySelectorAll(groups)){
+    group.classList.add('has-lens');
+    function placeLens(){
+      const selected=group.querySelector(':scope > [aria-current],:scope > [aria-pressed="true"],:scope > label:has(input:checked)');
+      if(!selected||!selected.offsetWidth)return;
+      const {offsetLeft,offsetTop,offsetWidth,offsetHeight}=selected;
+      group.style.setProperty('--lens-x',offsetLeft+'px');
+      group.style.setProperty('--lens-y',offsetTop+'px');
+      group.style.setProperty('--lens-width',offsetWidth+'px');
+      group.style.setProperty('--lens-height',offsetHeight+'px');
+    }
+    placeLens();
+    group.addEventListener('change',placeLens);
+    const selection=new MutationObserver(changes=>{
+      // Scrolling the lesson can set the same aria-current more than once.
+      if(changes.some(c=>c.oldValue!==c.target.getAttribute(c.attributeName)))placeLens();
+    });
+    selection.observe(group,{subtree:true,attributeFilter:['aria-pressed','aria-current'],attributeOldValue:true});
+    if('ResizeObserver' in window){
+      const size=new ResizeObserver(placeLens);
+      size.observe(group);
+      for(const child of group.children)size.observe(child);
+    }else window.addEventListener('resize',placeLens);
+  }
+
   // Only update the surface under the pointer. No animation loop when idle.
   const shine=matchMedia('(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)');
-  const surfaces='.site-header,.home-topics,.topic-picker,#filters,.lesson-links,.quiz-modes,#bookStatus,.step-nav';
+  const surfaces='.site-header,.home-topics,.has-lens,.quiz-modes,.guide-tools';
   for(const surface of document.querySelectorAll(surfaces)){
     surface.classList.add('glass-lit');
     let frame=0,x;
