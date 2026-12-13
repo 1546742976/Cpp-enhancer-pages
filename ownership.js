@@ -247,7 +247,7 @@ function drawOwnership(state,animate){
   const text=[];
   const fragment=document.createDocumentFragment();
   fragment.append(defs);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=!filmAnimator.enabled();
   if(animate&&!reduced){
     const currentKeys=new Set(edges.map(edge=>edge.join(':')));
     for(const old of svg.querySelectorAll('.own-edge[data-edge]')){

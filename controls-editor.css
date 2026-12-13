@@ -1,0 +1,184 @@
+/* Editor and terminal text keep their VS Code theme and hit rectangles. */
+#workbench :is(.demo-console,#workspace) {
+  --console-edge:inset 0 0 0 1px #ffffff25,inset 0 1px 1px #ffffff42,
+    inset 0 -2px 3px #0002,0 2px 5px #0002;
+  --console-focus:#87ceff;
+  --console-fill:#ffffff17;
+  --console-glint:#ffffff12;
+  --console-link:#b5dfff;
+  --console-text:#f4f7ff
+}
+#workspace :is(#judgeResults,#caseReview) {
+  --console-edge:var(--control-edge);
+  --console-focus:var(--blue);
+  --console-fill:var(--control-face);
+  --console-glint:#ffffff80;
+  --console-link:var(--blue);
+  --console-text:var(--control-text)
+}
+
+/* A recessed track with a single movable lens. The pressed item must
+   still be legible when the other language standard is being dragged. */
+#workbench :is(.demo-console,#workspace) .standard-picker {
+  --lens:#ffffff29;
+  --lens-shadow:var(--console-edge);
+  padding:4px;gap:2px;border-radius:999px;background:#0004;
+  box-shadow:inset 0 1px 3px #0004,0 1px 0 #ffffff14
+}
+#workbench :is(.demo-console,#workspace) .standard-picker button {
+  padding:4px 12px;color:#c6c9d0;border-radius:999px;background:none;filter:none
+}
+#workbench :is(.demo-console,#workspace) .standard-picker button:is(:hover,[aria-pressed=true]) {color:white}
+#workbench :is(.demo-console,#workspace) .standard-picker:not(.lens-on) button[aria-pressed=true] {
+  background:#ffffff29;box-shadow:var(--console-edge)
+}
+#workbench :is(.demo-console,#workspace) .standard-picker.lens-held::before {
+  background:#cbeaff36;box-shadow:var(--console-edge),inset 0 0 0 1px #b7dcff8c
+}
+
+/* The controls sit on the dark VS Code surfaces. The lighter review
+   and judge panels inherit their own foreground, edge and focus colours. */
+#workbench :is(.demo-console,#workspace)>footer {padding-block:12px;gap:10px}
+#workbench :is(.demo-console,#workspace) :is(button,a[href]):not(:where(#editor *,#demoEditor *,.standard-picker *)) {
+  position:relative;isolation:isolate;max-width:100%;overflow-wrap:anywhere;
+  background:var(--console-fill);color:var(--console-text);box-shadow:var(--console-edge);
+  border:0;border-radius:999px;padding:8px 16px;line-height:1.5;filter:none;
+  -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%)
+}
+#workbench :is(.demo-console,#workspace)>footer button {min-height:38px;white-space:nowrap}
+#workbench :is(.demo-console,#workspace) :is(#demoRun,#run,#rerunCase) {background:#0874b7d9;color:white}
+#workbench #workspace #submit {background:#188553d9;color:white}
+#workbench :is(.demo-console,#workspace) :is(#demoStop,#stop) {background:#c1363685;color:#fff4f1}
+#workbench :is(.demo-console,#workspace) :is(#demoReset,#restoreInput),
+#workbench #workspace #run:has(+ #rerunCase:not([hidden])) {
+  color:var(--console-link);background:#83c9ff15
+}
+#workbench #workspace #restoreInput {margin-top:6px;padding:6px 13px}
+#workbench #workspace #cppKeys {gap:4px;padding:5px 8px}
+#workbench #workspace #cppKeys button {padding:0;border-radius:10px;min-width:0}
+#workbench :is(.demo-console,#workspace) .compiler-issue {
+  border-radius:12px;gap:8px;padding:12px 14px
+}
+#workbench :is(.demo-console,#workspace) .compiler-issue button {
+  padding:6px 13px;color:#b5e1ff;background:#9dcfff13
+}
+#workbench :is(.demo-console,#workspace) :is(#moduleCode,#demoInput,#stdin) {
+  border-radius:12px;border:1px solid #ffffff2b;box-shadow:inset 0 2px 4px #0002;
+  padding:10px 14px;color:#eff4fc;background:#0003;caret-color:var(--console-focus)
+}
+#workbench :is(.demo-console,#workspace) :is(#moduleCode,#demoInput,#stdin):focus {
+  outline:none;border-color:var(--console-focus);box-shadow:0 0 0 3px #67baff30
+}
+#workbench :is(.demo-console,#workspace) :is(button,a,summary):not(:where(#editor *,#demoEditor *)):focus-visible {
+  outline:2px solid var(--console-focus);outline-offset:2px
+}
+
+/* Disclosure rows keep a quiet surface until focused or expanded. */
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)>summary {
+  position:relative;isolation:isolate;overflow-wrap:anywhere;color:var(--console-link);
+  display:flex;align-items:center;justify-content:space-between;gap:1em;
+  padding:8px 14px;min-height:40px;border-radius:14px;cursor:pointer;list-style:none
+}
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)>summary::-webkit-details-marker {display:none}
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)>summary::after {
+  content:"";width:.45em;height:.45em;flex:none;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg)
+}
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)[open]>summary::after {transform:translateY(2px) rotate(225deg)}
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)[open]>summary {margin-bottom:10px}
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)[open]>summary,
+#workbench :is(.demo-console>details,#caseReview details,#caseList details)>summary:is(:hover,:focus-visible) {
+  background:var(--console-fill);box-shadow:var(--console-edge)
+}
+#workspace :is(#caseReview,#caseList) details {margin-top:7px}
+#workbench #workspace .attempt-row[data-passed=true]>summary {color:#136238;--console-fill:#dff6ec}
+#workbench #workspace :is(#caseReview,#caseList) a {margin-block:6px;color:var(--blue)}
+#workbench #workspace :is(#caseReview,#judgeResults) a:not(:hover,:focus-visible) {text-decoration:none}
+#workbench #workspace :is(#afterJudge,#caseList) button {
+  --console-edge:var(--control-blue-rim);--console-glint:#ffffff09;background:var(--accent);color:white
+}
+#workbench #workspace #afterJudge {gap:12px;flex-wrap:wrap}
+
+/* Keep the light behind the text. A thin rim follows the pointer, and
+   presses briefly brighten the glass at the exact point of contact. */
+@media (prefers-reduced-transparency:no-preference) and (prefers-contrast:no-preference) and (forced-colors:none) and (prefers-reduced-motion:no-preference) {
+  #workbench :is(.demo-console,#workspace) :is(button:enabled,a[href],summary):not(:where(#editor *,#demoEditor *,.standard-picker *))::before {
+    content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;
+    border-radius:inherit;opacity:0;box-shadow:inset 0 0 0 1px #fffc,inset 0 0 6px #fff5;
+    mask-image:radial-gradient(ellipse 64px 44px at var(--spec-x,50%) var(--spec-y,50%),#000,transparent);
+    transition:opacity .3s var(--settle)
+  }
+  #workbench :is(.demo-console,#workspace) :is(button:enabled,a[href],summary):not(:where(#editor *,#demoEditor *,.standard-picker *)):hover::before {opacity:.8}
+  #workbench :is(.demo-console,#workspace) :is(button:enabled,a[href],summary):not(:where(#editor *,#demoEditor *,.standard-picker *)):is(:active,.is-pressing)::before {
+    opacity:1;background:var(--console-glint);transition-duration:.09s;
+    mask-image:radial-gradient(circle 56px at var(--press-x,50%) var(--press-y,50%),#000 16%,transparent)
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #workbench :is(.demo-console,#workspace) :is(button,a[href],summary):not(:where(#editor *,#demoEditor *)):is(:active,.is-pressing) {transition-duration:.1s}
+  #workbench :is(.demo-console>details,#caseReview details,#caseList details)>summary::after {transition:transform .42s var(--lift)}
+  #workbench :is(.demo-console,#workspace) :is(#moduleCode,#demoInput,#stdin) {transition:border-color .24s var(--settle),box-shadow .32s var(--settle)}
+}
+@media (prefers-reduced-motion:reduce) {
+  #workbench :is(.demo-console,#workspace) :is(button,a[href],summary):not(:where(#editor *,#demoEditor *)) {transition:none}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  #workbench :is(.demo-console,#workspace) :is(button:enabled,a[href]):not(:where(#editor *,#demoEditor *,.standard-picker *)):hover:not(:active,.is-pressing) {
+    translate:0 -1px
+  }
+}
+@media (max-width:960px) {
+  #workbench :is(.demo-console,#workspace)>footer {gap:8px;padding-inline:12px}
+  #workbench :is(.demo-console,#workspace)>footer button {padding-inline:12px}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  #workbench :is(.demo-console,#workspace) :is(button,a[href],summary):not(:where(#editor *,#demoEditor *,.standard-picker *)) {
+    -webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border:1px solid currentColor
+  }
+  #workbench :is(.demo-console,#workspace) .standard-picker.has-lens::before {background:#474b52;outline:1px solid currentColor;outline-offset:-1px}
+  #workbench :is(.demo-console,#workspace) :is(#moduleCode,#demoInput,#stdin):focus {outline:2px solid currentColor;outline-offset:2px}
+}
+
+/* Give Monaco's own floating tools a graphite surface. Only style the
+   widgets, not its text layers, measured line heights or caret geometry. */
+.workbench-page {
+  --widget-face:rgb(40 44 51 / 84%);
+  --widget-edge:inset 0 1px 1px #ffffff47,inset 0 0 0 1px #ffffff29,0 4px 12px #0003;
+  --widget-filter:blur(19px) saturate(155%)
+}
+#workbench .monaco-editor :is(.find-widget,.quick-input-widget,.suggest-widget,.monaco-hover) {
+  --vscode-quickInput-background:var(--widget-face);
+  --vscode-editorWidget-background:var(--widget-face);
+  --vscode-editorSuggestWidget-background:var(--widget-face);
+  --vscode-editorHoverWidget-background:var(--widget-face);
+  --vscode-input-background:#ffffff16;
+  background-color:var(--widget-face);border-radius:14px;
+  /* Monaco supplies the command palette shadow inline. */
+  box-shadow:var(--widget-edge)!important;
+  -webkit-backdrop-filter:var(--widget-filter);backdrop-filter:var(--widget-filter)
+}
+#workbench .monaco-editor :is(.find-widget,.quick-input-widget) {border-top-left-radius:0;border-top-right-radius:0}
+#workbench .monaco-editor :is(.find-widget,.quick-input-widget) .monaco-inputbox {
+  border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff21
+}
+#workbench .monaco-editor :is(.monaco-list-row,.find-widget .button,.monaco-custom-toggle,.scrollbar .slider) {
+  border-radius:8px
+}
+#workbench .monaco-editor :is(.monaco-list-row.focused,.monaco-list-row:hover,.find-widget .button:hover,.monaco-custom-toggle:hover) {
+  box-shadow:inset 0 1px 1px #ffffff3d,inset 0 0 0 1px #ffffff1c
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes widget-in{from{opacity:.48}to{opacity:1}}
+  #workbench .monaco-editor :is(.quick-input-widget,.suggest-widget.visible,.find-widget.visible) {
+    animation:widget-in .24s var(--settle)
+  }
+  #workbench .monaco-editor :is(.monaco-list-row,.find-widget .button,.monaco-custom-toggle) {
+    transition:scale .34s var(--rebound),background-color .16s var(--settle),box-shadow .2s var(--settle)
+  }
+  #workbench .monaco-editor :is(.monaco-list-row,.find-widget .button,.monaco-custom-toggle):active {
+    scale:.98;transition-duration:.1s
+  }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  .workbench-page {--widget-face:#292c32;--widget-edge:inset 0 0 0 1px #888;--widget-filter:none}
+}

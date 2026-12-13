@@ -122,6 +122,7 @@
     const state=progress===1?run.status:(t>=run.accepted?'已接受':'等待接受');
     values.textContent=t.toFixed(2)+' / '+run.end.toFixed(2)+' s · '+state+(last?
       ' · 位置 ('+last[1].toFixed(3)+', '+last[2].toFixed(3)+') m · 剩余 '+last[3].toFixed(3)+' m · 恢复 '+last[4]+' 次':' · 等待位置反馈');
+    slider.parentElement.style.setProperty('--playhead',progress);
     slider.setAttribute('aria-valuetext',t.toFixed(2)+' 秒');
   }
   const titles=['选取红点','提取红色连通域','从像素中心到地图坐标','发送 NavigateToPose'];

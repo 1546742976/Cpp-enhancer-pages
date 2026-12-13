@@ -287,9 +287,7 @@ $('roundReplay').onclick=()=>{
   }
   const answer=round.answers[checkpoint.id];
   if(!Number.isInteger(answer))return;
-  filmStep=checkpoint.step-1;
-  paintFrame(false);
-  showFilmAnswer(answer,true);
+  replayFilmStep();
 };
 function loadAnimationReview(url,animation){
   const retryId=url.searchParams.get('retry'),token=retryCase?null:url.searchParams.get('round');
@@ -514,7 +512,7 @@ function update(){
   $('studyTitle').textContent=topic?.[0]??title;
   $('lineInfo').hidden=true;
   $('filmCue').hidden=!topic||Boolean(ownershipLessons[day]);
-  $('filmCue').textContent=chapter?'先观察样例。遇到预测题时，选出你认为的下一步，再查看变化和解释。':topic?.[1]??'';
+  $('filmCue').textContent=chapter?'点击播放。遇到预测题时，选出答案再看变化。':topic?.[1]??'';
   $('practiceHeading').textContent=topic?'对应练习 · '+title:'对应练习';
   $('practiceBrief').textContent=statement;
   revealStudyCards();
@@ -540,7 +538,7 @@ function update(){
   selectFilm(day);
   // Keep the animation deep link immediately before the active figure in both lesson layouts.
   const animation=$('ownership').hidden?$('lessonFilm'):$('ownershipTitle').closest('figure');
-  animation.before($('visualStart'),$('filmCue'));
+  animation.before($('filmHeading'),$('filmCue'));
   loadAnimationReview(url,animation);
   setLessonText($('reason'),demos[day].reason||'');
   $('reasonCard').hidden=!demos[day].reason;
@@ -970,6 +968,20 @@ require(['vs/editor/editor.main'],()=>{
     language:'cpp',theme:'vs-dark',automaticLayout:true,minimap:{enabled:false},
     fontSize:15,wordWrap:'on',scrollBeyondLastLine:false,ariaLabel:'可编辑的 C++ 学习示例'
   });
+  // Preserve Monaco's fixed menu placement and keyboard handling. Only
+  // watch for new menu hosts, never changes inside the code or text model.
+  for(const instance of [editor,demoEditor]){
+    const menus=new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes){
+        const root=node.shadowRoot;
+        if(node.classList?.contains('shadow-root-host')&&root&&!root.getElementById('editorMenuGlass')){
+          root.append($('editorMenuGlass').cloneNode(true));
+        }
+      }
+    });
+    menus.observe(instance.getDomNode(),{childList:true});
+    instance.onDidDispose(()=>menus.disconnect());
+  }
   $('applyEdit').disabled=$('demoReset').disabled=false;
   $('rerunCase').disabled=$('run').disabled=$('submit').disabled=$('demoRun').disabled=false;
   if(retryCase)requestAnimationFrame(focusPracticeEditor);

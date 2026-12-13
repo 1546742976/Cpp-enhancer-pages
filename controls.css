@@ -1,0 +1,488 @@
+/* Shared optical material for controls. Text and hit rectangles stay on
+   their own plane. The highlight is a mask on the rim, not a text filter. */
+:root{
+  --control-face:rgb(239 246 255 / 73%);
+  --control-hover:rgb(255 255 255 / 85%);
+  --control-selected:rgb(204 228 255 / 68%);
+  --control-text:#075cb6;
+  --control-edge:inset 0 1.5px 1.5px #fff, inset 1.5px 0 2px #ffffffb5,
+    inset -1px -1px 1.5px #ffffffde,inset 0 -4px 8px #6c99cc1c,
+    0 0 0 .7px #4875a51e,0 2px 5px #20456e0c;
+  --control-raised:inset 0 1.5px 2px #fff,inset 1px 0 2px #fffd,
+    inset -1px -1px 2px #fff,inset 0 -5px 10px #678fc51c,
+    0 0 0 .7px #4375a52b,0 4px 12px #183e6814;
+  --control-blue-rim:inset 0 1px 2px #ffffffbd,inset 0 4px 9px #97e3ff52,
+    inset 0 -1px 2px #00296942,inset 0 -6px 12px #0245ac40,0 3px 9px #0071e328;
+  --control-press:inset 0 1px 3px #27517f21,inset 0 -2px 2px #fff9,
+    inset 0 0 0 1px #fff9,0 1px 3px #20456e0e;
+  --control-blur:blur(14px) saturate(154%);
+  --rebound:cubic-bezier(.19,1.46,.36,1);
+  --touch-transition:scale .46s var(--rebound),translate .44s var(--lift),
+    color .26s var(--settle),background-color .32s var(--settle),box-shadow .38s var(--settle),
+    border-color .32s var(--settle),opacity .28s var(--settle);
+}
+
+/* The shared sliding lens provides the depth inside a segmented control.
+   Never put a second stationary highlight beneath its selected label. */
+@supports (-webkit-backdrop-filter:blur(1px)) or (not (backdrop-filter:blur(1px))){
+  /* Some compositors accept a URL filter but don't blur the text beneath
+     the sticky bars. Use the native blur and a denser face on those bars. */
+  body>.site-header.glass-lit,#study .lesson-links.glass-lit{
+    background-color:rgb(250 252 255 / 92%);
+    -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)
+  }
+}
+:root .has-lens:not(.standard-picker){
+  --lens:rgb(255 255 255 / 75%);
+  --lens-shadow:inset 0 1.5px 1px #fff,inset 1px 0 2px #fffc,
+    inset -1px -1px 1px white,inset 0 -4px 8px #5590d323,0 0 0 .5px #417ab525,0 3px 7px #143e7617
+}
+:root .has-lens>:is(a,button,label){border-radius:999px}
+:root :is(#filters,#sampleChoice,.topic-picker,.step-nav,.quiz-modes,.mode-tabs,#bookStatus){
+  background:rgb(210 225 245 / 53%);box-shadow:var(--glass-shadow),inset 0 2px 5px #324d710e;
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)
+}
+:root #track{
+  background:rgb(210 225 245 / 52%);border-radius:24px;
+  box-shadow:var(--glass-shadow);padding:4px;gap:3px;width:fit-content;max-width:100%
+}
+:is(#track,#sampleChoice).has-lens button{border-radius:22px}
+#stageLinks.has-lens,#sourceChoices.has-lens,#bookTopic.has-lens{--lens:rgb(213 234 255 / 84%)}
+#stageLinks.has-lens a[aria-current],#sourceChoices.has-lens label input:checked+span{background:transparent}
+#stageLinks.has-lens a:not([aria-current]):hover,#sourceChoices.has-lens label:hover input:enabled:not(:checked)+span{
+  background:var(--control-hover);box-shadow:var(--control-edge)
+}
+#sourceChoices.has-lens label:has(input:checked):hover span{background:none}
+.has-lens.can-slide:not(.standard-picker)>:is(button,label):not([aria-pressed=true],[aria-current]):not(:has(:checked)):hover{
+  background-color:rgb(255 255 255 / 36%)
+}
+.has-lens.lens-held.can-slide>:is(button,label):hover{background-color:transparent}
+
+/* Light catches the rim where the pointer or fingertip touches the control. */
+:where(button,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.choices label,.syntax-tile,.mistake-actions>a,.action-link):not(:where(.monaco-editor *,.demo-console *,#workspace *)){
+  position:relative;isolation:isolate
+}
+:where(button,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.syntax-tile,.mistake-actions>a,.action-link):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice)))::before,
+.choices label::after,.demo-frame::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 0 1.5px #fff,inset 0 0 6px 2px #ffffffa1,inset 0 0 18px #e8f5ff73;
+  mask-image:radial-gradient(ellipse var(--glint-width,92px) var(--glint-height,54px)
+    at var(--spec-x,25%) var(--spec-y,0%),black 6%,transparent 98%);
+  opacity:0;transition:opacity .32s var(--settle)
+}
+:where(button,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.syntax-tile,.mistake-actions>a,.action-link):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice)))::before,
+.choices label::after{
+  z-index:-1;background-color:rgb(255 255 255 / 6%)
+}
+:where(button:enabled,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.syntax-tile,.mistake-actions>a,.action-link):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice))):is(:hover,:focus-visible,.is-pressing)::before,
+.choices label:is(:has(:enabled):hover,:has(:focus-visible),.is-pressing)::after,
+.demo-frame:is(:hover,:focus-within)::after{opacity:.96}
+:where(button,summary,.hero-actions a,.syntax-tile,.choices label,.course-search,#resumeCourse):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice))){
+  --optics:initial
+}
+:where(button:enabled,summary,.hero-actions a,.syntax-tile,.choices label:has(:enabled),.course-search,#resumeCourse):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice))):is(:hover,:focus-visible,.is-pressing){
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--optics,var(--control-blur))
+}
+
+/* Physical feedback is independent of the page's scroll/reveal transform. */
+@media(prefers-reduced-motion:no-preference){
+  body :is(a[href],button,summary,select,textarea,input,label:has(input),.course-search,.demo-frame,.choice-letter):not(:where(.monaco-editor *,.monaco-menu-container *)){
+    transition:var(--touch-transition)
+  }
+  #workbench :is(a,button,summary):not(:where(.monaco-editor *)),
+  #quizPage :is(#set,#question button,#findQuestion,#gradeNow),#bookFilters button,
+  :is(#quizPage,#redoView) .choices label{
+    transition:var(--touch-transition)
+  }
+  :where(button,a[href],summary,label:has([type=radio]),input[type=checkbox],.demo-frame):not(:where(.monaco-editor *,.monaco-menu-container *)):is(.is-pressing,:active:not(:disabled)){
+    scale:var(--touch-scale,.966);transition-duration:.11s
+  }
+  .is-pressing:not(.monaco-editor *){scale:var(--touch-scale,.966);transition-duration:.11s}
+  :is(.syntax-tile,summary,.choices label,.course-main,#lessonResults a,#quizList a,#stageLinks a){--touch-scale:.986}
+  :where(button,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.syntax-tile,.mistake-actions>a,.action-link):not(:where(.monaco-editor *,.demo-console *,#workspace *,.has-lens>:not(#jumpPractice))).is-pressing::before,
+  .choices label.is-pressing::after,.demo-frame.is-pressing::after{
+    mask-image:radial-gradient(ellipse 150px 100px at var(--press-x,50%) var(--press-y,50%),black,transparent);
+    opacity:1;transition-duration:.08s
+  }
+  :is(.choices label,summary,.syntax-tile).is-pressing{box-shadow:var(--control-press)}
+  summary::after,.syntax-tile h4::after,.module-index,.switch-icon,button>svg,.choice-letter{
+    transition:transform .43s var(--lift),scale .46s var(--rebound),color .28s var(--settle),background-color .32s var(--settle)
+  }
+  summary:hover .module-index,button:hover:enabled>:is(.switch-icon,svg),.choices label:hover:has(:enabled) .choice-letter{
+    scale:1.05
+  }
+  @keyframes surface-reveal{
+    from{opacity:.42;translate:0 -4px}
+    to{opacity:1;translate:0 0}
+  }
+  details[open]:not(:where(.demo-console *,#workspace *))>summary+*{
+    animation:surface-reveal .34s var(--settle)
+  }
+}
+
+/* Main and secondary actions. Existing semantic colours remain visible. */
+:is(#workbench,#quizPage,#notebook,#lessonChooser,#quizChooser,#retryDialog,#guide,.project)
+  button:not(:where(.demo-console *,#workspace *,.has-lens>:not(#jumpPractice),#bookTopic *,#question *)),
+:is(.hero-actions,.ticket-copy,.empty-actions,.mistake-actions)>a,.action-link,#resumeCourse{
+  box-shadow:var(--control-edge);
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--optics,var(--control-blur))
+}
+:is(#workbench,#quizPage,#notebook,#lessonChooser,#quizChooser,#retryDialog,#guide,.project)
+  button:enabled:not(:where(.demo-console *,#workspace *,.has-lens>:not(#jumpPractice),#bookTopic *,#question *)):hover,
+:is(.hero-actions,.ticket-copy,.empty-actions,.mistake-actions)>a:hover,.action-link:hover{
+  box-shadow:var(--control-raised);filter:none;text-decoration:none
+}
+:is(.hero-actions,.ticket-copy) a:not(#homeLearn),#workbench .rail-actions button,#study :is(.film-controls,.ownership-controls) button,
+#guide #clearFilters,#quizPage #set,#lessonChooser #closeChooser,#quizChooser :is(#closeChooser,#locateSet),
+#quizPage :is(#retry,#findQuestion),#notebook :is(#tryAgain,#finishRound),#retryDialog button[value=cancel],
+.project .demo-controls button:not(.primary),#editTask #applyEdit,#catalog #resetSearch,#workbench #roundReplay,
+#study #nativeFiles button,.local-tools input::file-selector-button{
+  background:var(--control-face);color:var(--control-text);border-radius:999px
+}
+#workbench #useSample,#study :is(#ownershipGoto,#goToLine),#catalog #resetSearch{
+  background:var(--control-face);color:var(--control-text);
+  padding:6px 14px;border-radius:999px;text-decoration:none;line-height:1.55
+}
+#workbench #useSample{margin-block:5px}
+#lessonChooser #closeChooser,#quizChooser #closeChooser{color:var(--ink)}
+#workbench .rail-actions button:hover:enabled,#study #applyEdit:hover:enabled,#workbench #chooseLesson:hover,
+#study :is(#ownershipGoto,#goToLine):hover,#workbench #useSample:hover,
+#quizPage #set:hover,#guide #clearFilters:hover,#catalog #resetSearch:hover,
+.project .demo-controls button:not(.primary):hover:enabled{
+  background:var(--control-hover);color:var(--blue)
+}
+#workbench .rail-actions button:disabled,#study :is(.film-controls,.ownership-controls) button:disabled,
+#notebook :is(#startRound,#redoSubmit):disabled,#quizPage #quiz button:disabled{
+  background:rgb(213 223 236 / 50%);color:#697581;opacity:.78;
+  box-shadow:inset 0 0 0 1px #617b9815;cursor:default
+}
+:root :is(#homeLearn,#resumeCourse,#study #jumpPractice,#study #practice,#study #filmPlay,#study #ownershipNext,
+  #workbench #roundNext,#quizPage #gradeNow,#quizPage #quiz button,#notebook #redoSubmit,
+  #notebook #retryRoundMisses,#notebook #roundNext,#notebook #startRound,#bookList .empty-actions>:first-child,
+  #retryDialog button[value=retry],.project .demo-controls button.primary,.action-link):not(:disabled){
+  background:rgb(0 105 218 / 97%);color:white;border-radius:999px;box-shadow:var(--control-blue-rim)
+}
+:root :is(#homeLearn,#resumeCourse,#study #jumpPractice,#study #practice,#study #filmPlay,#study #ownershipNext,
+  #workbench #roundNext,#quizPage #gradeNow,#quizPage #quiz button,#notebook #redoSubmit,
+  #notebook #retryRoundMisses,#notebook #roundNext,#notebook #startRound,#bookList .empty-actions>:first-child,
+  #retryDialog button[value=retry],.project .demo-controls button.primary,.action-link):hover:not(:disabled){
+  color:white;background:#0065ce;box-shadow:var(--control-blue-rim),0 3px 11px #0874ee18;
+  filter:none;text-decoration:none
+}
+:root :is(#quizPage #question button,#drillNumbers a){
+  box-shadow:var(--control-edge);border-radius:50%
+}
+#quizPage #question button[aria-current=step],#workbench #drillNumbers [aria-current=step]{
+  box-shadow:0 0 0 1.5px var(--accent),var(--control-edge)
+}
+:is(#quizPage,#workbench) :is(#question button,#drillNumbers a):hover{
+  box-shadow:var(--control-blue-rim);background:var(--accent);color:white
+}
+
+/* Short links gain a transparent cushion without changing line breaks.
+   Long directories stay quiet until one row is targeted. */
+:where(a[href]:not(.has-lens>:not(#jumpPractice),#workspace *,.demo-console *,.monaco-editor *),
+  .guide-row label,.history-actions label,.preview-group label,label[for]:not(.sr-only)){
+  border-radius:.7em;-webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+:where(main,dialog,footer) a[href]:not(:where(.has-lens>:not(#jumpPractice),#workspace *,.demo-console *,.monaco-editor *,
+  .syntax-tile,.hero-actions a,.ticket-copy a,#resumeCourse,.action-link,.mistake-actions>a,.empty-actions>a,
+  #relatedList a,#quizList a,#lessonResults a,#drillNumbers a,.course-main,#ticketGroups a)):is(:hover,:focus-visible,.is-pressing),
+:where(.guide-row label,.preview-group label,.history-actions label,label[for]:not(.sr-only)):is(:hover,:focus-visible,.is-pressing){
+  color:var(--control-text);background-color:var(--control-hover);
+  box-shadow:0 0 0 5px var(--control-hover),0 3px 9px 4px #275b9110,inset 0 1px 2px white;
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--control-blur)
+}
+.site-header .brand{border-radius:18px}
+.site-header :is(.brand,.site-search):is(:hover,:focus-visible,.is-pressing){
+  background-color:var(--control-hover);box-shadow:var(--control-edge)
+}
+.site-header .brand:is(:hover,:focus-visible,.is-pressing){
+  box-shadow:0 0 0 7px var(--control-hover),0 3px 9px 6px #1d5b9a12
+}
+:is(#stageLinks,#sourceChoices,#bookTopic).has-lens::before{border-radius:21px}
+#workbench #relatedList a[aria-current],#quizList a[aria-current],#lessonResults a[aria-current],
+#bookTopic:not(.has-lens) button[aria-pressed=true],#workbench #ticketGroups a[aria-current]{
+  background:var(--control-selected);box-shadow:var(--control-edge);border-radius:20px;color:var(--control-text)
+}
+:is(#quizList,#lessonResults,#relatedList,#ticketGroups) a:is(:hover,:focus-visible,.is-pressing),
+#notebook #bookTopic button[aria-pressed=false]:is(:hover,:focus-visible,.is-pressing),#catalog .module-card li:has(a:is(:hover,:focus-visible)){
+  background-color:var(--control-hover);box-shadow:var(--control-raised);
+  text-decoration:none;color:var(--control-text);border-radius:21px;
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--control-blur)
+}
+#catalog .module-card li:has(a:is(:hover,:focus-visible)){background-color:var(--control-face)}
+#bookTopic.has-lens button[aria-pressed=true]{background:transparent;box-shadow:none;filter:none}
+#quizPage #back{border-radius:0 0 14px 14px}
+#catalog .course-main:is(:hover,:focus-visible){color:var(--blue);text-decoration:none}
+:is(#quizList,#lessonResults,#relatedList,#ticketGroups) a,.module-card li,.guide-row label{
+  transition:var(--touch-transition)
+}
+
+/* Elevate the pointed-at lesson out of the shared tray. Adjacent cards
+   keep their layout and all three remain valid links during the lift. */
+:root .syntax-grid{
+  background:rgb(255 255 255 / 36%);box-shadow:var(--glass-shadow),inset 0 0 14px #ffffff85
+}
+#homeShowcase .syntax-tile{
+  --glint-width:185px;--glint-height:110px;
+  background-color:rgb(255 255 255 / 9%);box-shadow:inset 0 0 0 1px transparent;
+  transition:var(--touch-transition)
+}
+#homeShowcase .syntax-tile:is(:hover,:focus-visible,.is-pressing){
+  background-color:rgb(255 255 255 / 62%);
+  box-shadow:var(--control-raised),inset 0 0 22px #ffffff78;
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--optics,var(--control-blur))
+}
+.syntax-grid .syntax-tile:is(:hover,:focus-visible)::after,.syntax-grid .syntax-tile:has(+a:is(:hover,:focus-visible))::after{opacity:0}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+  #homeShowcase .syntax-tile:hover:not(.is-pressing){translate:0 -3px}
+  #homeShowcase .syntax-tile.is-pressing{translate:0 1px;transition-duration:.1s}
+  .syntax-tile .syntax-mark{transition:scale .45s var(--lift),translate .36s var(--settle)}
+  #homeShowcase .syntax-tile:hover .syntax-mark{
+    scale:1.045;translate:var(--mark-x,0px) var(--mark-y,0px)
+  }
+  .syntax-tile::after{transition:opacity .23s var(--settle)}
+}
+
+/* Disclosures expand in place. Preserve the native details element, its
+   keyboard semantics and each page's numbering / disclosure chevron. */
+:where(details:not(.demo-console *,#workspace *))>summary{
+  --glint-width:170px;--glint-height:65px;border-radius:18px
+}
+:is(#workbench,#catalog,#guide,#notebook,.project) details:not(:where(.demo-console *,#workspace *))>summary{
+  padding-inline:12px;margin-inline:-12px
+}
+:is(#workbench,#catalog,#guide,#notebook,.project) details:not(:where(.demo-console *,#workspace *))>summary:is(:hover,:focus-visible,.is-pressing){
+  background-color:var(--control-face);box-shadow:var(--control-edge)
+}
+:is(#workbench,#catalog,#guide,#notebook,.project) details[open]:not(:where(.demo-console *,#workspace *))>summary{
+  background-color:rgb(188 217 251 / 22%);
+  box-shadow:inset 0 1px 1px #fff,inset 0 -2px 3px #b6cce329,inset 0 0 0 1px #478bd018
+}
+:is(#workbench,#catalog,#guide,#notebook,.project) details[open]:not(:where(.demo-console *,#workspace *))>summary:hover{
+  background-color:var(--control-selected);box-shadow:var(--control-raised)
+}
+#catalog :is(.self-check,.topic-directory) summary,#notebook .review-lessons summary{
+  padding:5px 9px;margin-inline:0;border-radius:16px
+}
+#notebook .mistake-card>details>summary,.project .demo-controls details>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  list-style:none;padding-inline:12px;margin-inline:-8px
+}
+:is(#notebook .mistake-card,.project .demo-controls) details>summary::-webkit-details-marker{display:none}
+:is(#notebook .mistake-card>details,.project .demo-controls details)>summary::after{
+  content:"";width:7px;height:7px;flex:none;margin-right:4px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)
+}
+:is(#notebook .mistake-card>details,.project .demo-controls details)[open]>summary::after{
+  transform:translateY(2px) rotate(225deg)
+}
+#moduleOverview details>summary,#exercise>details>summary,#study #further>details>summary,#traceReading>summary{
+  padding-inline:12px;margin-inline:-10px
+}
+#workbench #moduleOverview details[open]>summary,#workbench #exercise>details[open]>summary,
+#workbench #further>details[open]>summary,#workbench #traceReading[open]>summary,.mistake-card>details[open]>summary{
+  margin-bottom:9px
+}
+#catalog .module-card>details[open]>summary{margin-block:6px 8px;padding-block:15px}
+#catalog .module-card summary .module-index{
+  border-radius:50%;background-color:var(--control-face);box-shadow:var(--control-edge)
+}
+#catalog .module-card>details[open] .module-index{
+  background-color:var(--control-hover)
+}
+
+/* Predictions, quiz answers and review share one tactile response.
+   Colour and the existing check/cross indicators still encode the verdict. */
+:root :is(#quizPage .choices,#redoChoices){gap:8px}
+:root :is(#quizPage .choices,#redoChoices) label::before{display:none}
+:root :is(#quizPage .choices,#redoChoices) label{
+  --glint-width:162px;--glint-height:68px;
+  background-color:rgb(223 235 250 / 43%);
+  box-shadow:var(--control-edge);border-radius:22px
+}
+:root :is(#quizPage .choices,#redoChoices) label:has(:checked){
+  background-color:var(--control-selected);color:#004b9c;
+  box-shadow:var(--control-raised),0 0 0 1.5px #0071e380
+}
+:root :is(#quizPage .choices,#redoChoices) label:is(:hover,:focus-within):has(:enabled:not(:checked)),
+#workbench :is(#filmAnswers,#ownershipChoices) button:enabled:hover{
+  background-color:rgb(217 235 255 / 70%);color:var(--control-text);box-shadow:var(--control-raised)
+}
+:root :is(#quizPage .choices,#redoChoices) label.is-answer{
+  background:var(--success-wash);color:var(--success);
+  box-shadow:var(--control-edge),0 0 0 1px #16824b45
+}
+:root #quizPage [data-result=miss] .choices label:has(:checked),
+:root #redoForm[data-result=miss] .choices label:has(:checked){
+  background:var(--mistake-wash);color:var(--mistake);
+  box-shadow:var(--control-edge),0 0 0 1px #b4382345
+}
+.choices .choice-letter{background-color:var(--control-hover);box-shadow:var(--control-edge)}
+.choices input:checked+.choice-letter,.choices label.is-answer .choice-letter{
+  box-shadow:inset 0 1px 2px #fffa,inset 0 -2px 4px #0b264530,0 2px 4px #45679125
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes check-in{from{scale:.79}to{scale:1}}
+  .choices input:checked+.choice-letter,#question :is(.right,.miss)::after,
+  #ownershipChoices .answer-key{animation:check-in .4s var(--rebound)}
+}
+#workbench :is(#filmAnswers,#ownershipChoices) button:enabled{
+  background-color:var(--control-face);color:var(--ink)
+}
+#workbench #ownershipChoices .answer-key{box-shadow:var(--control-edge),0 0 0 1px #13765637}
+
+/* Text remains stationary while the rim of a field brightens on focus. */
+:root :is(.course-search,#lessonSearch,#bookQuery,#quizSearch,#findRule,#studyNote,#note,
+  #ownershipScenario,#chapter,.demo-controls select,#restore-preview input[type=number]){
+  color:var(--ink);background-color:rgb(244 249 255 / 75%);
+  border-color:var(--glass-border);box-shadow:var(--control-edge),inset 0 2px 5px #36537a0d;
+  caret-color:var(--blue);
+  -webkit-backdrop-filter:var(--control-blur);backdrop-filter:var(--optics,var(--control-blur))
+}
+:root :is(.course-search,#lessonSearch,#bookQuery,#quizSearch,#findRule,#studyNote,#note,
+  #ownershipScenario,#chapter,.demo-controls select,#restore-preview input[type=number]):hover:not(:disabled){
+  background-color:var(--control-hover);box-shadow:var(--control-raised)
+}
+:root :is(.course-search,#lessonSearch,#bookQuery,#quizSearch,#findRule,#studyNote,#note,
+  #ownershipScenario,#chapter,.demo-controls select,#restore-preview input[type=number]):focus-within{
+  background-color:rgb(255 255 255 / 90%);box-shadow:0 0 0 3px #0071e338,var(--control-raised)
+}
+:root #restore-preview input[type=number]:invalid{border-color:#a14612}
+:root :is(.course-search,#lessonSearch,#bookQuery,#quizSearch,#findRule,#ownershipScenario,#chapter,.demo-controls select){
+  border-radius:999px
+}
+:root :is(#studyNote,#note){border-radius:18px}
+@supports (appearance:base-select) and selector(::picker(select)){
+  :is(#guide #chapter,#study #ownershipScenario,.project .demo-controls select),
+  :is(#guide #chapter,#study #ownershipScenario,.project .demo-controls select)::picker(select){
+    appearance:base-select
+  }
+  :is(#guide #chapter,#study #ownershipScenario,.project .demo-controls select){
+    align-items:center;background-image:none;gap:10px;padding-inline:16px;
+    border:1px solid var(--glass-border);white-space:normal
+  }
+  :is(#guide #chapter,#study #ownershipScenario,.project .demo-controls select)::picker(select){
+    padding:6px;border-radius:22px;margin-block:6px;border:1px solid var(--glass-border);
+    background:var(--dialog-surface);color:var(--ink);box-shadow:var(--dialog-shadow);
+    backdrop-filter:var(--glass-blur);max-width:min(95vw,640px);max-height:50vh;overflow:auto
+  }
+  :is(#guide #chapter,#study #ownershipScenario,.project .demo-controls select) option{
+    border-radius:16px;padding:9px 14px;font-size:15px;line-height:1.45;white-space:normal;
+    overflow-wrap:anywhere;cursor:pointer
+  }
+  :where(#chapter,#ownershipScenario,.demo-controls select) option:checked{
+    background-color:var(--control-selected);color:var(--control-text)
+  }
+  :where(#chapter,#ownershipScenario,.demo-controls select) option:is(:hover,:focus-visible){
+    background-color:var(--control-hover);box-shadow:var(--control-edge)
+  }
+  :where(#chapter,#ownershipScenario,.demo-controls select)::picker-icon{
+    content:"";flex:none;width:7px;height:7px;margin:-3px 4px 0 0;
+    border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+  }
+  :where(#chapter,#ownershipScenario,.demo-controls select):open::picker-icon{rotate:180deg}
+  @media(prefers-reduced-motion:no-preference){
+    :where(#chapter,#ownershipScenario,.demo-controls select)::picker-icon{transition:rotate .34s var(--lift)}
+    :where(#chapter,#ownershipScenario,.demo-controls select):open::picker(select){animation:lens-open .32s var(--lift)}
+    :where(#chapter,#ownershipScenario,.demo-controls select) option{transition:var(--touch-transition)}
+    :where(#chapter,#ownershipScenario,.demo-controls select) option:active{scale:.98}
+  }
+}
+
+/* Do not replace the actual inputs. A partial restore selection retains
+   the native indeterminate state and screen-reader announcement. */
+@media not (forced-colors:active){
+  :is(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]:not(.monaco-editor *){
+    appearance:none;flex-shrink:0;display:inline-grid;place-items:center;vertical-align:middle;
+    width:20px;height:20px;min-height:0;border-radius:8px;cursor:pointer;
+    background:var(--control-face);border:1px solid #8197b460;box-shadow:var(--control-edge)
+  }
+  :is(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]:is(:checked,:indeterminate){
+    background:var(--accent);border-color:transparent;box-shadow:var(--control-blue-rim)
+  }
+  :is(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]::before{
+    content:"";display:block;width:9px;height:4px;border:solid white;border-width:0 0 2px 2px;
+    transform:translateY(-1px) rotate(-45deg);opacity:0;scale:.4
+  }
+  :is(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]:is(:checked,:indeterminate)::before{
+    scale:1;opacity:1
+  }
+  .project input[type=checkbox]:indeterminate::before{height:0;border-left:0;transform:none}
+  :is(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]:disabled{opacity:.68;cursor:default}
+  @media(prefers-reduced-motion:no-preference){
+    :where(#guide,#quizChooser,#lessonChooser,#workbench,.project) input[type=checkbox]::before{
+      transition:scale .38s var(--rebound),opacity .2s var(--settle)
+    }
+  }
+}
+
+/* The map uses real pixel coordinates. Only animate the rim, never the
+   canvas geometry. Let the native range input handle mouse and arrow keys. */
+.project .demo-frame{
+  --touch-scale:1;--glint-width:190px;--glint-height:130px;
+  box-shadow:var(--control-edge)
+}
+.project .demo-frame::after{opacity:.74}
+.project .demo-frame:is(:hover,:focus-within,.is-pressing){
+  box-shadow:var(--control-raised),0 0 0 2px #0871dd40
+}
+.project .demo-frame.is-pressing::after{box-shadow:inset 0 0 0 3px white,inset 0 0 16px #e4f3ffce}
+.local-tools input::file-selector-button{
+  margin:4px 12px 4px 3px;box-shadow:var(--control-edge);max-width:calc(100% - 16px)
+}
+.local-tools input:enabled:hover::file-selector-button{background-color:var(--control-hover);box-shadow:var(--control-raised)}
+@media not (forced-colors:active){
+  .playback-track{position:relative;isolation:isolate;display:grid;align-items:center}
+  .playback-track::before,.playback-track::after{
+    content:"";position:absolute;top:calc(50% - 4px);left:0;height:8px;border-radius:8px;
+    pointer-events:none;z-index:-1;box-shadow:inset 0 1px 2px #395a8a1f
+  }
+  .playback-track::before{width:100%;background:#9ab1ce57}
+  .playback-track::after{
+    width:calc(12px + (100% - 24px) * var(--playhead,0));
+    background:var(--accent);box-shadow:inset 0 1px 1px #ffffff69
+  }
+  #time-slider{display:block;appearance:none;width:100%;margin:0;background:none;cursor:pointer;border-radius:24px}
+  #time-slider::-webkit-slider-runnable-track{height:24px;background:transparent}
+  #time-slider::-moz-range-track{height:24px;background:transparent}
+  #time-slider::-webkit-slider-thumb{
+    appearance:none;height:24px;width:24px;box-sizing:border-box;border-radius:50%;
+    border:1px solid #fff;background:var(--control-hover);box-shadow:var(--control-raised),0 1px 4px #154a8840
+  }
+  #time-slider::-moz-range-thumb{
+    height:24px;width:24px;box-sizing:border-box;border-radius:50%;
+    border:1px solid #fff;background:var(--control-hover);box-shadow:var(--control-raised),0 1px 4px #154a8840
+  }
+  @media(prefers-reduced-motion:no-preference){
+    #time-slider::-webkit-slider-thumb{transition:scale .46s var(--rebound)}
+    #time-slider::-moz-range-thumb{transition:scale .46s var(--rebound)}
+    #time-slider:active::-webkit-slider-thumb{scale:1.34 1.1}
+    #time-slider:active::-moz-range-thumb{scale:1.34 1.1}
+    .local-tools input::file-selector-button{transition:var(--touch-transition)}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body :is(a,button,input,select,textarea,summary,label,.choice-letter,.syntax-tile,.module-index,.demo-frame,.course-search):not(.monaco-editor *),
+  body :is(a,button,summary,label,input):not(.monaco-editor *)::before,body .choices label::after,body .demo-frame::after{
+    transition:none!important;scale:none!important
+  }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  :root{
+    --control-face:#edf4fc;--control-hover:#fff;--control-selected:#d6eaff;
+    --control-blur:none;--control-edge:inset 0 0 0 1px #8095ad;
+    --control-raised:inset 0 0 0 1px var(--blue);--control-blue-rim:none
+  }
+  :root :is(#filters,#sampleChoice,.topic-picker,.step-nav,.quiz-modes,.mode-tabs,#bookStatus,#track){background:#e4ecf6}
+  :root .has-lens:not(.standard-picker){--lens:#fff;--lens-shadow:inset 0 0 0 1px #6791c1}
+  body>.site-header.glass-lit,#study .lesson-links.glass-lit{background:#fff}
+  #homeShowcase .syntax-tile,#homeShowcase .syntax-grid{background:#fff}
+  body :is(button,summary,.hero-actions a,.ticket-copy a,#resumeCourse,.syntax-tile,.mistake-actions>a,.action-link):not(.monaco-editor *)::before,
+  body .choices label::after,body .demo-frame::after{display:none}
+}
+@media(forced-colors:active){
+  :where(button,select,textarea,.choices label,.syntax-tile){outline:1px solid ButtonText}
+  .has-lens::before,.choices label:has(:checked){outline:2px solid Highlight}
+}

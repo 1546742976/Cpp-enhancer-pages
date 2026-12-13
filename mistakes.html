@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>错题本 · C++ 训练站</title>
   <link rel="stylesheet" href="study.css?v=a84a536ce3"><link rel="stylesheet" href="assessment.css?v=d6250ea466">
+  <link rel="stylesheet" href="controls.css?v=122e8b1f62">
 </head>
 <body class="assessment-page">
   <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html" aria-current="page">错题本</a></nav></header>
@@ -23,11 +24,13 @@
     <aside id="bookFilters" aria-label="筛选错题">
       <fieldset id="bookSource">
         <legend>题目来源</legend>
-        <label><input type="radio" name="source" value="all" checked><span>全部来源</span></label>
-        <label><input type="radio" name="source" value="lesson"><span>知识点自测</span></label>
-        <label><input type="radio" name="source" value="exam"><span>阶段综合测试</span></label>
-        <label><input type="radio" name="source" value="animation"><span>动画预测</span></label>
-        <label><input type="radio" name="source" value="program"><span>编程练习</span></label>
+        <div id="sourceChoices">
+          <label><input type="radio" name="source" value="all" checked><span>全部来源</span></label>
+          <label><input type="radio" name="source" value="lesson"><span>知识点自测</span></label>
+          <label><input type="radio" name="source" value="exam"><span>阶段综合测试</span></label>
+          <label><input type="radio" name="source" value="animation"><span>动画预测</span></label>
+          <label><input type="radio" name="source" value="program"><span>编程练习</span></label>
+        </div>
       </fieldset>
       <div class="topic-filter">
         <label for="bookQuery">知识点</label>
@@ -100,9 +103,9 @@
 <script src="review-round.js"></script>
 <script src="review-catalog.js"></script>
 <script src="visual-lessons.js"></script>
-<script src="lesson-film.js"></script>
-<script src="ownership.js"></script>
+<script src="lesson-film.js?v=430c0cf68b"></script>
+<script src="ownership.js?v=73fb92ee30"></script>
 <script src="mistakes.js"></script>
-<script src="site.js?v=49269681d6"></script>
+<script src="site.js?v=8f2beba241"></script>
 </body>
 </html>

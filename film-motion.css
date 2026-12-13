@@ -1,0 +1,114 @@
+/* Keep the transport above the scene. A prediction or explanation can
+   grow below it without displacing the controls or the current code. */
+#filmHeading,.film-toolbar {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px
+}
+#study .study-card #visualStart {margin:0}
+#study #filmHeading {margin-bottom:10px}
+#workbench #filmMotion {
+  display:inline-flex;align-items:center;gap:8px;min-height:36px;
+  padding:5px 7px 5px 13px;font-size:13px;color:#41536a;background:var(--control-face)
+}
+#filmMotion span {
+  display:inline-flex;align-items:center;box-sizing:border-box;
+  width:36px;height:22px;padding:2px;border-radius:99px;background:#8996a9;
+  box-shadow:inset 0 1px 3px #14335b29
+}
+#filmMotion span::before {
+  content:"";background:#fff;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px #24395b38
+}
+#filmMotion[aria-checked=true] span {background:var(--accent)}
+#filmMotion[aria-checked=true] span::before {translate:14px 0}
+@media(prefers-reduced-motion:no-preference) {
+  #filmMotion span {transition:background-color .32s var(--settle)}
+  #filmMotion span::before {transition:translate .38s var(--rebound),scale .28s var(--lift)}
+  #filmMotion:active span::before {scale:1.14 .96}
+}
+#study #lessonFilm {margin-top:15px}
+#study #lessonFilm .film-controls {margin:0;gap:7px;align-items:center}
+#study #lessonFilm .film-controls button {
+  font-size:14px;line-height:1.5;min-height:38px;padding:8px 13px;min-width:68px
+}
+#study #lessonFilm #filmPlay {
+  display:inline-flex;justify-content:center;gap:8px;align-items:center;min-width:82px
+}
+#filmPlay:enabled::after {
+  content:"";order:-1;box-sizing:border-box;
+  width:9px;height:12px;border:solid transparent;border-width:6px 0 6px 9px;border-left-color:currentColor
+}
+#filmPlay[data-playing=true]::after {border:solid currentColor;border-width:0 3px}
+#study .film-toolbar #filmPosition {float:none;font-size:14px;font-variant-numeric:tabular-nums}
+#study #lessonFilm:has(#filmQuestion:not([hidden])) #filmPosition {color:var(--blue)}
+#filmSteps span {transform-origin:left}
+#filmCode code {white-space:pre-wrap;border-radius:8px}
+#filmCode mark {
+  display:inline-block;padding-inline:3px;margin-inline:-3px;border-radius:6px;
+  background:#d9ebff;color:#004f9c;font-weight:600
+}
+#filmGraph g[data-vertex] {transform-box:fill-box;transform-origin:center}
+#filmGraph:not([hidden]) {margin-bottom:12px}
+#filmBoard .film-cells {position:relative}
+#filmBoard .film-exit {position:absolute;pointer-events:none;white-space:nowrap}
+#filmBoard .film-exit::before {content:attr(data-value)}
+#filmBoard .film-change {position:relative;z-index:1}
+#filmQuestion {padding:0}
+#study #filmQuestion legend {color:var(--ink);font-size:15px;line-height:1.6}
+#study #filmQuestion:not([hidden]) {margin-top:14px}
+#study #filmFeedback:not(:empty) {line-height:1.7;margin-block:14px 0}
+
+/* A copy of 7 travels from the initializer to x, then from x to cout.
+   Preserve real spaces and the trailing newline when copying the output. */
+#filmBoard.ticket-flow {
+  display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2.3fr);gap:10px 14px;
+  border:0;margin-block:20px 8px;font-variant-numeric:tabular-nums
+}
+#filmBoard.ticket-flow>div {
+  display:flex;flex-direction:column;align-items:start;justify-content:space-between;
+  gap:10px;padding:15px 18px;border-radius:21px;border:0
+}
+#filmBoard .ticket-memory {background:#e8f3ff;box-shadow:var(--control-edge)}
+#filmBoard .ticket-memory strong {color:#30597e}
+#filmBoard .ticket-console {background:#20252e;box-shadow:inset 0 1px 2px #ffffff36}
+#filmBoard .ticket-console strong {color:#cfdef1}
+#filmBoard.ticket-flow strong code {font:inherit;font-family:var(--mono);padding:0;background:none;color:inherit}
+#ticketValue,#ticketOutput {font:600 clamp(21px,2vw,27px)/1.5 var(--mono);min-height:42px;display:flex;align-items:center}
+#ticketValue {padding:0 13px;position:relative;z-index:1;color:var(--blue);border-radius:15px}
+#ticketValue:not(.assigned) {padding:0;color:#566c85;font-family:inherit;font-size:14px;font-weight:400}
+#ticketValue.assigned {background:white;box-shadow:var(--control-raised)}
+#ticketOutput {white-space:pre;color:white;letter-spacing:.025em}
+#ticketOutput:empty::before {content:"暂无输出";font-size:14px;font-weight:400;color:#b8c6d9}
+#ticketOutput span {display:inline-block;position:relative;min-width:1ch;text-align:center;border-radius:5px;z-index:2}
+#ticketOutput :is(.ticket-space,.ticket-newline) {width:1.45ch;color:#88cdff}
+#ticketOutput .ticket-space::after,#ticketOutput .ticket-newline::after {
+  display:grid;place-items:center;position:absolute;inset:0;font-size:.86em;font-weight:500
+}
+#ticketOutput .ticket-space::after {content:"␣"}
+#ticketOutput .ticket-newline::after {content:"↵"}
+#ticketOutput .ticket-newline {height:1.5em}
+#filmBoard .ticket-key {
+  grid-column:1/-1;text-align:right;padding-inline:9px;font-size:13px;color:#53677c;line-height:1.5
+}
+.ticket-key b {font:600 16px/1 var(--mono);color:var(--blue);margin-left:14px}
+.visual-card:has(#filmMotion[aria-checked=false]) :is(#filmGraph circle,.own-reveal rect) {
+  transition:none;animation:none
+}
+@media(max-width:1000px){
+  #study .film-toolbar #filmPosition {font-size:13px}
+  #study #lessonFilm .film-controls button {min-width:0;padding-inline:12px}
+  #study #lessonFilm #filmPlay {min-width:75px}
+  #study #lessonFilm .film-controls {gap:5px}
+  #filmBoard.ticket-flow {margin-top:12px;gap:8px}
+  #filmBoard.ticket-flow>div {padding:12px 14px}
+}
+@media(max-width:600px){
+  #study #lessonFilm .film-controls {gap:4px}
+  #study #lessonFilm .film-controls button {padding-inline:8px}
+  #filmBoard.ticket-flow {grid-template-columns:minmax(87px,1fr) minmax(0,2.5fr)}
+  #filmBoard.ticket-flow>div {padding:10px;gap:5px}
+  #filmBoard.ticket-flow strong {font-size:12px}
+  #ticketValue,#ticketOutput {font-size:18px}
+}
+@media(forced-colors:active) {
+  #filmBoard.ticket-flow>div,#filmMotion span {outline:1px solid CanvasText}
+  #filmMotion span::before {background:Highlight}
+}

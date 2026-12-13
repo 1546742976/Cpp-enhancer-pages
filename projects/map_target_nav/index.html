@@ -6,6 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="../../site-icon.svg?v=8990a6af14">
 <link rel="stylesheet" href="../../study.css?v=a84a536ce3">
 <link rel="stylesheet" href="demo.css?v=06d693e376">
+  <link rel="stylesheet" href="../../controls.css?v=122e8b1f62">
 </head>
 <body>
 <header class="site-header"><a class="brand" href="../../" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="../../courses.html">课程中心</a><a href="../../lesson.html">学习工作台</a><a href="../../quiz.html">测验</a><a href="../../mistakes.html">错题本</a></nav></header>
@@ -21,7 +22,7 @@
 <div class="demo-controls"><label for="run-select">选择目标</label><select id="run-select"><option value="custom">自选地图位置</option><option value="0">实测 A · 像素 (210, 143)</option><option value="1">实测 B · 像素 (195, 143)</option></select>
 <h3 id="step-title"></h3><p id="step-description"></p><output id="step-values"></output>
 <p id="map-message" role="status" class="message"></p>
-<div id="replay-controls" hidden><label for="time-slider" id="time-label">回放进度</label><input id="time-slider" type="range" min="0" max="1000" value="0"><button type="button" id="play">播放回放</button></div>
+<div id="replay-controls" hidden><label for="time-slider" id="time-label">回放进度</label><div class="playback-track"><input id="time-slider" type="range" min="0" max="1000" value="0"></div><button type="button" id="play">播放回放</button></div>
 <button type="button" id="step-next" class="primary">下一步</button>
 </div></div>
 <div class="demo-controls local-tools"><h3>用本地 Gazebo 验证这个红点</h3>
@@ -103,6 +104,6 @@ goal accepted
 distance_remaining=0.335 m
 result=SUCCEEDED</pre>
 <p>红点向左移动 15 个像素，地图目标的 x 坐标随之减少 0.75 米。也可以把原始灰度图直接传给节点，观察它在发送目标前报告 <code>expected exactly one red component</code>。实验结束后在终端 A 按 Ctrl+C。</p></section>
-</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="history-backup.js"></script><script src="demo.js?v=44e43ca154"></script>
-<script src="../../site.js?v=49269681d6"></script>
+</main><script src="replay-data.js"></script><script src="local-trace.js"></script><script src="trace-history.js"></script><script src="history-backup.js"></script><script src="demo.js?v=2a072a85b9"></script>
+<script src="../../site.js?v=8f2beba241"></script>
 </body></html>

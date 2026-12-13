@@ -1,10 +1,27 @@
 // Frames describe a worked example. The editable program below runs independently.
 const filmEl=id=>document.getElementById(id);
-let filmLesson, film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false;
-function pauseFilm(){
+// The notebook imports the question bank without mounting the player.
+const filmAnimator=filmEl('lessonFilm')?createFilmAnimator(filmEl):null;
+let filmLesson, film, filmGraph, filmStep=0, filmTimer, checkpoint, asking=false, paused=false;
+function syncFilmControls(){
+  if(!film)return;
+  const last=filmStep===film.frames.length-1;
+  const play=filmEl('filmPlay');
+  play.disabled=asking;
+  play.textContent=asking?'先预测':last?'重播':filmTimer?'暂停':paused?'继续':'播放';
+  play.dataset.playing=String(Boolean(filmTimer));
+  filmEl('filmPrev').disabled=filmStep===0&&!asking;
+  filmEl('filmReplay').disabled=filmStep===0;
+  filmEl('filmNext').disabled=asking||last;
+  filmEl('filmPosition').textContent=(asking?'等待预测 · ':'步骤 ')+(filmStep+1)+' / '+film.frames.length;
+}
+function pauseFilm(freeze=false){
   clearInterval(filmTimer);
   filmTimer=undefined;
-  filmEl('filmPlay').textContent=film && filmStep===film.frames.length-1?'重播':'播放';
+  if(freeze)filmAnimator.pause();
+  else if(paused)filmAnimator.resume();
+  paused=freeze;
+  syncFilmControls();
 }
 function makeCheckpoint(lesson,{fields,frames,cue},step,laneIndex){
   // Prefer the last changed result lane over an input lane. Earlier values in
@@ -91,44 +108,26 @@ function buildFilmGraph(){
 }
 function paintFrame(animate){
   const frame=film.frames[filmStep];
-  const motion=animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for(const [i,row] of [...filmEl('filmBoard').children].entries()){
-    const tray=row.lastElementChild;
-    const old=[...tray.children].map(cell=>({cell,rect:cell.getBoundingClientRect()}));
-    const used=new Set();
-    const next=frame[i+1].split(' ').map((value,index)=>{
-      const prior=old.find(entry=>entry.cell.textContent===value&&!used.has(entry));
-      if(prior)used.add(prior);
-      const cell=prior?.cell??document.createElement('span');
-      cell.textContent=value;
-      cell.classList.toggle('film-change',animate&&(!prior||old[index]!==prior));
-      return {cell,prior};
-    });
-    tray.replaceChildren(...next.map(x=>x.cell));
-    if(motion){
-      for(const {cell,prior} of next){
-        const now=cell.getBoundingClientRect();
-        const x=prior?prior.rect.left-now.left:0,y=prior?prior.rect.top-now.top:9;
-        if(!x&&!y&&prior)continue;
-        cell.animate([{transform:'translate('+x+'px,'+y+'px)',opacity:prior?1:0},{transform:'translate(0,0)',opacity:1}],{duration:360,easing:'ease-out'});
-      }
-    }
-  }
   if(filmGraph){
     filmEl('filmGraph').querySelectorAll('g[data-vertex]').forEach((node,i)=>node.classList.toggle('active',filmGraph.active[filmStep].includes(i)));
   }
-  filmEl('filmPosition').textContent='步骤 '+(filmStep+1)+' / '+film.frames.length;
   if(typeof paintStudySteps==='function')paintStudySteps(filmLesson,filmStep,film.frames.length);
-  filmEl('filmOperation').textContent=frame[0];
-  filmEl('filmPrev').disabled=filmStep===0;
-  filmEl('filmNext').disabled=filmStep===film.frames.length-1;
-  if(filmEl('filmNext').disabled)pauseFilm();
-  else if(!filmTimer)filmEl('filmPlay').textContent='播放';
+  filmEl('filmOperation').textContent=filmLesson===320&&filmStep===0?'进入 main，准备创建变量 x。':frame[0];
+  if(filmStep===film.frames.length-1)pauseFilm();
+  else syncFilmControls();
+  filmAnimator.draw(film,filmLesson,filmStep,animate);
+}
+function replayFilmStep(){
+  if(!filmStep)return;
+  pauseFilm();
+  filmStep--;
+  paintFrame(false);
+  filmStep++;
+  paintFrame(true);
 }
 function endQuestion(){
   asking=false;
   filmEl('filmQuestion').hidden=true;
-  filmEl('filmPlay').disabled=false;
   filmEl('filmFeedback').textContent='';
 }
 function advanceFilm(){
@@ -136,11 +135,10 @@ function advanceFilm(){
   endQuestion();
   checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.step===filmStep+1);
   if(checkpoint){
-    pauseFilm();
     asking=true;
+    pauseFilm();
     filmEl('filmPrompt').textContent=checkpoint.prompt;
     filmEl('filmQuestion').hidden=false;
-    filmEl('filmNext').disabled=filmEl('filmPlay').disabled=true;
     filmEl('filmAnswers').replaceChildren(...checkpoint.choices.map((value,index)=>{
       const button=document.createElement('button');
       button.type='button';button.textContent=value;
@@ -153,6 +151,7 @@ function advanceFilm(){
       };
       return button;
     }));
+    filmAnimator.prompt();
     return;
   }
   filmStep++;paintFrame(true);
@@ -164,25 +163,23 @@ function showFilmAnswer(index,animate){
   const right=index===checkpoint.answer;
   const previous=!animate&&!right?mistakeFor(checkpoint):null;
   const picked=previous?.wrong===index?previous.wrongText:checkpoint.choices[index];
-  filmEl('filmOperation').textContent=checkpoint.prompt;
   filmEl('filmFeedback').textContent=(right?'答对了。':'你选了「'+picked+'」，正确答案是「'+checkpoint.correct+'」。')+
     checkpoint.why+(right?'':' 这一步已记入错题本。');
 }
+let filmEntry;
 function selectFilm(id){
-  pauseFilm();endQuestion();
+  filmEntry?.disconnect();
+  pauseFilm();endQuestion();filmAnimator.stop();
   film=visualLessons.get(id);filmGraph=filmGraphs[id];
   filmEl('lessonFilm').hidden=!film;
   filmLesson=id;
   checkpoint=undefined;
   if(!film)return;
   filmStep=0;
-  filmEl('filmPlay').textContent='播放';
   buildFilmGraph();
-  filmEl('filmBoard').replaceChildren(...film.fields.map(field=>{
-    const row=document.createElement('div'),label=document.createElement('strong'),tray=document.createElement('div');
-    label.textContent=field;tray.className='film-cells';row.append(label,tray);return row;
-  }));
+  filmAnimator.reset(film,id);
   paintFrame(false);
+  if(filmEntry)filmEntry.observe(filmEl('filmBoard'));
 }
 function retryFilmQuestion(question,savedAnswer){
   checkpoint=filmQuestions.get(filmLesson)?.find(q=>q.id===question.id);
@@ -195,17 +192,29 @@ function retryFilmQuestion(question,savedAnswer){
   return true;
 }
 if(filmEl('lessonFilm')){
+  if('IntersectionObserver' in window){
+    filmEntry=new IntersectionObserver(entries=>{
+      if(!entries.some(entry=>entry.isIntersecting))return;
+      filmEntry.disconnect();
+      if(filmStep===0&&!asking&&!filmEl('lessonFilm').hidden)filmAnimator.introduce();
+    },{threshold:.35});
+  }
   filmEl('filmNext').onclick=()=>{pauseFilm();advanceFilm();};
   filmEl('filmPrev').onclick=()=>{
     pauseFilm();
     if(!asking)filmStep=Math.max(0,filmStep-1);
     endQuestion();paintFrame(false);
   };
+  filmEl('filmReplay').onclick=replayFilmStep;
   filmEl('filmPlay').onclick=()=>{
-    if(filmTimer){pauseFilm();return;}
+    if(filmTimer){pauseFilm(true);return;}
+    const resuming=paused;
+    paused=false;
     if(filmStep===film.frames.length-1){filmStep=0;endQuestion();paintFrame(false);}
-    filmEl('filmPlay').textContent='暂停';
-    filmTimer=setInterval(advanceFilm,2000);
+    filmTimer=setInterval(advanceFilm,2400);
+    if(resuming){filmAnimator.resume();syncFilmControls();}
+    else advanceFilm();
   };
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseFilm();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&filmTimer)pauseFilm();});
+  window.addEventListener('pagehide',()=>{pauseFilm();filmAnimator.stop();});
 }

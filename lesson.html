@@ -7,7 +7,27 @@
   <title>C++ 学习工作台</title><link rel="stylesheet" href="style.css?v=3159bec5a8">
   <link rel="stylesheet" href="study.css?v=a84a536ce3">
   <link rel="stylesheet" href="workbench.css?v=9e34bd111c">
+  <link rel="stylesheet" href="film-motion.css?v=4f1525fc67">
   <link rel="stylesheet" href="compiler-loading.css?v=72f98ee17f">
+  <link rel="stylesheet" href="controls.css?v=122e8b1f62">
+  <link rel="stylesheet" href="controls-editor.css?v=53e0fdaba8">
+  <!-- A local copy is also installed in Monaco's isolated menu root. -->
+  <style id="editorMenuGlass">
+    .monaco-menu-container>.monaco-scrollable-element{
+      --vscode-menu-background:var(--widget-face,#303238);
+      --vscode-menu-selectionBackground:#0868be;
+      border-radius:15px!important;box-shadow:var(--widget-edge)!important;
+      -webkit-backdrop-filter:var(--widget-filter);backdrop-filter:var(--widget-filter)
+    }
+    .monaco-menu-container .monaco-menu .action-menu-item{border-radius:9px}
+    .monaco-menu-container .focused .action-menu-item{box-shadow:inset 0 1px 1px #ffffff47}
+    @media(prefers-reduced-motion:no-preference){
+      @keyframes menu-in{from{opacity:.5;scale:.976}to{opacity:1;scale:1}}
+      .monaco-menu-container>.monaco-scrollable-element{animation:menu-in .28s var(--lift)}
+      .monaco-menu-container .action-menu-item{transition:background-color .18s var(--settle),scale .33s var(--rebound)}
+      .monaco-menu-container .action-menu-item:active{scale:.98;transition-duration:.1s}
+    }
+  </style>
 </head>
 <body class="workbench-page">
 <header class="site-header"><a class="brand" href="./" aria-label="C++ 训练站首页">C<span aria-hidden="true">++</span></a><nav aria-label="主导航"><a href="courses.html">课程中心</a><a href="lesson.html" aria-current="page">学习工作台</a><a href="quiz.html">测验</a><a href="mistakes.html">错题本</a></nav><strong id="progress"></strong></header>
@@ -95,7 +115,10 @@
       </div>
       </section>
       <section class="study-card visual-card" aria-labelledby="visualStart">
-      <h2 id="visualStart">动画推演</h2>
+      <div id="filmHeading">
+        <h2 id="visualStart">动画推演</h2>
+        <button id="filmMotion" type="button" role="switch" aria-checked="true">动画效果<span aria-hidden="true"></span></button>
+      </div>
       <p id="filmCue" hidden></p>
       <p id="roundPosition" hidden></p>
       <div id="roundControls" class="lesson-actions" hidden>
@@ -104,14 +127,34 @@
       </div>
       <a id="retryBack" href="mistakes.html" hidden>← 返回错题本</a>
 <figure id="lessonFilm" class="lesson-film" hidden aria-labelledby="filmTitle">
-  <figcaption id="filmTitle">样例推演</figcaption>
-  <svg id="filmGraph" viewBox="0 0 360 108" role="img" hidden></svg>
-  <small id="filmPosition"></small><div id="filmSteps" class="step-track" aria-hidden="true"></div><p id="filmOperation"></p>
+  <figcaption id="filmTitle" class="sr-only">样例推演</figcaption>
+  <div class="film-toolbar">
+    <div class="film-controls">
+      <button type="button" id="filmPrev">上一步</button>
+      <button type="button" id="filmPlay">播放</button>
+      <button type="button" id="filmNext">下一步</button>
+      <button type="button" id="filmReplay">重播本步</button>
+    </div>
+    <small id="filmPosition" role="status"></small>
+  </div>
+  <div id="filmSteps" class="step-track" aria-hidden="true"></div>
+  <p id="filmOperation"></p>
   <div id="filmCode" hidden><button type="button" id="goToLine"></button><code></code></div>
+  <svg id="filmGraph" viewBox="0 0 360 108" role="img" hidden></svg>
   <div id="filmBoard"></div>
-  <fieldset id="filmQuestion" hidden><legend id="filmPrompt"></legend><div id="filmAnswers"></div></fieldset>
+  <template id="ticketScene">
+    <div class="ticket-memory">
+      <strong>变量 <code>x</code></strong>
+      <div id="ticketValue"></div>
+    </div>
+    <div class="ticket-console">
+      <strong>标准输出 <code>std::cout</code></strong>
+      <samp id="ticketOutput"></samp>
+    </div>
+    <small class="ticket-key"><b>␣</b> 空格 <b>↵</b> 换行</small>
+  </template>
+  <fieldset id="filmQuestion" hidden><legend id="filmPrompt" aria-live="polite"></legend><div id="filmAnswers"></div></fieldset>
   <p id="filmFeedback" role="status"></p>
-  <div class="film-controls"><button type="button" id="filmPrev">上一步</button><button type="button" id="filmPlay">播放</button><button type="button" id="filmNext">下一步</button></div>
 </figure><div id="ownership" hidden>
   <h3>对照两份教材</h3><dl id="ownershipBooks"></dl>
   <figure class="ownership-lab" aria-labelledby="ownershipTitle">
@@ -216,16 +259,17 @@
 <script src="mistake-store.js"></script>
 <script src="case-history.js"></script>
 <script src="review-round.js"></script>
-<script src="ownership.js"></script>
+<script src="ownership.js?v=73fb92ee30"></script>
 <script src="visual-lessons.js"></script>
-<script src="lesson-film.js"></script>
+<script src="film-motion.js?v=656343eb74"></script>
+<script src="lesson-film.js?v=430c0cf68b"></script>
 <script src="course-search.js"></script>
 <script src="legacy-lines.js"></script>
 <script src="study-steps.js"></script>
 <script src="compiler-help.js"></script>
 <script src="compiler-loader.js?v=b406a18512"></script>
-<script src="app.js?v=4d84ff4b43"></script>
+<script src="app.js?v=ce34dc8320"></script>
 <script src="lesson-picker.js"></script>
-<script src="site.js?v=49269681d6"></script>
+<script src="site.js?v=8f2beba241"></script>
 </body>
 </html>
